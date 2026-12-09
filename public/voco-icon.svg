@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="voco_bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF5E7E"/>
+      <stop offset="100%" stop-color="#FA233B"/>
+    </linearGradient>
+    <radialGradient id="voco_glow" cx="50%" cy="15%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="voco_sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#7A0016" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="14.4" fill="url(#voco_bg)"/>
+  <rect width="64" height="64" rx="14.4" fill="url(#voco_glow)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.8" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1.5"/>
+  <g filter="url(#voco_sh)" fill="#FFFFFF">
+    <rect x="13.5" y="25" width="5.5" height="14" rx="2.75" opacity="0.82"/>
+    <rect x="22" y="17" width="5.5" height="30" rx="2.75"/>
+    <rect x="30.5" y="12" width="5.5" height="40" rx="2.75"/>
+    <rect x="39" y="20" width="5.5" height="24" rx="2.75" opacity="0.92"/>
+    <rect x="47.5" y="27" width="5.5" height="10" rx="2.75" opacity="0.72"/>
+  </g>
+</svg>

@@ -1,0 +1,4 @@
+.DS_Store
+data/last-debug-recording.*
+node_modules/
+*.log

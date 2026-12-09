@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VocoFix — AI Vocal Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg" />
+  <link rel="apple-touch-icon" href="./voco-icon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --apple-bg: #000000;
+      --apple-sidebar: rgba(22, 22, 24, 0.80);
+      --apple-card: rgba(28, 28, 30, 0.76);
+      --apple-card-border: rgba(255, 255, 255, 0.09);
+      --apple-card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --apple-well: rgba(10, 10, 12, 0.78);
+      --apple-dock: rgba(28, 28, 30, 0.82);
+      --apple-text: #F5F5F7;
+      --apple-text-2: #A1A1A6;
+      --apple-accent: #FA233B;
+    }
+
+    html.theme-light {
+      color-scheme: light;
+      --apple-bg: #F5F5F7;
+      --apple-sidebar: rgba(255, 255, 255, 0.84);
+      --apple-card: rgba(255, 255, 255, 0.94);
+      --apple-card-border: rgba(0, 0, 0, 0.07);
+      --apple-card-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --apple-well: #EFEFF4;
+      --apple-dock: rgba(255, 255, 255, 0.86);
+      --apple-text: #1D1D1F;
+      --apple-text-2: #6E6E73;
+      --apple-accent: #FA233B;
+    }
+
+    body {
+      background-color: var(--apple-bg);
+      color: var(--apple-text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 220ms ease, color 220ms ease;
+    }
+    .font-mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace; }
+
+    .apple-sidebar {
+      background: var(--apple-sidebar);
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      border-color: var(--apple-card-border);
+    }
+
+    .suno-glow {
+      background:
+        radial-gradient(ellipse 65% 42% at 50% -6%, rgba(255, 94, 126, 0.12), transparent 65%),
+        radial-gradient(ellipse 40% 32% at 88% 4%, rgba(250, 35, 59, 0.08), transparent 60%);
+    }
+    html.theme-light .suno-glow {
+      background:
+        radial-gradient(ellipse 65% 42% at 50% -8%, rgba(255, 94, 126, 0.11), transparent 62%),
+        radial-gradient(ellipse 40% 30% at 88% 4%, rgba(250, 35, 59, 0.06), transparent 60%);
+    }
+
+    .suno-card {
+      background: var(--apple-card);
+      backdrop-filter: blur(26px) saturate(165%);
+      -webkit-backdrop-filter: blur(26px) saturate(165%);
+      border: 1px solid var(--apple-card-border);
+      box-shadow: var(--apple-card-sheen), 0 18px 44px -22px rgba(0, 0, 0, 0.72);
+    }
+    html.theme-light .suno-card {
+      box-shadow: var(--apple-card-sheen), 0 10px 30px -12px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .apple-pro-card {
+      background: linear-gradient(165deg, rgba(38, 28, 32, 0.88) 0%, rgba(24, 24, 27, 0.92) 55%, rgba(18, 18, 20, 0.96) 100%);
+      border: 1px solid rgba(255, 94, 126, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 24px 50px -22px rgba(0, 0, 0, 0.85);
+    }
+    html.theme-light .apple-pro-card {
+      background: linear-gradient(165deg, #FFFFFF 0%, #FFF8F9 100%);
+      border: 1px solid rgba(250, 35, 59, 0.16);
+      box-shadow: 0 14px 36px -14px rgba(250, 35, 59, 0.14), 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .apple-dock {
+      background: var(--apple-dock);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid var(--apple-card-border);
+      box-shadow: var(--apple-card-sheen), 0 16px 40px -12px rgba(0, 0, 0, 0.55);
+    }
+    html.theme-light .apple-dock {
+      box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .voice-gradient {
+      background: linear-gradient(135deg, #FFF7ED 0%, #FDBA74 48%, #FF9500 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    html.theme-light .voice-gradient {
+      background: linear-gradient(135deg, #EA580C 0%, #FF9500 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .suno-cta {
+      background: linear-gradient(180deg, #FF4D6A 0%, #FA233B 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 20px -6px rgba(250, 35, 59, 0.45);
+    }
+    .suno-cta:hover {
+      filter: brightness(1.06);
+    }
+    .pulse-ring {
+      box-shadow: 0 0 0 0 rgba(250, 35, 59, 0.52);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      70% { box-shadow: 0 0 0 16px rgba(250, 35, 59, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(250, 35, 59, 0); }
+    }
+
+    .nav-active {
+      background: rgba(250, 35, 59, 0.13);
+      color: #ffffff;
+    }
+    html.theme-light .nav-active {
+      background: rgba(250, 35, 59, 0.10);
+      color: #1D1D1F !important;
+    }
+    .nav-icon {
+      color: #FF4D6A;
+      opacity: 0.78;
+      transition: opacity 150ms ease, transform 150ms ease;
+    }
+    .nav-btn:hover .nav-icon,
+    .nav-active .nav-icon {
+      color: #FA233B;
+      opacity: 1;
+    }
+
+    /* Apple iOS/macOS 精密细轨滑块 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 4px;
+      border-radius: 9999px;
+      background: rgba(142, 142, 147, 0.32);
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 0.5px solid rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+      cursor: pointer;
+      transition: transform 120ms ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .piano-white.piano-key-active {
+      background: linear-gradient(180deg, #fecdd3 0%, #ff5e7e 100%) !important;
+      transform: translateY(2px);
+    }
+    .piano-black.piano-key-active {
+      background: linear-gradient(180deg, #ff5e7e 0%, #fa233b 100%) !important;
+      transform: translateY(2px);
+    }
+    .voco-squircle {
+      border-radius: 22.5%;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.38),
+        inset 0 -1px 1.5px rgba(0, 0, 0, 0.22),
+        0 8px 20px -6px rgba(250, 35, 59, 0.42);
+    }
+    .voco-wordmark {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      letter-spacing: -0.025em;
+    }
+
+    /* Apple 浅色模式全局高对比度语义适配（覆盖所有静态及 JS 动态渲染组件，零白字隐身） */
+    html.theme-light .text-white:not(.suno-cta):not(.suno-cta *):not(.bg-rose-500):not(.bg-zinc-950):not(#recordBtn):not(#recordBtn *):not(#pianoScaleBtn):not(#rangeTestBtn):not(#tunerToggleBtn):not(#fxRecBtn):not(#sidebarUpgradeBtn):not(#headerCtaBtn) {
+      color: #1D1D1F !important;
+    }
+    html.theme-light .text-zinc-100,
+    html.theme-light .text-zinc-200 { color: #2C2C2E !important; }
+    html.theme-light .text-zinc-300 { color: #3A3A3C !important; }
+    html.theme-light .text-zinc-400 { color: #636366 !important; }
+    html.theme-light .text-zinc-500,
+    html.theme-light .text-zinc-600 { color: #86868B !important; }
+    html.theme-light .bg-\[\#070709\],
+    html.theme-light .bg-\[\#09090b\],
+    html.theme-light .bg-\[\#0e0e11\],
+    html.theme-light .bg-\[\#111114\],
+    html.theme-light .bg-zinc-900 {
+      background-color: #EFEFF4 !important;
+    }
+    html.theme-light .bg-white\/\[0\.02\],
+    html.theme-light .bg-white\/\[0\.03\],
+    html.theme-light .bg-white\/\[0\.04\] {
+      background-color: rgba(0, 0, 0, 0.028) !important;
+    }
+    html.theme-light .bg-white\/\[0\.05\],
+    html.theme-light .bg-white\/\[0\.06\],
+    html.theme-light .bg-white\/\[0\.07\],
+    html.theme-light .bg-white\/\[0\.08\] {
+      background-color: rgba(0, 0, 0, 0.055) !important;
+    }
+    html.theme-light .hover\:bg-white\/\[0\.06\]:hover,
+    html.theme-light .hover\:bg-white\/\[0\.1\]:hover,
+    html.theme-light .hover\:bg-white\/\[0\.12\]:hover,
+    html.theme-light .hover\:bg-white\/\[0\.14\]:hover {
+      background-color: rgba(0, 0, 0, 0.09) !important;
+    }
+    html.theme-light .border-white\/\[0\.06\],
+    html.theme-light .border-white\/\[0\.07\],
+    html.theme-light .border-white\/\[0\.08\],
+    html.theme-light .border-white\/\[0\.09\],
+    html.theme-light .border-white\/\[0\.1\] {
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+    html.theme-light .bg-white\/\[0\.14\] {
+      background-color: #FFFFFF !important;
+      color: #1D1D1F !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12) !important;
+    }
+    html.theme-light .text-emerald-300,
+    html.theme-light .text-emerald-400 { color: #059669 !important; }
+    html.theme-light .text-orange-400,
+    html.theme-light .text-[#FF9500],
+    html.theme-light .text-orange-300,
+    html.theme-light .text-orange-400,
+    html.theme-light .text-\[\#FF9500\],
+    html.theme-light .text-\[\#FF5E7E\],
+    html.theme-light .text-\[\#FF7A95\] { color: #EA580C !important; }
+    html.theme-light .text-amber-400 { color: #D97706 !important; }
+    html.theme-light .text-sky-400 { color: #0284C7 !important; }
+    html.theme-light .text-orange-200\/70 { color: #EA580C !important; }
+    html.theme-light #fxPlayBtn {
+      background-color: #1D1D1F !important;
+      color: #FFFFFF !important;
+    }
+    html.theme-light #reportDrillCard {
+      background: linear-gradient(135deg, #ECFDF5 0%, #FFFFFF 100%) !important;
+      border-color: rgba(5, 150, 105, 0.22) !important;
+    }
+    html.theme-light #sidebarPromoBox {
+      background: linear-gradient(145deg, #FFF1F3 0%, #FFFFFF 100%) !important;
+      border-color: rgba(250, 35, 59, 0.16) !important;
+    }
+    html.theme-light #waitlistModal {
+      background-color: rgba(0, 0, 0, 0.35) !important;
+    }
+    html.theme-light .hover\:bg-\[\#FA233B\]:hover {
+      background-color: #FA233B !important;
+      color: #FFFFFF !important;
+    }
+    /* 我的练习历史：深色模式为黑底白字红图标，浅色模式自动切换为苹果白底黑字红图标 */
+    html.theme-light #historyList .history-dark-card {
+      background-color: #FFFFFF !important;
+      color: #1D1D1F !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+      box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+    }
+    html.theme-light #historyList .history-dark-btn {
+      background-color: #F5F5F7 !important;
+      color: #1D1D1F !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+    html.theme-light #historyList .history-dark-btn:hover {
+      background-color: #E8E8ED !important;
+    }
+    html.theme-light #historyList .bg-black {
+      background-color: #F5F5F7 !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+    html.theme-light #historyList .text-white,
+    html.theme-light #historyList .history-dark-btn span {
+      color: #1D1D1F !important;
+    }
+    html.theme-light #historyList .text-zinc-400,
+    html.theme-light #historyList .text-zinc-500 {
+      color: #6E6E73 !important;
+    }
+    html.theme-light #historyList .text-white\/15 {
+      color: rgba(0, 0, 0, 0.14) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row antialiased selection:bg-[#FA233B]/25">
+
+  <!-- LEFT SIDEBAR (Apple macOS Translucent Vibrancy Sidebar) -->
+  <aside class="apple-sidebar w-full lg:w-64 lg:min-h-screen border-b lg:border-b-0 lg:border-r flex flex-col justify-between shrink-0 z-30">
+    <div class="p-4 lg:p-5">
+      <!-- Brand (Voco · Apple Music Coral Glass Aesthetic) -->
+      <div class="flex items-center justify-between gap-2 mb-4 lg:mb-7">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="voco-squircle w-9 h-9 shrink-0 overflow-hidden">
+            <svg viewBox="0 0 64 64" class="w-full h-full">
+              <defs>
+                <linearGradient id="vocoNavBg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FF5E7E"/>
+                  <stop offset="100%" stop-color="#FA233B"/>
+                </linearGradient>
+                <radialGradient id="vocoNavGlow" cx="50%" cy="15%" r="70%">
+                  <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.34"/>
+                  <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+                </radialGradient>
+                <filter id="vocoNavSh" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#7A0016" flood-opacity="0.38"/>
+                </filter>
+              </defs>
+              <rect width="64" height="64" fill="url(#vocoNavBg)"/>
+              <rect width="64" height="64" fill="url(#vocoNavGlow)"/>
+              <g filter="url(#vocoNavSh)" fill="#FFFFFF">
+                <rect x="13.5" y="25" width="5.5" height="14" rx="2.75" opacity="0.82"/>
+                <rect x="22" y="17" width="5.5" height="30" rx="2.75"/>
+                <rect x="30.5" y="12" width="5.5" height="40" rx="2.75"/>
+                <rect x="39" y="20" width="5.5" height="24" rx="2.75" opacity="0.92"/>
+                <rect x="47.5" y="27" width="5.5" height="10" rx="2.75" opacity="0.72"/>
+              </g>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="voco-wordmark font-semibold text-[18px] text-white leading-none">VocoFix</div>
+            <div data-i18n="brand_sub" class="text-[10px] text-zinc-500 font-medium mt-1 truncate">AI Vocal Studio</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="themeToggleBtn" type="button" aria-label="Toggle Light/Dark Mode" title="切换浅色/深色外观" class="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] flex items-center justify-center text-zinc-300 transition cursor-pointer">
+            <svg id="themeIconSun" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg id="themeIconMoon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+          <button id="langToggleBtn" type="button" aria-label="Switch Language" class="inline-flex items-center p-0.5 rounded-full bg-[#070709] border border-white/[0.08] hover:border-white/[0.16] text-[10px] font-semibold tracking-wide transition cursor-pointer">
+            <span id="langPillZh" class="px-2 py-0.5 rounded-full transition">中</span>
+            <span id="langPillEn" class="px-2 py-0.5 rounded-full transition">EN</span>
+          </button>
+          <button id="headerCtaBtn" data-i18n="header_pro" class="lg:hidden px-3 py-1.5 rounded-full suno-cta text-white text-xs font-semibold">
+            Pro Plan
+          </button>
+        </div>
+      </div>
+
+      <!-- Vertical Nav (Apple Coral SF-Style SVG Icons) -->
+      <nav class="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+        <button id="tabDiagBtn" data-view="diag" class="nav-btn nav-active flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
+          <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          <span data-i18n="nav_diag">30s Diagnosis</span>
+        </button>
+        <button id="tabWarmupsBtn" data-view="warmups" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
+          <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          <span data-i18n="nav_warmups">2-Min Warmups</span>
+        </button>
+        <button id="tabRangeBtn" data-view="range" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
+          <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span data-i18n="nav_range">Vocal Range Test</span>
+        </button>
+        <button id="tabTunerBtn" data-view="tuner" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
+          <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="3" x2="12" y2="6"/></svg>
+          <span data-i18n="nav_tuner">Pitch Detector</span>
+        </button>
+        <button id="tabPianoBtn" data-view="piano" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
+          <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v9M12 5v9M16 5v9"/><path d="M9.5 19v-5M14.5 19v-5"/></svg>
+          <span data-i18n="nav_piano">Vocal Tools</span>
+        </button>
+        <button id="tabFxBtn" data-view="fx" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
+          <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg>
+          <span data-i18n="nav_fx">Vocal FX Studio</span>
+        </button>
+        <button id="tabHistoryBtn" data-view="history" class="nav-btn flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-400 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
+          <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+          <span data-i18n="nav_history">My History</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Bottom Upgrade Card (Desktop) -->
+    <div class="hidden lg:block p-4">
+      <div id="sidebarPromoBox" class="rounded-2xl p-4 bg-gradient-to-br from-[#FF5E7E]/15 via-[#FA233B]/10 to-zinc-900 border border-[#FF5E7E]/25">
+        <div data-i18n="side_badge" class="text-[10px] font-bold uppercase tracking-wider text-orange-400 mb-1">Founding Access</div>
+        <div data-i18n="side_title" class="text-sm font-bold text-white mb-1">7-Day Vocal Fix Plan</div>
+        <p data-i18n="side_desc" class="text-[11px] text-zinc-400 leading-relaxed mb-3">Unlimited diagnostics &amp; daily guided vocal drills.</p>
+        <button id="sidebarUpgradeBtn" data-i18n="side_btn" class="w-full py-2 rounded-xl suno-cta text-white text-xs font-bold transition shadow-md">
+          Upgrade · $14.9/mo
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN WORKSPACE + RIGHT INSPECTOR -->
+  <div class="flex-1 flex flex-col min-w-0 suno-glow pb-20">
+    <div class="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 pt-8 sm:pt-10 grid grid-cols-1 xl:grid-cols-12 gap-7 items-start">
+
+      <!-- CENTER COLUMN (8 cols on XL, 12 cols full-width on Vocal Tools) -->
+      <main id="mainColumn" class="xl:col-span-8 space-y-6">
+        <!-- Hero Banner (仅首页 30秒声乐诊断 显示) -->
+        <header id="heroBanner" class="mb-2">
+          <h1 id="heroTitle" class="text-3xl sm:text-[44px] font-semibold tracking-[-0.035em] leading-[1.12] text-white">
+            Sing for 30 Seconds.<br />
+            Find Your <span class="voice-gradient">Voice</span> Problems.
+          </h1>
+        </header>
+
+        <!-- VIEW 1: 30s Diagnosis -->
+        <section id="diagPanel" class="suno-card rounded-3xl p-5 sm:p-7">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <p id="statusText" data-i18n="diag_status" class="text-xs sm:text-sm text-zinc-400">Record 10–30s of any chorus or upload a voice memo.</p>
+            <div class="flex items-center gap-2 font-mono text-xs">
+              <span class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-white" id="liveNote">--</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-emerald-400 font-bold" id="liveCents">0¢</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-zinc-300" id="timerDisplay">00:00</span>
+            </div>
+          </div>
+
+          <div class="relative rounded-2xl overflow-hidden bg-[#070709] border border-white/[0.06] mb-5">
+            <canvas id="pitchCanvas" width="900" height="230" class="w-full h-48 sm:h-56 block"></canvas>
+            <div id="canvasOverlay" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span data-i18n="canvas_hint" class="text-[11px] uppercase tracking-[0.2em] text-zinc-600 font-medium">Live Pitch &amp; Stability Studio</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="recordBtn" class="flex-1 sm:flex-none min-w-[230px] px-6 py-3.5 rounded-2xl suno-cta text-white font-bold text-sm flex items-center justify-center gap-2.5 transition shadow-lg shadow-[#FA233B]/25">
+              <span id="recordDot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              <span id="recordBtnText">Record 30s Vocal Check</span>
+            </button>
+            <label class="px-4 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] cursor-pointer transition">
+              <span data-i18n="upload_audio">Upload Audio</span>
+              <input id="fileInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+          </div>
+        </section>
+
+        <!-- VIEW 2: Free Pitch Detector -->
+        <section id="tunerPanel" class="hidden suno-card rounded-3xl p-6 sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-5 border-b border-white/[0.06]">
+            <div>
+              <h2 data-i18n="tuner_title" class="text-base font-bold text-white">Live Pitch Detector</h2>
+              <p id="tunerStatus" data-i18n="tuner_desc" class="text-xs text-zinc-400 mt-0.5">Sing any note or phrase to track exact pitch &amp; note sequence.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select id="voiceRangeSelect" class="px-3 py-2 rounded-xl bg-white/[0.05] border border-white/[0.09] text-zinc-200 text-xs font-medium">
+                <option value="male">Male (75–450Hz)</option>
+                <option value="female">Female (150–900Hz)</option>
+                <option value="full" selected>Full Range</option>
+              </select>
+              <button id="tunerClearBtn" data-i18n="tuner_clear" class="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 text-xs font-medium border border-white/[0.08]">Clear</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-[#070709] border border-white/[0.06] py-8 px-5 text-center mb-5">
+            <div id="tunerBigNote" class="text-7xl font-black tracking-tighter text-white leading-none mb-2">--</div>
+            <div class="flex items-center justify-center gap-3 font-mono text-xs mb-6">
+              <span id="tunerFreq" class="text-zinc-400">0.0 Hz</span>
+              <span class="text-zinc-700">·</span>
+              <span id="tunerCents" class="text-emerald-400 font-bold">0¢</span>
+              <span class="text-zinc-700">·</span>
+              <span id="tunerStatusBadge" data-i18n="tuner_ready" class="px-2.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-400">Ready</span>
+            </div>
+            <div class="max-w-sm mx-auto mb-7">
+              <div class="flex justify-between text-[10px] font-mono text-zinc-500 mb-1.5">
+                <span data-i18n="tuner_flat">-50¢ Flat</span><span data-i18n="tuner_center" class="text-emerald-400">0¢ Center</span><span data-i18n="tuner_sharp">+50¢ Sharp</span>
+              </div>
+              <div class="relative h-2 rounded-full bg-zinc-900 border border-white/[0.06]">
+                <div class="absolute left-1/2 -top-1 -bottom-1 w-0.5 bg-emerald-400/70 -translate-x-1/2"></div>
+                <div id="tunerNeedle" class="absolute top-1/2 w-3.5 h-3.5 rounded-full bg-[#FF5E7E] shadow transition-all duration-75" style="left: 50%; transform: translate(-50%, -50%);"></div>
+              </div>
+            </div>
+            <button id="tunerToggleBtn" data-i18n="tuner_start" class="px-8 py-3.5 rounded-2xl suno-cta text-white font-bold text-sm transition shadow-lg">
+              Start Listening
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-4">
+            <div class="flex items-center justify-between text-xs mb-3">
+              <span data-i18n="tuner_seq_title" class="font-medium text-zinc-400">Detected Notes Sequence</span>
+              <div class="flex gap-4 font-mono text-zinc-500">
+                <span><span data-i18n="tuner_notes_lbl">Notes</span> <strong id="tunerCount" class="text-white">0</strong></span>
+                <span><span data-i18n="tuner_range_lbl">Range</span> <strong id="tunerRange" class="text-orange-400">--</strong></span>
+              </div>
+            </div>
+            <div id="tunerNoteList" class="flex flex-wrap gap-2 min-h-[36px] items-center">
+              <span data-i18n="tuner_empty" class="text-xs text-zinc-600">Sing one or more notes and they will appear here...</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2.5: Voloco-Style Vocal FX Studio (NEW) -->
+        <section id="fxPanel" class="hidden suno-card rounded-3xl p-6 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/[0.06]">
+            <div>
+              <h2 data-i18n="fx_title" class="text-lg font-bold text-white">Vocal FX Studio</h2>
+              <p id="fxStatus" data-i18n="fx_desc" class="text-xs text-zinc-400 mt-1">Record or upload vocals, apply studio presets, compare Raw vs FX live, and export WAV.</p>
+            </div>
+            <button id="fxAbBtn" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition">
+              FX ON (Studio)
+            </button>
+          </div>
+
+          <!-- 5 Studio Presets -->
+          <div>
+            <div data-i18n="fx_presets_lbl" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2.5">One-Click Studio Presets</div>
+            <div class="flex flex-wrap gap-2">
+              <button data-preset="clean" data-i18n="fx_p_clean" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08]">Clean Studio</button>
+              <button data-preset="pop" data-i18n="fx_p_pop" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-bold suno-cta text-white">Pop Radio</button>
+              <button data-preset="hall" data-i18n="fx_p_hall" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08]">Big Hall</button>
+              <button data-preset="lofi" data-i18n="fx_p_lofi" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08]">Warm Lo-Fi</button>
+              <button data-preset="double" data-i18n="fx_p_double" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08]">Super Double</button>
+            </div>
+          </div>
+
+          <!-- 4 Real-Time FX Knobs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-[#070709] border border-white/[0.06] p-4">
+              <div class="flex justify-between text-xs mb-2">
+                <span data-i18n="fx_k_reverb" class="font-semibold text-zinc-300">Reverb Space</span>
+                <span id="fxReverbVal" class="font-mono text-[#FF9500]">38%</span>
+              </div>
+              <input id="fxReverb" type="range" min="0" max="100" value="38" class="w-full accent-[#FA233B] cursor-pointer" />
+            </div>
+            <div class="rounded-2xl bg-[#070709] border border-white/[0.06] p-4">
+              <div class="flex justify-between text-xs mb-2">
+                <span data-i18n="fx_k_comp" class="font-semibold text-zinc-300">Compression Punch</span>
+                <span id="fxCompVal" class="font-mono text-[#FF9500]">78%</span>
+              </div>
+              <input id="fxComp" type="range" min="0" max="100" value="78" class="w-full accent-[#FA233B] cursor-pointer" />
+            </div>
+            <div class="rounded-2xl bg-[#070709] border border-white/[0.06] p-4">
+              <div class="flex justify-between text-xs mb-2">
+                <span data-i18n="fx_k_air" class="font-semibold text-zinc-300">Air &amp; Presence EQ</span>
+                <span id="fxAirVal" class="font-mono text-[#FF9500]">+38</span>
+              </div>
+              <input id="fxAir" type="range" min="-50" max="50" value="38" class="w-full accent-[#FA233B] cursor-pointer" />
+            </div>
+            <div class="rounded-2xl bg-[#070709] border border-white/[0.06] p-4">
+              <div class="flex justify-between text-xs mb-2">
+                <span data-i18n="fx_k_dbl" class="font-semibold text-zinc-300">Voice Double / Chorus</span>
+                <span id="fxDoubleVal" class="font-mono text-[#FF9500]">35%</span>
+              </div>
+              <input id="fxDouble" type="range" min="0" max="100" value="35" class="w-full accent-[#FA233B] cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Dual-Track Mixer Cards (Lead Vocal + Backing Track) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Track 1: Lead Vocal -->
+            <div class="rounded-2xl bg-white/[0.02] border border-white/[0.07] p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div data-i18n="fx_t1_lbl" class="text-[10px] font-bold uppercase tracking-wider text-[#FF9500]">Track 1 · Lead Vocal</div>
+                  <div id="fxVocalName" data-i18n="fx_t1_empty" class="text-xs font-medium text-zinc-400 truncate mt-0.5">No recording yet</div>
+                </div>
+                <button id="fxClearVocalBtn" data-i18n="tuner_clear" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-orange-400 text-[11px] font-semibold transition">Clear</button>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-zinc-500 mb-1"><span data-i18n="fx_vol">Volume</span></div>
+                <input id="fxVocalVol" type="range" min="0" max="150" value="100" class="w-full accent-rose-500 cursor-pointer" />
+              </div>
+            </div>
+
+            <!-- Track 2: Backing Track -->
+            <div class="rounded-2xl bg-white/[0.02] border border-white/[0.07] p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div data-i18n="fx_t2_lbl" class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Track 2 · Backing Track</div>
+                  <div id="fxBeatName" data-i18n="fx_t2_empty" class="text-xs font-medium text-zinc-400 truncate mt-0.5">Optional instrumental</div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <label class="px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 text-[11px] font-semibold cursor-pointer transition">
+                    <span data-i18n="fx_import_beat">+ Import</span>
+                    <input id="fxBeatUpload" type="file" accept="audio/*" class="hidden" />
+                  </label>
+                  <button id="fxClearBeatBtn" data-i18n="tuner_clear" class="hidden px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] text-zinc-300 text-[11px] font-semibold transition">Clear</button>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-[11px] text-zinc-500 mb-1"><span data-i18n="fx_vol">Volume</span></div>
+                <input id="fxBeatVol" type="range" min="0" max="120" value="65" class="w-full accent-sky-400 cursor-pointer" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Transport & Export -->
+          <div class="flex flex-wrap items-center gap-3">
+            <button id="fxRecordBtn" data-i18n="fx_rec" class="px-6 py-3.5 rounded-2xl suno-cta text-white font-bold text-sm transition shadow-lg">
+              🎤 Record Vocal
+            </button>
+            <label class="px-4 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] cursor-pointer transition">
+              <span data-i18n="fx_up_vocal">Upload Vocal</span>
+              <input id="fxVocalUpload" type="file" accept="audio/*" class="hidden" />
+            </label>
+            <button id="fxPlayBtn" data-i18n="fx_preview" disabled class="px-5 py-3.5 rounded-2xl bg-white text-zinc-950 disabled:opacity-40 font-bold text-xs transition">
+              ▶ Preview Mix
+            </button>
+            <button id="fxExportBtn" data-i18n="fx_export" disabled class="sm:ml-auto px-5 py-3.5 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 text-emerald-300 border border-emerald-500/30 font-bold text-xs transition">
+              ⬇ Export WAV
+            </button>
+          </div>
+        </section>
+
+        <!-- VIEW 2.8: Vocal Tools (Grand Piano + Classic Vocal Exercise Demos) -->
+        <section id="pianoPanel" class="hidden suno-card rounded-3xl p-6 sm:p-8 space-y-5">
+          <!-- Controls Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5">
+              <button id="pianoOctDown" data-i18n="piano_oct_down" class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] transition">◀ Oct -</button>
+              <span id="pianoOctLabel" class="px-3 py-2 rounded-xl bg-[#070709] border border-white/[0.06] font-mono text-xs text-zinc-300">C3 – C5</span>
+              <button id="pianoOctUp" data-i18n="piano_oct_up" class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] transition">Oct + ▶</button>
+              <div id="pianoActiveNote" class="ml-1 px-3 py-2 rounded-xl bg-[#070709] border border-white/[0.08] font-mono text-xs font-bold text-[#FF9500]">
+                C3 · 261.6 Hz
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-2 rounded-xl bg-[#070709] border border-white/[0.08] px-3 py-1.5 text-[11px] font-mono">
+                <span data-i18n="scale_speed_lbl" class="text-zinc-400 font-sans">速度</span>
+                <input id="vocalScaleBpm" type="range" min="60" max="180" step="5" value="95" class="w-24 accent-[#FA233B] cursor-pointer" />
+                <span id="vocalScaleBpmVal" class="text-[#FF9500] font-bold w-14 text-right">95 BPM</span>
+              </div>
+              <button id="pianoSustainBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition">
+                Sustain: ON
+              </button>
+              <button id="pianoScaleBtn" class="px-4 py-2 rounded-xl suno-cta text-white text-xs font-bold transition shadow">
+                ▶ 播放示范
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive 2-Octave Piano Keys -->
+          <div id="pianoKeysContainer" class="rounded-2xl overflow-hidden bg-[#070709] border border-white/[0.1] p-1.5 shadow-inner"></div>
+
+          <!-- Classic Vocal Exercise Demos -->
+          <div class="pt-3 border-t border-white/[0.06] space-y-3">
+            <!-- Custom Exercise Key Range Selector -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#070709] border border-white/[0.07] px-3.5 py-2.5">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span data-i18n="scale_range_lbl" class="text-zinc-400 font-semibold">练声音域：</span>
+                <select id="vocalScaleStartKey" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.1] text-white font-mono text-xs cursor-pointer"></select>
+                <span class="text-zinc-500">→</span>
+                <select id="vocalScaleEndKey" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.1] text-white font-mono text-xs cursor-pointer"></select>
+                <span id="vocalScaleNowPlaying" class="ml-2 text-xs font-mono text-orange-400"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <button type="button" data-start="41" data-end="52" class="scale-preset-range px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition" data-i18n="scale_p_male">男声 F2→E3</button>
+                <button type="button" data-start="48" data-end="55" class="scale-preset-range px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition" data-i18n="scale_p_mid">标准 C3→G3</button>
+                <button type="button" data-start="55" data-end="64" class="scale-preset-range px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition" data-i18n="scale_p_female">女声 G3→E4</button>
+              </div>
+            </div>
+
+            <div id="vocalScalesGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: Vocal Range Test (NEW) -->
+        <section id="rangePanel" class="hidden suno-card rounded-3xl p-6 sm:p-8">
+          <div class="mb-5">
+            <h2 data-i18n="range_title" class="text-lg font-bold text-white">30-Second Vocal Range &amp; Voice Type Test</h2>
+            <p data-i18n="range_desc" class="text-xs text-zinc-400 mt-1">Sing from your lowest comfortable note up to your highest clean note. We'll detect your exact range &amp; vocal type.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+            <div class="rounded-2xl bg-[#070709] border border-white/[0.06] p-5 text-center">
+              <div data-i18n="range_low_lbl" class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">Lowest Note</div>
+              <div id="rangeLowNote" class="text-3xl font-black font-mono text-sky-400">--</div>
+            </div>
+            <div class="rounded-2xl bg-[#070709] border border-white/[0.06] p-5 text-center">
+              <div data-i18n="range_high_lbl" class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">Highest Note</div>
+              <div id="rangeHighNote" class="text-3xl font-black font-mono text-[#FF9500]">--</div>
+            </div>
+            <div class="rounded-2xl bg-[#070709] border border-white/[0.06] p-5 text-center">
+              <div data-i18n="range_span_lbl" class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">Span</div>
+              <div id="rangeOctaves" class="text-3xl font-black font-mono text-emerald-400">--</div>
+            </div>
+          </div>
+          <div id="rangeResultCard" class="hidden rounded-2xl bg-gradient-to-r from-[#FF5E7E]/15 to-rose-500/10 border border-[#FF5E7E]/25 p-5 mb-5">
+            <div data-i18n="range_match_lbl" class="text-xs uppercase tracking-wider text-orange-400 font-semibold mb-1">Your Matched Voice Type</div>
+            <div id="rangeVoiceType" class="text-2xl font-extrabold text-white mb-1">--</div>
+            <p id="rangeVoiceDesc" class="text-xs text-zinc-300"></p>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="rangeTestBtn" data-i18n="range_btn" class="px-7 py-3.5 rounded-2xl suno-cta text-white font-bold text-sm transition">
+              🎤 Start Range Test
+            </button>
+            <span id="rangeLiveHint" data-i18n="range_hint" class="text-xs text-zinc-400">Ready — click Start and glide low to high.</span>
+          </div>
+        </section>
+
+        <!-- VIEW 4: 2-Min Guided Warmups (NEW) -->
+        <section id="warmupsPanel" class="hidden space-y-4">
+          <div>
+            <h2 data-i18n="warmups_title" class="text-lg font-bold text-white">Vocal Coach 2-Minute Instant Fixes</h2>
+            <p data-i18n="warmups_desc" class="text-xs text-zinc-400 mt-1">Built directly from real vocal coaching cues — pick your #1 struggle and run the guided countdown.</p>
+          </div>
+          <div id="activeWarmupBanner" class="hidden rounded-2xl p-5 bg-gradient-to-r from-[#FF5E7E]/20 to-rose-500/15 border border-[#FF5E7E]/35 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <div data-i18n="warmups_active" class="text-[10px] uppercase tracking-wider text-orange-400 font-bold">Active Drill</div>
+              <div id="activeWarmupTitle" class="text-base font-bold text-white">--</div>
+              <div id="activeWarmupCue" class="text-xs text-zinc-300 mt-0.5">--</div>
+            </div>
+            <div class="flex items-center gap-4">
+              <div id="activeWarmupTime" class="text-3xl font-black font-mono text-white">02:00</div>
+              <button id="stopWarmupBtn" data-i18n="warmups_stop" class="px-3.5 py-2 rounded-xl bg-black/40 hover:bg-black/60 text-xs font-semibold text-white">Stop</button>
+            </div>
+          </div>
+          <div id="warmupsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- VIEW 5: My History (NEW) -->
+        <section id="historyPanel" class="hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 data-i18n="history_title" class="text-lg font-bold text-white">My Vocal History</h2>
+              <p data-i18n="history_desc" class="text-xs text-zinc-400 mt-1">Track your pitch accuracy, throat relaxation &amp; breath support over time.</p>
+            </div>
+          </div>
+          <div id="historyList" class="space-y-3"></div>
+        </section>
+
+        <!-- FULL DIAGNOSTIC REPORT (Appears below studio when analyzed) -->
+        <section id="reportSection" class="hidden space-y-4">
+          <div class="suno-card rounded-3xl p-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/[0.06]">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span id="reportTitleLabel" class="text-[11px] font-bold uppercase tracking-wider text-[#FF9500]">声乐教练诊断报告</span>
+                  <span id="engineBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-400"></span>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <span id="overallScore" class="text-4xl font-black text-white">--</span>
+                  <span id="reportUnitLabel" class="text-zinc-500 text-sm">/ 100 分</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-4 gap-2 text-center">
+                <div class="px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+                  <div id="lblPitch" class="text-[10px] text-zinc-400">音准</div>
+                  <div id="scorePitch" class="text-base font-bold text-emerald-400 font-mono">--</div>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+                  <div id="lblThroat" class="text-[10px] text-zinc-400">喉位放松</div>
+                  <div id="scoreThroat" class="text-base font-bold text-[#FF9500] font-mono">--</div>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+                  <div id="lblBreath" class="text-[10px] text-zinc-400">气息支撑</div>
+                  <div id="scoreBreath" class="text-base font-bold text-amber-400 font-mono">--</div>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
+                  <div id="lblBlend" class="text-[10px] text-zinc-400">换声衔接</div>
+                  <div id="scoreBlend" class="text-base font-bold text-sky-400 font-mono">--</div>
+                </div>
+              </div>
+            </div>
+            <p id="coachSummary" class="mt-4 text-sm text-zinc-200 leading-relaxed"></p>
+          </div>
+
+          <div id="issuesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+          <div id="reportDrillCard" class="rounded-3xl p-6 bg-gradient-to-br from-emerald-950/40 via-[#121318] to-[#0e0f13] border border-emerald-500/25">
+            <div id="reportDrillHeading" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1">专属 2 分钟急救练声处方</div>
+            <h4 id="drillName" class="text-lg font-bold text-white mb-3">--</h4>
+            <ol id="drillSteps" class="space-y-2 text-sm text-zinc-200 list-decimal list-inside"></ol>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT INSPECTOR COLUMN (Suno-style Conversion Card, 4 cols on XL; hidden on Vocal Tools & FX Studio) -->
+      <aside id="rightColumn" class="xl:col-span-4 space-y-5">
+        <!-- Quick Coach Cues Card (仅 30秒声乐诊断 右侧栏上方显示) -->
+        <div id="coachCuesCard" class="suno-card rounded-3xl p-5">
+          <div data-i18n="cues_title" class="text-[11px] font-bold uppercase tracking-wider text-[#FF9500] mb-3">Coach's 6 Golden Cues</div>
+          <ul class="space-y-2.5 text-xs text-zinc-300">
+            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">01</span><span data-i18n="cue_1">Relax your whole body &amp; jaw first.</span></li>
+            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">02</span><span data-i18n="cue_2">Use a subtle "cry" expression to open the throat.</span></li>
+            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">03</span><span data-i18n="cue_3">Sing from the exact low spot where your breath lands.</span></li>
+            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">04</span><span data-i18n="cue_4">Hang your vocal placement lightly on your nose bridge.</span></li>
+            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">05</span><span data-i18n="cue_5">Let steady airflow carry the sound out — never push.</span></li>
+            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">06</span><span data-i18n="cue_6">Sing 30% lighter to unlock effortless high notes.</span></li>
+          </ul>
+        </div>
+
+        <!-- Apple Pro Glass Conversion Card (深浅双模自动融合，告别刺眼大白块) -->
+        <div class="apple-pro-card rounded-3xl p-6">
+          <div data-i18n="cta_badge" class="text-[11px] font-semibold uppercase tracking-wider text-[#FF9500] mb-1.5">7-Day Custom Fix Plan</div>
+          <h3 data-i18n="cta_title" class="text-[19px] font-semibold tracking-[-0.02em] leading-snug text-white mb-2">Fix Your Voice Faster Than $80/hr Lessons</h3>
+          <p data-i18n="cta_desc" class="text-xs text-zinc-400 leading-relaxed mb-5">
+            Get unlimited song diagnostics, daily 2-minute drills, and progress tracking for <strong>$14.9/mo</strong>. Cancel in 1 click.
+          </p>
+          <button id="unlockPlanBtn" data-i18n="cta_btn" class="w-full py-3 rounded-full suno-cta text-white font-semibold text-xs transition cursor-pointer">
+            Unlock 7-Day Fix Plan →
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- BOTTOM FLOATING APPLE LIQUID GLASS STUDIO DOCK -->
+  <footer class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl">
+    <div class="apple-dock rounded-full px-4 sm:px-5 h-12 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span data-i18n="studio_tools" class="text-xs font-medium text-zinc-400 hidden sm:inline whitespace-nowrap">Studio Tools</span>
+        <button id="metroToggleBtn" data-i18n="metro_btn" class="px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 text-xs font-medium transition whitespace-nowrap">
+          ▶ Metronome
+        </button>
+        <div class="flex items-center gap-2">
+          <input id="metroBpmRange" type="range" min="60" max="140" value="90" class="w-20 sm:w-28 cursor-pointer" />
+          <span id="metroBpmLabel" class="font-mono text-xs text-zinc-300 w-14">90 BPM</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="refToneBtn" data-i18n="ref_btn" class="px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 text-xs font-medium transition whitespace-nowrap">
+          440Hz A4
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Waitlist Modal -->
+  <div id="waitlistModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+    <div class="suno-card rounded-3xl max-w-md w-full p-7 relative">
+      <button id="closeModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center">&times;</button>
+      <div data-i18n="modal_badge" class="text-[11px] font-bold uppercase tracking-wider text-[#FF9500] mb-1">Founding Member · 50% Off</div>
+      <h3 data-i18n="modal_title" class="text-xl font-bold text-white mb-2">Lock In $7.45/mo Founding Access</h3>
+      <p data-i18n="modal_desc" class="text-xs text-zinc-400 mb-5 leading-relaxed">
+        Drop your email to reserve founding pricing and receive your personalized 7-day vocal fix plan.
+      </p>
+      <form id="waitlistForm" class="space-y-3">
+        <input id="leadEmail" type="email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF5E7E]" />
+        <input id="leadGoal" type="text" placeholder="Your #1 vocal goal (e.g. easier high notes)" class="w-full px-4 py-3 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF5E7E]" />
+        <button type="submit" data-i18n="modal_submit" class="w-full py-3.5 rounded-2xl suno-cta text-white font-bold text-sm transition">
+          Claim Founding Access
+        </button>
+      </form>
+      <p id="waitlistFeedback" class="text-xs text-emerald-400 mt-3 hidden"></p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=85"></script>
+</body>
+</html>
