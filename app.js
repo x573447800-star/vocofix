@@ -10,7 +10,7 @@ import {
 } from './suno-features.js?v=85';
 import { initVolocoStudio } from './voloco-studio.js?v=80';
 import { initPianoKeyboard } from './piano-keyboard.js?v=90';
-import { FULL_I18N } from './i18n.js?v=91';
+import { FULL_I18N } from './i18n.js?v=92';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -678,37 +678,24 @@ els.sampleBtn?.addEventListener('click', async () => {
   await runDiagnosis({ metrics, source: 'demo_clip', audioBlob: demoBlob, clipTitle: demoTitle });
 });
 
-// Waitlist / Smoke Test 弹窗与三档付费意愿埋点
+// Waitlist / 7-Day Free Trial 弹窗与埋点（单一方案：7 天免费试用 -> $6.99/月）
 let currentPlanOrigin = 'default_cta';
-const PLAN_LABELS = {
-  sprint_90d_39: '90-Day Vocal Sprint ($39 one-time, no auto-renewal)',
-  pro_monthly_14_99: 'Pro Monthly ($14.99/mo)',
-  coach_review_39: 'Coach 3-Min Audio Review ($39/review)',
-};
+const SINGLE_PLAN_LABEL = '7-Day Free Trial -> $6.99/mo (monthly only, no annual)';
 
-function openWaitlist(origin, preselectPlan) {
+function openWaitlist(origin) {
   currentPlanOrigin = origin || 'default_cta';
-  if (preselectPlan) {
-    const radio = els.waitlistForm?.querySelector(`input[name="selectedPlan"][value="${preselectPlan}"]`);
-    if (radio) radio.checked = true;
-  }
   els.waitlistModal.classList.remove('hidden');
   els.waitlistModal.classList.add('flex');
   fetch('/api/lead', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ eventType: 'pricing_click', plan: preselectPlan || origin }),
+    body: JSON.stringify({ eventType: 'pricing_click', plan: SINGLE_PLAN_LABEL, origin: currentPlanOrigin }),
   }).catch(() => {});
 }
 
-els.unlockPlanBtn.addEventListener('click', () => openWaitlist('right_card_cta', 'sprint_90d_39'));
-els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta', 'sprint_90d_39'));
-document.querySelectorAll('.pricing-select-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const planKey = btn.getAttribute('data-plan') || 'sprint_90d_39';
-    openWaitlist(`pricing_table_${planKey}`, planKey);
-  });
-});
+els.unlockPlanBtn.addEventListener('click', () => openWaitlist('right_card_trial_6_99'));
+els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_trial_6_99'));
+document.getElementById('pricingTrialBtn')?.addEventListener('click', () => openWaitlist('pricing_section_trial_6_99'));
 els.closeModalBtn.addEventListener('click', () => {
   els.waitlistModal.classList.add('hidden');
   els.waitlistModal.classList.remove('flex');
@@ -720,25 +707,23 @@ els.waitlistForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = els.leadEmail.value.trim();
   const goal = els.leadGoal.value.trim();
-  const selectedKey = els.waitlistForm.querySelector('input[name="selectedPlan"]:checked')?.value || 'sprint_90d_39';
-  const selectedPlanLabel = PLAN_LABELS[selectedKey] || selectedKey;
 
   els.waitlistFeedback.classList.remove('hidden');
   els.waitlistFeedback.textContent =
-    currentLang === 'zh' ? '正在提交你的方案预约…' : 'Reserving your early-access spot...';
+    currentLang === 'zh' ? '正在开通你的 7 天免费试用资格…' : 'Activating your 7-day free trial invite...';
   try {
     const resp = await fetch('/api/lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType: 'waitlist_signup', email, goal, plan: selectedPlanLabel, origin: currentPlanOrigin }),
+      body: JSON.stringify({ eventType: 'waitlist_signup', email, goal, plan: SINGLE_PLAN_LABEL, origin: currentPlanOrigin }),
     });
     if (!resp.ok) throw new Error('Static host mode');
     const data = await resp.json();
     if (data.ok) {
       els.waitlistFeedback.textContent =
         currentLang === 'zh'
-          ? `已成功预约第 #${data.totalLeads} 号席位！专属 7 天修复计划将发送到你的邮箱。`
-          : `You're in! Spot #${data.totalLeads} reserved. Check your inbox soon for your 7-day fix plan.`;
+          ? `已成功登记第 #${data.totalLeads} 号试用席位！专属 7 天修复计划将发送到你的邮箱。`
+          : `You're in! Trial spot #${data.totalLeads} reserved. Check your inbox soon for your 7-day fix plan.`;
       els.waitlistForm.reset();
     } else {
       els.waitlistFeedback.textContent = data.error || (currentLang === 'zh' ? '提交失败，请稍后重试。' : 'Something went wrong.');
@@ -746,18 +731,18 @@ els.waitlistForm.addEventListener('submit', async (e) => {
   } catch {
     // 公网纯静态模式：通过 FormSubmit 实时转发到你的 Gmail + 本地备份
     const saved = JSON.parse(localStorage.getItem('vc_waitlist') || '[]');
-    saved.push({ email, goal, selectedKey, selectedPlanLabel, origin: currentPlanOrigin, lang: currentLang, ts: new Date().toISOString() });
+    saved.push({ email, goal, plan: SINGLE_PLAN_LABEL, origin: currentPlanOrigin, lang: currentLang, ts: new Date().toISOString() });
     localStorage.setItem('vc_waitlist', JSON.stringify(saved));
     try {
       await fetch(LEAD_FORWARD_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          _subject: `VocoFix New Lead [${selectedKey}]: ${email}`,
+          _subject: `VocoFix 7-Day Trial Lead: ${email}`,
           _captcha: 'false',
           email,
           vocal_goal: goal || '(not specified)',
-          selected_plan: selectedPlanLabel,
+          selected_plan: SINGLE_PLAN_LABEL,
           click_origin: currentPlanOrigin,
           language: currentLang,
           page_url: window.location.href,
@@ -766,8 +751,8 @@ els.waitlistForm.addEventListener('submit', async (e) => {
     } catch {}
     els.waitlistFeedback.textContent =
       currentLang === 'zh'
-        ? `已成功预约！专属 7 天声音修复计划将发送至 ${email}。`
-        : `Spot reserved! We will send your 7-day vocal fix plan to ${email} soon.`;
+        ? `已成功登记！7 天免费试用邀请与修复计划将发送至 ${email}。`
+        : `Trial spot reserved! We will send your 7-day vocal fix plan to ${email} soon.`;
     els.waitlistForm.reset();
   }
 });
@@ -852,7 +837,7 @@ document.getElementById('sidebarUpgradeBtn')?.addEventListener('click', () => {
   switchMode('diag');
   const pricingEl = document.getElementById('pricingSection');
   if (pricingEl) pricingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  else openWaitlist('sidebar_upgrade', 'sprint_90d_39');
+  else openWaitlist('sidebar_trial_6_99');
 });
 
 // ======================== 30s Vocal Range Test（新增音域测试） ========================
