@@ -244,6 +244,18 @@ const VOCAL_EXERCISES = [
     maxTranspose: 7,
   },
   {
+    id: 'octave_high_repeat',
+    titleZh: '八度高音',
+    titleEn: '8th High Repeat',
+    tagZh: '高音稳固',
+    tagEn: 'High Hold',
+    notation: '1 - 3 - 5 - 1̇ - 1̇ - 1̇ - 1̇ - 5 - 3 - 1',
+    tipZh: '顶部高音连续 4 次重复稳住高位置，训练高音轻松闭合与气息托底。',
+    tipEn: 'Four repeated top octave notes to lock high placement and effortless breath support.',
+    pattern: [0, 4, 7, 12, 12, 12, 12, 7, 4, 0],
+    maxTranspose: 7,
+  },
+  {
     id: 'twelfth_updown',
     titleZh: '十二度',
     titleEn: '12th',
