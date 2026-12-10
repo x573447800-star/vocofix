@@ -10,7 +10,7 @@ import {
 } from './suno-features.js?v=85';
 import { initVolocoStudio } from './voloco-studio.js?v=80';
 import { initPianoKeyboard } from './piano-keyboard.js?v=85';
-import { FULL_I18N } from './i18n.js?v=86';
+import { FULL_I18N } from './i18n.js?v=87';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -27,6 +27,8 @@ function applyThemeUI() {
   const isLight = currentTheme === 'light';
   document.documentElement.classList.toggle('theme-light', isLight);
   document.documentElement.classList.toggle('dark', !isLight);
+  const metaTheme = document.getElementById('metaThemeColor');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#F5F5F7' : '#000000');
   const sun = document.getElementById('themeIconSun');
   const moon = document.getElementById('themeIconMoon');
   if (sun && moon) {
@@ -1153,4 +1155,85 @@ els.tunerClearBtn.addEventListener('click', () => {
   els.tunerStatusBadge.textContent = currentLang === 'zh' ? '待机中' : 'Waiting';
   els.tunerNeedle.style.left = '50%';
   renderDetectedNotes();
+});
+
+// ======================== PWA 原生级 App 注册、快捷入口与桌面安装引导 ========================
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// 支持长按 App 图标快捷入口直达（如 #piano / #diag）
+if (location.hash === '#piano') switchMode('piano');
+
+let deferredInstallPrompt = null;
+const installAppBtn = document.getElementById('installAppBtn');
+const installModal = document.getElementById('installModal');
+const installGuideBody = document.getElementById('installGuideBody');
+const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
+const installModalOkBtn = document.getElementById('installModalOkBtn');
+
+const isStandaloneApp =
+  window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isStandaloneApp && installAppBtn) {
+  installAppBtn.classList.add('hidden');
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  if (installAppBtn) installAppBtn.classList.add('hidden');
+});
+
+function openInstallGuideModal() {
+  if (!installModal || !installGuideBody) return;
+  const zh = currentLang === 'zh';
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (isIOS) {
+    installGuideBody.innerHTML = zh
+      ? `<p>只需 2 步，把 <strong>VocoFix</strong> 变成 iPhone 桌面全屏 App（无地址栏、断网也能练声）：</p>
+         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
+           <div><strong>第 1 步：</strong>点击 Safari 底部中间的 <strong>「分享」</strong> 图标（方框带向上箭头）。</div>
+           <div><strong>第 2 步：</strong>向下轻滑，点击 <strong>「添加到主屏幕」</strong> → 点右上角 <strong>「添加」</strong>。</div>
+         </div>`
+      : `<p>Add <strong>VocoFix</strong> to your iPhone Home Screen in 2 taps for full-screen offline mode:</p>
+         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
+           <div><strong>Step 1:</strong> Tap the <strong>Share</strong> icon at the bottom of Safari.</div>
+           <div><strong>Step 2:</strong> Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</div>
+         </div>`;
+  } else {
+    installGuideBody.innerHTML = zh
+      ? `<p>只需 1 步，把 <strong>VocoFix</strong> 安装成手机/电脑独立全屏 App（无浏览器边框、支持离线）：</p>
+         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
+           <div><strong>Chrome / Edge：</strong>点击浏览器地址栏右侧的 <strong>「安装」</strong> 图标，或右上角菜单 → <strong>「安装 VocoFix / 添加到主屏幕」</strong>。</div>
+           <div><strong>Safari（Mac）：</strong>顶部菜单栏点 <strong>文件 → 添加到程序坞</strong>。</div>
+         </div>`
+      : `<p>Install <strong>VocoFix</strong> as a standalone full-screen app with offline support:</p>
+         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
+           <div><strong>Chrome / Android:</strong> Click the <strong>Install</strong> icon in the address bar or browser menu → <strong>Add to Home Screen</strong>.</div>
+           <div><strong>Safari (Mac):</strong> Menu bar → <strong>File → Add to Dock</strong>.</div>
+         </div>`;
+  }
+  installModal.classList.remove('hidden');
+  installModal.classList.add('flex');
+}
+
+const closeInstallModal = () => {
+  installModal?.classList.add('hidden');
+  installModal?.classList.remove('flex');
+};
+closeInstallModalBtn?.addEventListener('click', closeInstallModal);
+installModalOkBtn?.addEventListener('click', closeInstallModal);
+
+installAppBtn?.addEventListener('click', async () => {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch {}
+    deferredInstallPrompt = null;
+    return;
+  }
+  openInstallGuideModal();
 });
