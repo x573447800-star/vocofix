@@ -3,24 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>VocoFix — Sing 30 Seconds, Find Your Voice Problems</title>
-  <meta name="description" content="Instant 30-second vocal check, real-time pitch & range studio, guided 2-minute fixes, and vocal exercises right in your browser. Private & zero download." />
+  <title>VocoFix: 30-Second Acoustic Vocal Diagnosis and Studio</title>
+  <meta name="description" content="Beyond basic pitch tuners. Detect throat strain, breath leaks, register breaks, and pitch stability in 30 seconds right in your browser. Private with zero download." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#000000" />
   <link rel="manifest" href="./manifest.json" />
-  <meta property="og:title" content="VocoFix — AI Vocal Studio & 30s Voice Diagnosis" />
-  <meta property="og:description" content="Sing for 30 seconds to uncover pitch drift, throat strain & breath leaks, then fix them with 2-minute guided vocal coach drills." />
+  <meta property="og:title" content="VocoFix: 30-Second Acoustic Vocal Diagnosis" />
+  <meta property="og:description" content="Detect throat strain, breath leaks, register breaks, and pitch drift in 30 seconds, then fix them with guided 2-minute drills." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://x573447800-star.github.io/vocofix/" />
   <meta property="og:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="VocoFix — Sing 30 Seconds, Find Your Voice Problems" />
-  <meta name="twitter:description" content="Instant vocal diagnosis, real-time pitch detector, vocal exercises & studio FX right in your browser." />
+  <meta name="twitter:title" content="VocoFix: Find Why Your Voice Strains in 30 Seconds" />
+  <meta name="twitter:description" content="Acoustic vocal diagnosis beyond pitch tuners, guided 2-minute vocal fixes, and studio tools right in your browser." />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
   <link rel="icon" type="image/svg+xml" href="./voco-icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
@@ -67,6 +67,43 @@
       transition: background-color 220ms ease, color 220ms ease;
     }
     .font-mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace; }
+    .tabular-nums-clean { font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 定价区与单选方案控件（深浅双模高对比，零嵌套卡片笼子） */
+    .plan-col-highlight {
+      background: linear-gradient(180deg, rgba(250, 35, 59, 0.09) 0%, rgba(250, 35, 59, 0.02) 100%);
+    }
+    html.theme-light .plan-col-highlight {
+      background: linear-gradient(180deg, rgba(250, 35, 59, 0.06) 0%, rgba(250, 35, 59, 0.01) 100%);
+    }
+    .plan-radio-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.8rem 0.9rem;
+      border-radius: 0.9rem;
+      border: 1px solid var(--apple-card-border);
+      background: rgba(255, 255, 255, 0.025);
+      cursor: pointer;
+      transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .plan-radio-row:has(input:checked) {
+      border-color: rgba(250, 35, 59, 0.65);
+      background: rgba(250, 35, 59, 0.10);
+    }
+    html.theme-light .plan-radio-row {
+      background: rgba(0, 0, 0, 0.02);
+    }
+    html.theme-light .plan-radio-row:has(input:checked) {
+      border-color: rgba(250, 35, 59, 0.55);
+      background: rgba(250, 35, 59, 0.06);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-ring { animation: none; }
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
 
     .apple-sidebar {
       background: var(--apple-sidebar);
@@ -258,13 +295,11 @@
     }
     html.theme-light .text-emerald-300,
     html.theme-light .text-emerald-400 { color: #059669 !important; }
-    html.theme-light .text-orange-400,
-    html.theme-light .text-[#FF9500],
     html.theme-light .text-orange-300,
     html.theme-light .text-orange-400,
     html.theme-light .text-\[\#FF9500\],
     html.theme-light .text-\[\#FF5E7E\],
-    html.theme-light .text-\[\#FF7A95\] { color: #EA580C !important; }
+    html.theme-light .text-\[\#FF7A95\] { color: #C2410C !important; }
     html.theme-light .text-amber-400 { color: #D97706 !important; }
     html.theme-light .text-sky-400 { color: #0284C7 !important; }
     html.theme-light .text-orange-200\/70 { color: #EA580C !important; }
@@ -322,11 +357,11 @@
 <body class="min-h-screen flex flex-col lg:flex-row antialiased selection:bg-[#FA233B]/25">
 
   <!-- LEFT SIDEBAR (Apple macOS Translucent Vibrancy Sidebar) -->
-  <aside class="apple-sidebar w-full lg:w-64 lg:min-h-screen border-b lg:border-b-0 lg:border-r flex flex-col justify-between shrink-0 z-30">
+  <aside class="apple-sidebar w-full lg:w-[276px] lg:min-h-screen border-b lg:border-b-0 lg:border-r flex flex-col justify-between shrink-0 z-30">
     <div class="p-4 lg:p-5">
       <!-- Brand (Voco · Apple Music Coral Glass Aesthetic) -->
       <div class="flex items-center justify-between gap-2 mb-4 lg:mb-7">
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
           <div class="voco-squircle w-9 h-9 shrink-0 overflow-hidden">
             <svg viewBox="0 0 64 64" class="w-full h-full">
               <defs>
@@ -355,7 +390,7 @@
           </div>
           <div class="min-w-0">
             <div class="voco-wordmark font-semibold text-[18px] text-white leading-none">VocoFix</div>
-            <div data-i18n="brand_sub" class="text-[10px] text-zinc-500 font-medium mt-1 truncate">AI Vocal Studio</div>
+            <div data-i18n="brand_sub" class="text-[11px] text-zinc-500 font-medium mt-1 whitespace-nowrap">AI Vocal Studio</div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -374,7 +409,7 @@
       </div>
 
       <!-- Vertical Nav (Apple Coral SF-Style SVG Icons) -->
-      <nav class="flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+      <nav class="no-scrollbar flex lg:flex-col gap-1.5 overflow-x-auto pb-1 lg:pb-0">
         <button id="tabDiagBtn" data-view="diag" class="nav-btn nav-active flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white hover:bg-white/[0.06] transition whitespace-nowrap">
           <svg class="nav-icon w-[18px] h-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
           <span data-i18n="nav_diag">30s Diagnosis</span>
@@ -414,11 +449,10 @@
       </button>
 
       <div id="sidebarPromoBox" class="hidden lg:block rounded-2xl p-4 bg-gradient-to-br from-[#FF5E7E]/15 via-[#FA233B]/10 to-zinc-900 border border-[#FF5E7E]/25">
-        <div data-i18n="side_badge" class="text-[10px] font-bold uppercase tracking-wider text-orange-400 mb-1">Founding Access</div>
-        <div data-i18n="side_title" class="text-sm font-bold text-white mb-1">7-Day Vocal Fix Plan</div>
-        <p data-i18n="side_desc" class="text-[11px] text-zinc-400 leading-relaxed mb-3">Unlimited diagnostics &amp; daily guided vocal drills.</p>
-        <button id="sidebarUpgradeBtn" data-i18n="side_btn" class="w-full py-2 rounded-xl suno-cta text-white text-xs font-bold transition shadow-md">
-          Upgrade · $9.9/mo
+        <div data-i18n="side_title" class="text-sm font-semibold text-white mb-1">90-Day Vocal Sprint</div>
+        <p data-i18n="side_desc" class="text-[13px] text-zinc-400 leading-relaxed mb-3">Unlimited 4-metric acoustic checks and drills. $39 one-time or $14.99/mo.</p>
+        <button id="sidebarUpgradeBtn" data-i18n="side_btn" class="w-full py-2.5 rounded-xl suno-cta text-white text-[13px] font-semibold transition-opacity duration-200 shadow-md cursor-pointer">
+          View Plans
         </button>
       </div>
     </div>
@@ -431,40 +465,62 @@
       <!-- CENTER COLUMN (8 cols on XL, 12 cols full-width on Vocal Tools) -->
       <main id="mainColumn" class="xl:col-span-8 space-y-6">
         <!-- Hero Banner (仅首页 30秒声乐诊断 显示) -->
-        <header id="heroBanner" class="mb-2">
-          <h1 id="heroTitle" class="text-3xl sm:text-[44px] font-semibold tracking-[-0.035em] leading-[1.12] text-white">
-            Sing for 30 Seconds.<br />
-            Find Your <span class="voice-gradient">Voice</span> Problems.
+        <header id="heroBanner" class="mb-1 space-y-3">
+          <h1 id="heroTitle" class="text-3xl sm:text-[46px] font-semibold tracking-[-0.035em] leading-[1.06] text-white">
+            Find why your <span class="voice-gradient">voice</span> strains in 30 seconds.
           </h1>
+          <p id="heroSubtitle" data-i18n="hero_sub" class="text-sm sm:text-[15px] text-zinc-400 leading-relaxed max-w-[60ch]">
+            Go beyond basic pitch tuners. Check throat tension, breath support, register blend, and pitch stability right in your browser.
+          </p>
         </header>
 
         <!-- VIEW 1: 30s Diagnosis -->
         <section id="diagPanel" class="suno-card rounded-3xl p-5 sm:p-7">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <p id="statusText" data-i18n="diag_status" class="text-xs sm:text-sm text-zinc-400">Record 10–30s of any chorus or upload a voice memo.</p>
-            <div class="flex items-center gap-2 font-mono text-xs">
+            <p id="statusText" data-i18n="diag_status" class="text-[13px] sm:text-sm text-zinc-400">Record 10 to 30s of any chorus or upload a voice memo.</p>
+            <div class="flex items-center gap-2 tabular-nums-clean text-[13px] font-medium">
               <span class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-white" id="liveNote">--</span>
-              <span class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-emerald-400 font-bold" id="liveCents">0¢</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-emerald-400 font-semibold" id="liveCents">0¢</span>
               <span class="px-2.5 py-1 rounded-lg bg-white/[0.05] text-zinc-300" id="timerDisplay">00:00</span>
             </div>
           </div>
 
           <div class="relative rounded-2xl overflow-hidden bg-[#070709] border border-white/[0.06] mb-5">
             <canvas id="pitchCanvas" width="900" height="230" class="w-full h-48 sm:h-56 block"></canvas>
-            <div id="canvasOverlay" class="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <span data-i18n="canvas_hint" class="text-[11px] uppercase tracking-[0.2em] text-zinc-600 font-medium">Live Pitch &amp; Stability Studio</span>
+            <div id="canvasOverlay" class="absolute inset-0 flex items-center justify-center pointer-events-none px-4 text-center">
+              <span data-i18n="canvas_hint" class="text-[13px] text-zinc-500 font-medium">Acoustic check: throat strain, breath flow, register blend, pitch</span>
             </div>
           </div>
 
           <div class="flex flex-wrap items-center gap-3">
-            <button id="recordBtn" class="flex-1 sm:flex-none min-w-[230px] px-6 py-3.5 rounded-2xl suno-cta text-white font-bold text-sm flex items-center justify-center gap-2.5 transition shadow-lg shadow-[#FA233B]/25">
+            <button id="recordBtn" class="flex-1 sm:flex-none min-w-[230px] px-6 py-3.5 rounded-2xl suno-cta text-white font-semibold text-sm flex items-center justify-center gap-2.5 transition-opacity duration-200 shadow-lg shadow-[#FA233B]/25 cursor-pointer">
               <span id="recordDot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
-              <span id="recordBtnText">Record 30s Vocal Check</span>
+              <span id="recordBtnText">Run 30s Acoustic Check</span>
             </button>
-            <label class="px-4 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] cursor-pointer transition">
+            <label class="px-4 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-[13px] font-medium border border-white/[0.08] cursor-pointer transition-colors duration-200">
               <span data-i18n="upload_audio">Upload Audio</span>
               <input id="fileInput" type="file" accept="audio/*" class="hidden" />
             </label>
+          </div>
+
+          <!-- 4-Dimension Acoustic Scope Strip (clean 1px divider, zero decorative pills) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-5 mt-5 border-t border-white/[0.06]">
+            <div>
+              <div data-i18n="dim_throat_t" class="text-[13px] font-semibold text-white">Throat tension</div>
+              <p data-i18n="dim_throat_d" class="text-[13px] text-zinc-400 mt-0.5 leading-snug">Spots squeezed high notes</p>
+            </div>
+            <div>
+              <div data-i18n="dim_breath_t" class="text-[13px] font-semibold text-white">Breath support</div>
+              <p data-i18n="dim_breath_d" class="text-[13px] text-zinc-400 mt-0.5 leading-snug">Flags shaky airflow leaks</p>
+            </div>
+            <div>
+              <div data-i18n="dim_blend_t" class="text-[13px] font-semibold text-white">Register blend</div>
+              <p data-i18n="dim_blend_d" class="text-[13px] text-zinc-400 mt-0.5 leading-snug">Catches chest-to-head breaks</p>
+            </div>
+            <div>
+              <div data-i18n="dim_pitch_t" class="text-[13px] font-semibold text-white">Pitch stability</div>
+              <p data-i18n="dim_pitch_d" class="text-[13px] text-zinc-400 mt-0.5 leading-snug">Tracks cents drift per note</p>
+            </div>
           </div>
         </section>
 
@@ -790,9 +846,89 @@
           <div id="issuesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
           <div id="reportDrillCard" class="rounded-3xl p-6 bg-gradient-to-br from-emerald-950/40 via-[#121318] to-[#0e0f13] border border-emerald-500/25">
-            <div id="reportDrillHeading" class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1">专属 2 分钟急救练声处方</div>
+            <div id="reportDrillHeading" class="text-[13px] font-semibold text-emerald-400 mb-1">Your Instant 2-Minute Fix</div>
             <h4 id="drillName" class="text-lg font-bold text-white mb-3">--</h4>
             <ol id="drillSteps" class="space-y-2 text-sm text-zinc-200 list-decimal list-inside"></ol>
+          </div>
+        </section>
+
+        <!-- PRICING & PLANS SECTION (Anti-subscription-fatigue tiers + Human Coach Audio Review) -->
+        <section id="pricingSection" class="suno-card rounded-3xl overflow-hidden">
+          <div class="px-5 sm:px-7 pt-6 pb-5 border-b border-white/[0.06]">
+            <h2 data-i18n="pricing_title" class="text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-white">
+              Train smarter than $100/hr lessons
+            </h2>
+            <p data-i18n="pricing_sub" class="text-[13px] sm:text-sm text-zinc-400 mt-1.5 leading-relaxed max-w-[62ch]">
+              Start free in your browser. Upgrade for unlimited acoustic diagnostics, choose a one-time 90-day sprint with zero auto-renewal, or add a personal audio review from a real vocal coach.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
+            <!-- Tier 1: Monthly Pro -->
+            <div class="p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div>
+                <h3 data-i18n="tier1_name" class="text-sm font-semibold text-zinc-200 whitespace-nowrap">Pro Monthly</h3>
+                <div class="mt-2 flex items-baseline gap-1 tabular-nums-clean">
+                  <span class="text-3xl font-semibold tracking-tight text-white">$14.99</span>
+                  <span data-i18n="tier_per_mo" class="text-[13px] text-zinc-400">/ month</span>
+                </div>
+                <p data-i18n="tier1_desc" class="text-[13px] text-zinc-400 mt-2 leading-relaxed">
+                  Flexible month-to-month vocal studio access. Cancel in 1 click anytime.
+                </p>
+                <ul class="mt-4 space-y-2 text-[13px] text-zinc-300">
+                  <li data-i18n="tier1_f1">Unlimited 4-metric song diagnostics</li>
+                  <li data-i18n="tier1_f2">Daily 2-minute targeted vocal drills</li>
+                  <li data-i18n="tier1_f3">Full progress history and pitch curves</li>
+                </ul>
+              </div>
+              <button type="button" data-plan="pro_monthly_14_99" class="pricing-select-btn w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-white text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer" data-i18n="tier1_btn">
+                Select Monthly
+              </button>
+            </div>
+
+            <!-- Tier 2: 90-Day Sprint (Recommended, Primary CTA) -->
+            <div class="plan-col-highlight p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div>
+                <h3 data-i18n="tier2_name" class="text-sm font-semibold text-white whitespace-nowrap">90-Day Vocal Sprint</h3>
+                <div class="mt-2 flex items-baseline gap-1.5 tabular-nums-clean">
+                  <span class="text-3xl font-semibold tracking-tight text-white">$39</span>
+                  <span data-i18n="tier_onetime" class="text-[13px] text-[#FF5E7E] font-medium">one-time · popular</span>
+                </div>
+                <p data-i18n="tier2_desc" class="text-[13px] text-zinc-400 mt-2 leading-relaxed">
+                  Full Pro access for 90 days with zero auto-renewal or surprise annual charges.
+                </p>
+                <ul class="mt-4 space-y-2 text-[13px] text-zinc-200">
+                  <li data-i18n="tier2_f1">Everything in Pro for a full 90 days</li>
+                  <li data-i18n="tier2_f2">Custom 7-day high-note breakthrough plan</li>
+                  <li data-i18n="tier2_f3">One payment, never auto-renews</li>
+                </ul>
+              </div>
+              <button type="button" data-plan="sprint_90d_39" class="pricing-select-btn w-full py-2.5 px-3 rounded-xl border border-transparent suno-cta text-white text-[13px] font-semibold whitespace-nowrap transition-opacity duration-200 cursor-pointer" data-i18n="tier2_btn">
+                Claim 90-Day Sprint
+              </button>
+            </div>
+
+            <!-- Tier 3: Real Vocal Coach 3-Min Audio Review -->
+            <div class="p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div>
+                <h3 data-i18n="tier3_name" class="text-sm font-semibold text-zinc-200 whitespace-nowrap">Coach Audio Review</h3>
+                <div class="mt-2 flex items-baseline gap-1.5 tabular-nums-clean">
+                  <span class="text-3xl font-semibold tracking-tight text-white">$39</span>
+                  <span data-i18n="tier_per_review" class="text-[13px] text-zinc-400">/ review</span>
+                </div>
+                <p data-i18n="tier3_desc" class="text-[13px] text-zinc-400 mt-2 leading-relaxed">
+                  Human ear verification for a fraction of a $100/hr private vocal lesson.
+                </p>
+                <ul class="mt-4 space-y-2 text-[13px] text-zinc-300">
+                  <li data-i18n="tier3_f1">Send any 60-second singing clip</li>
+                  <li data-i18n="tier3_f2">3-minute personal voice diagnosis in 48h</li>
+                  <li data-i18n="tier3_f3">Tailored SOVT and vowel fix prescription</li>
+                </ul>
+              </div>
+              <button type="button" data-plan="coach_review_39" class="pricing-select-btn w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-white text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer" data-i18n="tier3_btn">
+                Book Review
+              </button>
+            </div>
           </div>
         </section>
       </main>
@@ -800,27 +936,26 @@
       <!-- RIGHT INSPECTOR COLUMN (Suno-style Conversion Card, 4 cols on XL; hidden on Vocal Tools & FX Studio) -->
       <aside id="rightColumn" class="xl:col-span-4 space-y-5">
         <!-- Quick Coach Cues Card (仅 30秒声乐诊断 右侧栏上方显示) -->
-        <div id="coachCuesCard" class="suno-card rounded-3xl p-5">
-          <div data-i18n="cues_title" class="text-[11px] font-bold uppercase tracking-wider text-[#FF9500] mb-3">Coach's 6 Golden Cues</div>
-          <ul class="space-y-2.5 text-xs text-zinc-300">
-            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">01</span><span data-i18n="cue_1">Relax your whole body &amp; jaw first.</span></li>
-            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">02</span><span data-i18n="cue_2">Use a subtle "cry" expression to open the throat.</span></li>
-            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">03</span><span data-i18n="cue_3">Sing from the exact low spot where your breath lands.</span></li>
-            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">04</span><span data-i18n="cue_4">Hang your vocal placement lightly on your nose bridge.</span></li>
-            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">05</span><span data-i18n="cue_5">Let steady airflow carry the sound out — never push.</span></li>
-            <li class="flex items-start gap-2"><span class="text-[#FF9500] font-bold">06</span><span data-i18n="cue_6">Sing 30% lighter to unlock effortless high notes.</span></li>
+        <div id="coachCuesCard" class="suno-card rounded-3xl p-5 sm:p-6">
+          <h3 data-i18n="cues_title" class="text-sm font-semibold text-white mb-3.5">Six studio cues before you sing</h3>
+          <ul class="space-y-2.5 text-[13px] text-zinc-300 leading-relaxed">
+            <li class="pt-2 border-t border-white/[0.06] first:pt-0 first:border-t-0" data-i18n="cue_1">Relax your shoulders, neck, and jaw first.</li>
+            <li class="pt-2 border-t border-white/[0.06]" data-i18n="cue_2">Use a subtle cry expression to open the throat.</li>
+            <li class="pt-2 border-t border-white/[0.06]" data-i18n="cue_3">Start the tone from the exact low spot where breath lands.</li>
+            <li class="pt-2 border-t border-white/[0.06]" data-i18n="cue_4">Keep vocal placement light and forward near the nose bridge.</li>
+            <li class="pt-2 border-t border-white/[0.06]" data-i18n="cue_5">Let steady airflow carry the phrase instead of pushing volume.</li>
+            <li class="pt-2 border-t border-white/[0.06]" data-i18n="cue_6">Sing 30% lighter to unlock clean, effortless high notes.</li>
           </ul>
         </div>
 
-        <!-- Apple Pro Glass Conversion Card (10 美元以内亲民锚点，深浅双模自动融合) -->
+        <!-- Apple Pro Glass Conversion Card (高价值锚点，深浅双模自动融合) -->
         <div class="apple-pro-card rounded-3xl p-6">
-          <div data-i18n="cta_badge" class="text-[11px] font-semibold uppercase tracking-wider text-[#FF9500] mb-1.5">7-Day Custom Fix Plan</div>
-          <h3 data-i18n="cta_title" class="text-[19px] font-semibold tracking-[-0.02em] leading-snug text-white mb-2">Fix Your Voice Faster Than $80/hr Lessons</h3>
-          <p data-i18n="cta_desc" class="text-xs text-zinc-400 leading-relaxed mb-5">
-            Unlimited song diagnostics, daily 2-minute drills &amp; progress tracking for <strong>$9.9/mo</strong> (or <strong>$4.99/mo</strong> billed yearly). Cancel in 1 click.
+          <h3 data-i18n="cta_title" class="text-[19px] font-semibold tracking-[-0.02em] leading-snug text-white mb-2">Fix vocal strain faster than $100/hr lessons</h3>
+          <p data-i18n="cta_desc" class="text-[13px] text-zinc-400 leading-relaxed mb-5">
+            Get unlimited 4-metric acoustic diagnostics and daily 2-minute drills for <strong>$14.99/mo</strong>, or grab the <strong>$39 one-time 90-day sprint</strong> with zero auto-renewal. Optional <strong>$39</strong> human coach audio review available.
           </p>
-          <button id="unlockPlanBtn" data-i18n="cta_btn" class="w-full py-3 rounded-full suno-cta text-white font-semibold text-xs transition cursor-pointer">
-            Unlock 7-Day Fix Plan →
+          <button id="unlockPlanBtn" data-i18n="cta_btn" class="w-full py-3 rounded-full suno-cta text-white font-semibold text-[13px] transition-opacity duration-200 cursor-pointer">
+            Reserve Early Access →
           </button>
         </div>
       </aside>
@@ -837,44 +972,66 @@
   </div>
 
   <!-- BOTTOM FLOATING APPLE LIQUID GLASS STUDIO DOCK -->
-  <footer class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl">
-    <div class="apple-dock rounded-full px-4 sm:px-5 h-12 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+  <footer class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl">
+    <div class="apple-dock rounded-full px-3 sm:px-5 h-12 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <span data-i18n="studio_tools" class="text-xs font-medium text-zinc-400 hidden sm:inline whitespace-nowrap">Studio Tools</span>
-        <button id="metroToggleBtn" data-i18n="metro_btn" class="px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 text-xs font-medium transition whitespace-nowrap">
+        <button id="metroToggleBtn" data-i18n="metro_btn" class="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 text-xs font-medium transition-colors duration-200 whitespace-nowrap shrink-0 cursor-pointer">
           ▶ Metronome
         </button>
-        <div class="flex items-center gap-2">
-          <input id="metroBpmRange" type="range" min="60" max="140" value="90" class="w-20 sm:w-28 cursor-pointer" />
-          <span id="metroBpmLabel" class="font-mono text-xs text-zinc-300 w-14">90 BPM</span>
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <input id="metroBpmRange" type="range" min="60" max="140" value="90" class="w-14 sm:w-28 cursor-pointer shrink-0" />
+          <span id="metroBpmLabel" class="tabular-nums-clean text-[11px] sm:text-xs text-zinc-300 whitespace-nowrap shrink-0">90 BPM</span>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button id="refToneBtn" data-i18n="ref_btn" class="px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 text-xs font-medium transition whitespace-nowrap">
+        <button id="refToneBtn" data-i18n="ref_btn" class="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 text-xs font-medium transition-colors duration-200 whitespace-nowrap cursor-pointer">
           440Hz A4
         </button>
       </div>
     </div>
   </footer>
 
-  <!-- Waitlist Modal -->
+  <!-- Waitlist Modal (含三档付费意愿单选回传) -->
   <div id="waitlistModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
     <div class="suno-card rounded-3xl max-w-md w-full p-7 relative">
-      <button id="closeModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center">&times;</button>
-      <div data-i18n="modal_badge" class="text-[11px] font-bold uppercase tracking-wider text-[#FF9500] mb-1">Founding Member · 50% Off</div>
-      <h3 data-i18n="modal_title" class="text-xl font-bold text-white mb-2">Lock In $4.95/mo Founding Access</h3>
-      <p data-i18n="modal_desc" class="text-xs text-zinc-400 mb-5 leading-relaxed">
-        Drop your email to reserve founding pricing and receive your personalized 7-day vocal fix plan.
+      <button id="closeModalBtn" aria-label="Close" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
+      <h3 data-i18n="modal_title" class="text-xl font-semibold tracking-[-0.02em] text-white mb-1.5 pr-8">Reserve your VocoFix plan</h3>
+      <p data-i18n="modal_desc" class="text-[13px] text-zinc-400 mb-4 leading-relaxed">
+        Pick your preferred option below. No payment today. We will send your custom 7-day vocal fix plan and early-access invite.
       </p>
       <form id="waitlistForm" class="space-y-3">
+        <fieldset class="space-y-2" aria-label="Choose a plan">
+          <label class="plan-radio-row">
+            <input type="radio" name="selectedPlan" value="sprint_90d_39" checked class="mt-0.5 accent-[#FA233B]" />
+            <div class="min-w-0">
+              <div data-i18n="modal_opt_sprint_t" class="text-[13px] font-semibold text-white">90-Day Vocal Sprint · $39 one-time</div>
+              <div data-i18n="modal_opt_sprint_d" class="text-[13px] text-zinc-400">Full Pro access, zero auto-renewal</div>
+            </div>
+          </label>
+          <label class="plan-radio-row">
+            <input type="radio" name="selectedPlan" value="pro_monthly_14_99" class="mt-0.5 accent-[#FA233B]" />
+            <div class="min-w-0">
+              <div data-i18n="modal_opt_pro_t" class="text-[13px] font-semibold text-white">Pro Monthly · $14.99/mo</div>
+              <div data-i18n="modal_opt_pro_d" class="text-[13px] text-zinc-400">Unlimited acoustic checks and daily drills</div>
+            </div>
+          </label>
+          <label class="plan-radio-row">
+            <input type="radio" name="selectedPlan" value="coach_review_39" class="mt-0.5 accent-[#FA233B]" />
+            <div class="min-w-0">
+              <div data-i18n="modal_opt_coach_t" class="text-[13px] font-semibold text-white">Coach 3-Min Audio Review · $39</div>
+              <div data-i18n="modal_opt_coach_d" class="text-[13px] text-zinc-400">Personal diagnosis on your 60s singing clip</div>
+            </div>
+          </label>
+        </fieldset>
         <input id="leadEmail" type="email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF5E7E]" />
-        <input id="leadGoal" type="text" placeholder="Your #1 vocal goal (e.g. easier high notes)" class="w-full px-4 py-3 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF5E7E]" />
-        <button type="submit" data-i18n="modal_submit" class="w-full py-3.5 rounded-2xl suno-cta text-white font-bold text-sm transition">
-          Claim Founding Access
+        <input id="leadGoal" type="text" placeholder="Your #1 vocal struggle (e.g. throat strain on high notes)" class="w-full px-4 py-3 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF5E7E]" />
+        <button type="submit" data-i18n="modal_submit" class="w-full py-3.5 rounded-2xl suno-cta text-white font-semibold text-sm transition-opacity duration-200 cursor-pointer">
+          Reserve Spot and Get 7-Day Plan
         </button>
       </form>
-      <p id="waitlistFeedback" class="text-xs text-emerald-400 mt-3 hidden"></p>
+      <p id="waitlistFeedback" class="text-[13px] text-emerald-400 mt-3 hidden"></p>
     </div>
   </div>
 
@@ -896,6 +1053,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=90"></script>
+  <script type="module" src="./app.js?v=91"></script>
 </body>
 </html>

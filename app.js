@@ -10,7 +10,7 @@ import {
 } from './suno-features.js?v=85';
 import { initVolocoStudio } from './voloco-studio.js?v=80';
 import { initPianoKeyboard } from './piano-keyboard.js?v=90';
-import { FULL_I18N } from './i18n.js?v=87';
+import { FULL_I18N } from './i18n.js?v=91';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -47,6 +47,7 @@ document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
 
 function applyReportLanguageUI() {
   const isZh = currentLang === 'zh';
+  document.documentElement.lang = isZh ? 'zh-CN' : 'en';
   const pillZh = document.getElementById('langPillZh');
   const pillEn = document.getElementById('langPillEn');
   if (pillZh && pillEn) {
@@ -67,13 +68,13 @@ function applyReportLanguageUI() {
   const hero = document.getElementById('heroTitle');
   if (hero) {
     hero.innerHTML = isZh
-      ? '唱歌 30 秒。<br />找出你的<span class="voice-gradient">声音</span>问题。'
-      : 'Sing for 30 Seconds.<br />Find Your <span class="voice-gradient">Voice</span> Problems.';
+      ? '30 秒听出你<span class="voice-gradient">高音挤卡</span>与漏气的真实原因。'
+      : 'Find why your <span class="voice-gradient">voice</span> strains in 30 seconds.';
   }
 
   const recText = document.getElementById('recordBtnText');
   if (recText && !document.getElementById('recordBtn')?.classList.contains('pulse-ring')) {
-    recText.textContent = isZh ? '开始录制 30 秒声乐诊断' : 'Record 30s Vocal Check';
+    recText.textContent = isZh ? '开始 30 秒声学诊断' : 'Run 30s Acoustic Check';
   }
   const sampleBtn = document.getElementById('sampleBtn');
   if (sampleBtn) sampleBtn.textContent = isZh ? '⚡ 试听演示案例' : '⚡ Try Demo Clip';
@@ -677,19 +678,37 @@ els.sampleBtn?.addEventListener('click', async () => {
   await runDiagnosis({ metrics, source: 'demo_clip', audioBlob: demoBlob, clipTitle: demoTitle });
 });
 
-// Waitlist / Smoke Test 弹窗与埋点
-function openWaitlist(origin) {
+// Waitlist / Smoke Test 弹窗与三档付费意愿埋点
+let currentPlanOrigin = 'default_cta';
+const PLAN_LABELS = {
+  sprint_90d_39: '90-Day Vocal Sprint ($39 one-time, no auto-renewal)',
+  pro_monthly_14_99: 'Pro Monthly ($14.99/mo)',
+  coach_review_39: 'Coach 3-Min Audio Review ($39/review)',
+};
+
+function openWaitlist(origin, preselectPlan) {
+  currentPlanOrigin = origin || 'default_cta';
+  if (preselectPlan) {
+    const radio = els.waitlistForm?.querySelector(`input[name="selectedPlan"][value="${preselectPlan}"]`);
+    if (radio) radio.checked = true;
+  }
   els.waitlistModal.classList.remove('hidden');
   els.waitlistModal.classList.add('flex');
   fetch('/api/lead', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ eventType: 'pricing_click', plan: origin }),
+    body: JSON.stringify({ eventType: 'pricing_click', plan: preselectPlan || origin }),
   }).catch(() => {});
 }
 
-els.unlockPlanBtn.addEventListener('click', () => openWaitlist('report_cta_$9.9'));
-els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_$9.9'));
+els.unlockPlanBtn.addEventListener('click', () => openWaitlist('right_card_cta', 'sprint_90d_39'));
+els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta', 'sprint_90d_39'));
+document.querySelectorAll('.pricing-select-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const planKey = btn.getAttribute('data-plan') || 'sprint_90d_39';
+    openWaitlist(`pricing_table_${planKey}`, planKey);
+  });
+});
 els.closeModalBtn.addEventListener('click', () => {
   els.waitlistModal.classList.add('hidden');
   els.waitlistModal.classList.remove('flex');
@@ -701,21 +720,24 @@ els.waitlistForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = els.leadEmail.value.trim();
   const goal = els.leadGoal.value.trim();
+  const selectedKey = els.waitlistForm.querySelector('input[name="selectedPlan"]:checked')?.value || 'sprint_90d_39';
+  const selectedPlanLabel = PLAN_LABELS[selectedKey] || selectedKey;
+
   els.waitlistFeedback.classList.remove('hidden');
   els.waitlistFeedback.textContent =
-    currentLang === 'zh' ? '正在提交你的创始席位申请…' : 'Reserving your founding access...';
+    currentLang === 'zh' ? '正在提交你的方案预约…' : 'Reserving your early-access spot...';
   try {
     const resp = await fetch('/api/lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType: 'waitlist_signup', email, goal, plan: '$9.9/mo_founding_$4.95' }),
+      body: JSON.stringify({ eventType: 'waitlist_signup', email, goal, plan: selectedPlanLabel, origin: currentPlanOrigin }),
     });
     if (!resp.ok) throw new Error('Static host mode');
     const data = await resp.json();
     if (data.ok) {
       els.waitlistFeedback.textContent =
         currentLang === 'zh'
-          ? `已成功锁定第 #${data.totalLeads} 号创始席位！专属 7 天修复计划将发送到你的邮箱。`
+          ? `已成功预约第 #${data.totalLeads} 号席位！专属 7 天修复计划将发送到你的邮箱。`
           : `You're in! Spot #${data.totalLeads} reserved. Check your inbox soon for your 7-day fix plan.`;
       els.waitlistForm.reset();
     } else {
@@ -724,18 +746,19 @@ els.waitlistForm.addEventListener('submit', async (e) => {
   } catch {
     // 公网纯静态模式：通过 FormSubmit 实时转发到你的 Gmail + 本地备份
     const saved = JSON.parse(localStorage.getItem('vc_waitlist') || '[]');
-    saved.push({ email, goal, lang: currentLang, ts: new Date().toISOString() });
+    saved.push({ email, goal, selectedKey, selectedPlanLabel, origin: currentPlanOrigin, lang: currentLang, ts: new Date().toISOString() });
     localStorage.setItem('vc_waitlist', JSON.stringify(saved));
     try {
       await fetch(LEAD_FORWARD_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
-          _subject: `VocoFix New Founding Lead: ${email}`,
+          _subject: `VocoFix New Lead [${selectedKey}]: ${email}`,
           _captcha: 'false',
           email,
           vocal_goal: goal || '(not specified)',
-          plan: '$9.9/mo ($4.95/mo Founding / $59.99/yr)',
+          selected_plan: selectedPlanLabel,
+          click_origin: currentPlanOrigin,
           language: currentLang,
           page_url: window.location.href,
         }),
@@ -743,8 +766,8 @@ els.waitlistForm.addEventListener('submit', async (e) => {
     } catch {}
     els.waitlistFeedback.textContent =
       currentLang === 'zh'
-        ? `已成功锁定创始席位！专属 7 天声音修复计划将发送至 ${email}。`
-        : `You're on the Founding List! We'll send your 7-day vocal fix plan to ${email} soon.`;
+        ? `已成功预约！专属 7 天声音修复计划将发送至 ${email}。`
+        : `Spot reserved! We will send your 7-day vocal fix plan to ${email} soon.`;
     els.waitlistForm.reset();
   }
 });
@@ -784,6 +807,8 @@ function switchMode(mode) {
 
   const heroBanner = document.getElementById('heroBanner');
   if (heroBanner) heroBanner.classList.toggle('hidden', mode !== 'diag');
+  const pricingSection = document.getElementById('pricingSection');
+  if (pricingSection) pricingSection.classList.toggle('hidden', mode !== 'diag');
 
   // 声乐教练 6 大黄金口诀仅在「30秒声乐诊断」首页右侧栏下方显示
   const coachCuesCard = document.getElementById('coachCuesCard');
@@ -823,7 +848,12 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
   });
 });
 
-document.getElementById('sidebarUpgradeBtn')?.addEventListener('click', () => openWaitlist('sidebar_upgrade_$14.9'));
+document.getElementById('sidebarUpgradeBtn')?.addEventListener('click', () => {
+  switchMode('diag');
+  const pricingEl = document.getElementById('pricingSection');
+  if (pricingEl) pricingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else openWaitlist('sidebar_upgrade', 'sprint_90d_39');
+});
 
 // ======================== 30s Vocal Range Test（新增音域测试） ========================
 let rangeActive = false;
