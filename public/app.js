@@ -9,7 +9,7 @@ import {
   initMetronome,
 } from './suno-features.js?v=85';
 import { initVolocoStudio } from './voloco-studio.js?v=80';
-import { initPianoKeyboard } from './piano-keyboard.js?v=88';
+import { initPianoKeyboard } from './piano-keyboard.js?v=89';
 import { FULL_I18N } from './i18n.js?v=87';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
