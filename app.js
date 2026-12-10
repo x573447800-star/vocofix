@@ -1,6 +1,6 @@
 // VocalCheck AI — Suno-Style 三栏声乐工作台核心交互逻辑
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
-import { buildLocalCoachReport } from './coach-engine.js?v=23';
+import { buildLocalCoachReport } from './coach-engine.js?v=86';
 import {
   saveDiagnosisHistory,
   renderHistoryList,
@@ -10,7 +10,7 @@ import {
 } from './suno-features.js?v=85';
 import { initVolocoStudio } from './voloco-studio.js?v=80';
 import { initPianoKeyboard } from './piano-keyboard.js?v=85';
-import { FULL_I18N } from './i18n.js?v=80';
+import { FULL_I18N } from './i18n.js?v=86';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -385,8 +385,8 @@ async function runDiagnosis({ metrics, audioBase64 = null, mimeType = null, sour
     if (!data.ok) throw new Error(data.error || 'Analysis failed');
     renderReport(data.report, audioBlob, clipTitle);
   } catch {
-    // 公网纯静态托管（如 GitHub Pages）自动零延迟切换本地声乐老师引擎
-    const localReport = buildLocalCoachReport(metrics);
+    // 公网纯静态托管（如 GitHub Pages）自动零延迟切换中英双语声乐老师引擎
+    const localReport = buildLocalCoachReport(metrics, currentLang);
     renderReport(localReport, audioBlob, clipTitle);
   }
   els.statusText.textContent =
@@ -686,23 +686,27 @@ function openWaitlist(origin) {
   }).catch(() => {});
 }
 
-els.unlockPlanBtn.addEventListener('click', () => openWaitlist('report_cta_$14.9'));
-els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_$14.9'));
+els.unlockPlanBtn.addEventListener('click', () => openWaitlist('report_cta_$9.9'));
+els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_$9.9'));
 els.closeModalBtn.addEventListener('click', () => {
   els.waitlistModal.classList.add('hidden');
   els.waitlistModal.classList.remove('flex');
 });
+
+const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
 
 els.waitlistForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = els.leadEmail.value.trim();
   const goal = els.leadGoal.value.trim();
   els.waitlistFeedback.classList.remove('hidden');
+  els.waitlistFeedback.textContent =
+    currentLang === 'zh' ? '正在提交你的创始席位申请…' : 'Reserving your founding access...';
   try {
     const resp = await fetch('/api/lead', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType: 'waitlist_signup', email, goal, plan: '$14.9/mo_founding' }),
+      body: JSON.stringify({ eventType: 'waitlist_signup', email, goal, plan: '$9.9/mo_founding_$4.95' }),
     });
     if (!resp.ok) throw new Error('Static host mode');
     const data = await resp.json();
@@ -716,14 +720,29 @@ els.waitlistForm.addEventListener('submit', async (e) => {
       els.waitlistFeedback.textContent = data.error || (currentLang === 'zh' ? '提交失败，请稍后重试。' : 'Something went wrong.');
     }
   } catch {
-    // 纯静态公网模式：本地记录 + 后续可一键接入 Formspree / FormSubmit
+    // 公网纯静态模式：通过 FormSubmit 实时转发到你的 Gmail + 本地备份
     const saved = JSON.parse(localStorage.getItem('vc_waitlist') || '[]');
-    saved.push({ email, goal, ts: new Date().toISOString() });
+    saved.push({ email, goal, lang: currentLang, ts: new Date().toISOString() });
     localStorage.setItem('vc_waitlist', JSON.stringify(saved));
+    try {
+      await fetch(LEAD_FORWARD_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          _subject: `VocoFix New Founding Lead: ${email}`,
+          _captcha: 'false',
+          email,
+          vocal_goal: goal || '(not specified)',
+          plan: '$9.9/mo ($4.95/mo Founding / $59.99/yr)',
+          language: currentLang,
+          page_url: window.location.href,
+        }),
+      });
+    } catch {}
     els.waitlistFeedback.textContent =
       currentLang === 'zh'
-        ? `已加入创始候补名单！专属 7 天声音修复计划将发送至 ${email}。`
-        : `You're on the Founding Waitlist! We'll send your 7-day vocal fix plan to ${email} soon.`;
+        ? `已成功锁定创始席位！专属 7 天声音修复计划将发送至 ${email}。`
+        : `You're on the Founding List! We'll send your 7-day vocal fix plan to ${email} soon.`;
     els.waitlistForm.reset();
   }
 });
