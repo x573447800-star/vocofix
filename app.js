@@ -10,7 +10,7 @@ import {
 } from './suno-features.js?v=85';
 import { initVolocoStudio } from './voloco-studio.js?v=80';
 import { initPianoKeyboard } from './piano-keyboard.js?v=90';
-import { FULL_I18N } from './i18n.js?v=93';
+import { FULL_I18N } from './i18n.js?v=94';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -693,9 +693,8 @@ function openWaitlist(origin) {
   }).catch(() => {});
 }
 
-els.unlockPlanBtn.addEventListener('click', () => openWaitlist('right_card_trial_9_99'));
+els.unlockPlanBtn.addEventListener('click', () => openWaitlist('top_right_card_trial_9_99'));
 els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_trial_9_99'));
-document.getElementById('pricingTrialBtn')?.addEventListener('click', () => openWaitlist('pricing_section_trial_9_99'));
 els.closeModalBtn.addEventListener('click', () => {
   els.waitlistModal.classList.add('hidden');
   els.waitlistModal.classList.remove('flex');
@@ -792,8 +791,6 @@ function switchMode(mode) {
 
   const heroBanner = document.getElementById('heroBanner');
   if (heroBanner) heroBanner.classList.toggle('hidden', mode !== 'diag');
-  const pricingSection = document.getElementById('pricingSection');
-  if (pricingSection) pricingSection.classList.toggle('hidden', mode !== 'diag');
 
   // 声乐教练 6 大黄金口诀仅在「30秒声乐诊断」首页右侧栏下方显示
   const coachCuesCard = document.getElementById('coachCuesCard');
@@ -833,12 +830,7 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
   });
 });
 
-document.getElementById('sidebarUpgradeBtn')?.addEventListener('click', () => {
-  switchMode('diag');
-  const pricingEl = document.getElementById('pricingSection');
-  if (pricingEl) pricingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  else openWaitlist('sidebar_trial_9_99');
-});
+// 唯一 $9.99 定价卡片已置顶右侧栏，不再使用左侧边栏促销按钮
 
 // ======================== 30s Vocal Range Test（新增音域测试） ========================
 let rangeActive = false;

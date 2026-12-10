@@ -11,7 +11,7 @@ export function isZh() {
 export const FULL_I18N = {
   zh: {
     brand_sub: 'AI 声乐工作室',
-    header_pro: '升级 Pro',
+    header_pro: '免费试用 7 天',
     nav_diag: '30秒声乐诊断',
     nav_tuner: '自由音高检测',
     nav_fx: '人声特效工作室',
@@ -30,7 +30,7 @@ export const FULL_I18N = {
     cue_5: '用平稳气流带出乐句，绝不用力硬推。',
     cue_6: '声音收轻 30%，轻松唱出干净高音。',
     cta_title: '免费试用 VocoFix 7 天',
-    cta_desc: '免费畅享 7 天无限次 4 维声学诊断、每日 2 分钟练声与完整练习历史，试用后仅需 $9.99/月。无年付捆绑，随时一键取消。',
+    cta_desc: '免费试用 7 天完整版 VocoFix，之后按月 $9.99/月。无年付绑定，随时一键取消。',
     cta_btn: '开启 7 天免费试用 →',
     hero_sub: '超越纯测音准的调音器。在浏览器本地诊断喉位挤压、气息支撑、换声卡顿与音准稳定度，并给出 2 分钟针对性练声。',
     diag_status: '录制 10 到 30 秒任意歌曲副歌，或上传清唱音频开始声学诊断。',
@@ -145,7 +145,7 @@ export const FULL_I18N = {
   },
   en: {
     brand_sub: 'AI Vocal Studio',
-    header_pro: 'Pro Plan',
+    header_pro: '7-Day Free Trial',
     nav_diag: '30s Diagnosis',
     nav_tuner: 'Pitch Detector',
     nav_fx: 'Vocal FX Studio',
@@ -164,7 +164,7 @@ export const FULL_I18N = {
     cue_5: 'Let steady airflow carry the phrase instead of pushing volume.',
     cue_6: 'Sing 30% lighter to unlock clean, effortless high notes.',
     cta_title: 'Try VocoFix free for 7 days',
-    cta_desc: 'Unlock unlimited 4-metric acoustic diagnostics, daily 2-minute drills, and full vocal history free for 7 days, then just $9.99/mo. No annual lock-in. Cancel in 1 click.',
+    cta_desc: 'Full VocoFix studio free for 7 days, then $9.99/mo. Monthly only, no annual lock-in, cancel in 1 click.',
     cta_btn: 'Start 7-Day Free Trial →',
     hero_sub: 'Go beyond basic pitch tuners. Check throat tension, breath support, register blend, and pitch stability right in your browser.',
     diag_status: 'Record 10 to 30s of any chorus or upload a voice memo.',

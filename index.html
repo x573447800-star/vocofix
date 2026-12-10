@@ -441,20 +441,12 @@
       </nav>
     </div>
 
-    <!-- Bottom Install App + Upgrade Card -->
-    <div class="p-4 pt-0 lg:pt-4 space-y-2.5">
-      <button id="installAppBtn" type="button" class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-zinc-200 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+    <!-- Bottom Install App Button (定价卡片已收口至右侧首屏唯一位置，侧边栏保持纯净) -->
+    <div class="p-4 pt-0 lg:pt-4">
+      <button id="installAppBtn" type="button" class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-zinc-200 text-xs font-semibold flex items-center justify-center gap-2 transition-colors duration-200 cursor-pointer">
         <svg class="w-4 h-4 text-[#FA233B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         <span data-i18n="install_app_btn">Install VocoFix App</span>
       </button>
-
-      <div id="sidebarPromoBox" class="hidden lg:block rounded-2xl p-4 bg-gradient-to-br from-[#FF5E7E]/15 via-[#FA233B]/10 to-zinc-900 border border-[#FF5E7E]/25">
-        <div data-i18n="side_title" class="text-sm font-semibold text-white mb-1">7-Day Free Trial</div>
-        <p data-i18n="side_desc" class="text-[13px] text-zinc-400 leading-relaxed mb-3">Unlimited 4-metric acoustic checks and drills. Then $9.99/mo.</p>
-        <button id="sidebarUpgradeBtn" data-i18n="side_btn" class="w-full py-2.5 rounded-xl suno-cta text-white text-[13px] font-semibold transition-opacity duration-200 shadow-md cursor-pointer">
-          Start Free Trial
-        </button>
-      </div>
     </div>
   </aside>
 
@@ -851,49 +843,33 @@
             <ol id="drillSteps" class="space-y-2 text-sm text-zinc-200 list-decimal list-inside"></ol>
           </div>
         </section>
-
-        <!-- PRICING SECTION (Single Simple Plan: 7-Day Free Trial -> $9.99/mo, Zero Annual Lock-In) -->
-        <section id="pricingSection" class="suno-card rounded-3xl overflow-hidden">
-          <div class="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
-            <div class="md:col-span-7 p-6 sm:p-7 space-y-4">
-              <div>
-                <h2 data-i18n="pricing_title" class="text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-white">
-                  One simple plan, free for 7 days
-                </h2>
-                <p data-i18n="pricing_sub" class="text-[13px] sm:text-sm text-zinc-400 mt-1.5 leading-relaxed max-w-[54ch]">
-                  Test every acoustic diagnostic tool free for 7 days. Keep full access for $9.99/mo afterward with zero annual lock-in.
-                </p>
-              </div>
-              <ul class="space-y-2.5 text-[13px] sm:text-sm text-zinc-200 pt-1">
-                <li data-i18n="plan_f1">Unlimited 4-metric acoustic song diagnostics</li>
-                <li data-i18n="plan_f2">Daily 2-minute drills for throat strain, breath, and pitch</li>
-                <li data-i18n="plan_f3">Full progress history and before/after recording playback</li>
-                <li data-i18n="plan_f4">Monthly only: no annual contracts, cancel in 1 click</li>
-              </ul>
-            </div>
-
-            <div class="md:col-span-5 plan-col-highlight p-6 sm:p-7 flex flex-col justify-between gap-5">
-              <div>
-                <div data-i18n="plan_trial_line" class="text-sm font-semibold text-[#FF5E7E]">7-day free trial</div>
-                <div class="mt-2 flex items-baseline gap-1.5 tabular-nums-clean">
-                  <span class="text-4xl font-semibold tracking-tight text-white">$9.99</span>
-                  <span data-i18n="tier_per_mo" class="text-[13px] text-zinc-400">/ month after trial</span>
-                </div>
-                <p data-i18n="plan_note" class="text-[13px] text-zinc-400 mt-2.5 leading-relaxed">
-                  No annual billing or surprise renewals. Cancel anytime in 1 click.
-                </p>
-              </div>
-              <button type="button" id="pricingTrialBtn" class="w-full py-3 px-4 rounded-xl border border-transparent suno-cta text-white text-[13px] font-semibold whitespace-nowrap transition-opacity duration-200 cursor-pointer" data-i18n="plan_cta">
-                Start 7-Day Free Trial
-              </button>
-            </div>
-          </div>
-        </section>
       </main>
 
-      <!-- RIGHT INSPECTOR COLUMN (Suno-style Conversion Card, 4 cols on XL; hidden on Vocal Tools & FX Studio) -->
+      <!-- RIGHT INSPECTOR COLUMN (唯一 $9.99 定价卡片置顶首屏显眼位置) -->
       <aside id="rightColumn" class="xl:col-span-4 space-y-5">
-        <!-- Quick Coach Cues Card (仅 30秒声乐诊断 右侧栏上方显示) -->
+        <!-- 唯一定价转化卡（置顶首屏，7 天免费试用 -> $9.99/月，无年付） -->
+        <div id="singlePricingCard" class="apple-pro-card rounded-3xl p-6 space-y-4">
+          <div>
+            <div data-i18n="plan_trial_line" class="text-[13px] font-semibold text-[#FF5E7E]">7-day free trial</div>
+            <div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums-clean">
+              <span class="text-4xl font-semibold tracking-tight text-white">$9.99</span>
+              <span data-i18n="tier_per_mo" class="text-[13px] text-zinc-400">/ month after trial</span>
+            </div>
+            <p data-i18n="cta_desc" class="text-[13px] text-zinc-400 leading-relaxed mt-2">
+              Full VocoFix studio free for 7 days, then $9.99/mo. Monthly only, no annual lock-in, cancel in 1 click.
+            </p>
+          </div>
+          <ul class="space-y-2 text-[13px] text-zinc-200 pt-3 border-t border-white/[0.08]">
+            <li data-i18n="plan_f1">Unlimited 4-metric acoustic song diagnostics</li>
+            <li data-i18n="plan_f2">Daily 2-minute drills for throat strain, breath, and pitch</li>
+            <li data-i18n="plan_f3">Full progress history and before/after recording playback</li>
+          </ul>
+          <button id="unlockPlanBtn" data-i18n="cta_btn" class="w-full py-3 rounded-full suno-cta text-white font-semibold text-[13px] transition-opacity duration-200 cursor-pointer">
+            Start 7-Day Free Trial →
+          </button>
+        </div>
+
+        <!-- Quick Coach Cues Card (仅 30秒声乐诊断 右侧栏下方显示) -->
         <div id="coachCuesCard" class="suno-card rounded-3xl p-5 sm:p-6">
           <h3 data-i18n="cues_title" class="text-sm font-semibold text-white mb-3.5">Six studio cues before you sing</h3>
           <ul class="space-y-2.5 text-[13px] text-zinc-300 leading-relaxed">
@@ -904,17 +880,6 @@
             <li class="pt-2 border-t border-white/[0.06]" data-i18n="cue_5">Let steady airflow carry the phrase instead of pushing volume.</li>
             <li class="pt-2 border-t border-white/[0.06]" data-i18n="cue_6">Sing 30% lighter to unlock clean, effortless high notes.</li>
           </ul>
-        </div>
-
-        <!-- Apple Pro Glass Conversion Card (单一极简月付方案，深浅双模自动融合) -->
-        <div class="apple-pro-card rounded-3xl p-6">
-          <h3 data-i18n="cta_title" class="text-[19px] font-semibold tracking-[-0.02em] leading-snug text-white mb-2">Try VocoFix free for 7 days</h3>
-          <p data-i18n="cta_desc" class="text-[13px] text-zinc-400 leading-relaxed mb-5">
-            Unlock unlimited 4-metric acoustic diagnostics, daily 2-minute drills, and full vocal history free for 7 days, then just <strong>$9.99/mo</strong>. No annual lock-in. Cancel in 1 click.
-          </p>
-          <button id="unlockPlanBtn" data-i18n="cta_btn" class="w-full py-3 rounded-full suno-cta text-white font-semibold text-[13px] transition-opacity duration-200 cursor-pointer">
-            Start 7-Day Free Trial →
-          </button>
         </div>
       </aside>
     </div>
@@ -988,6 +953,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=93"></script>
+  <script type="module" src="./app.js?v=94"></script>
 </body>
 </html>
