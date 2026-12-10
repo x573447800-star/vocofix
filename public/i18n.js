@@ -123,6 +123,9 @@ export const FULL_I18N = {
     modal_submit: '立即锁定创始资格',
     privacy_note: '隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。',
     contact_link: '联系与反馈',
+    install_app_btn: '安装到桌面 App',
+    install_modal_sub: '全屏无地址栏 · 支持断网练声',
+    install_modal_ok: '知道了',
   },
   en: {
     brand_sub: 'AI Vocal Studio',
@@ -238,5 +241,8 @@ export const FULL_I18N = {
     modal_submit: 'Claim Founding Access',
     privacy_note: 'Privacy first: audio is analyzed locally in your browser — never shared or sold.',
     contact_link: 'Contact & Support',
+    install_app_btn: 'Install VocoFix App',
+    install_modal_sub: 'Full-screen & works offline',
+    install_modal_ok: 'Got it',
   },
 };

@@ -2,9 +2,15 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>VocoFix — Sing 30 Seconds, Find Your Voice Problems</title>
   <meta name="description" content="Instant 30-second vocal check, real-time pitch & range studio, guided 2-minute fixes, and vocal exercises right in your browser. Private & zero download." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VocoFix" />
+  <meta id="metaThemeColor" name="theme-color" content="#000000" />
+  <link rel="manifest" href="./manifest.json" />
   <meta property="og:title" content="VocoFix — AI Vocal Studio & 30s Voice Diagnosis" />
   <meta property="og:description" content="Sing for 30 seconds to uncover pitch drift, throat strain & breath leaks, then fix them with 2-minute guided vocal coach drills." />
   <meta property="og:type" content="website" />
@@ -17,7 +23,7 @@
   <meta name="twitter:description" content="Instant vocal diagnosis, real-time pitch detector, vocal exercises & studio FX right in your browser." />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
   <link rel="icon" type="image/svg+xml" href="./voco-icon.svg" />
-  <link rel="apple-touch-icon" href="./voco-icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -56,6 +62,8 @@
       color: var(--apple-text);
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
       -webkit-font-smoothing: antialiased;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
       transition: background-color 220ms ease, color 220ms ease;
     }
     .font-mono { font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace; }
@@ -398,9 +406,14 @@
       </nav>
     </div>
 
-    <!-- Bottom Upgrade Card (Desktop) -->
-    <div class="hidden lg:block p-4">
-      <div id="sidebarPromoBox" class="rounded-2xl p-4 bg-gradient-to-br from-[#FF5E7E]/15 via-[#FA233B]/10 to-zinc-900 border border-[#FF5E7E]/25">
+    <!-- Bottom Install App + Upgrade Card -->
+    <div class="p-4 pt-0 lg:pt-4 space-y-2.5">
+      <button id="installAppBtn" type="button" class="w-full py-2.5 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-zinc-200 text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+        <svg class="w-4 h-4 text-[#FA233B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span data-i18n="install_app_btn">Install VocoFix App</span>
+      </button>
+
+      <div id="sidebarPromoBox" class="hidden lg:block rounded-2xl p-4 bg-gradient-to-br from-[#FF5E7E]/15 via-[#FA233B]/10 to-zinc-900 border border-[#FF5E7E]/25">
         <div data-i18n="side_badge" class="text-[10px] font-bold uppercase tracking-wider text-orange-400 mb-1">Founding Access</div>
         <div data-i18n="side_title" class="text-sm font-bold text-white mb-1">7-Day Vocal Fix Plan</div>
         <p data-i18n="side_desc" class="text-[11px] text-zinc-400 leading-relaxed mb-3">Unlimited diagnostics &amp; daily guided vocal drills.</p>
@@ -865,6 +878,24 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=86"></script>
+  <!-- Install App Guide Modal (iPhone / Android / Desktop PWA 一键安装引导) -->
+  <div id="installModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+    <div class="suno-card rounded-3xl max-w-sm w-full p-7 relative">
+      <button id="closeInstallModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center">&times;</button>
+      <div class="flex items-center gap-3 mb-4">
+        <img src="./apple-touch-icon.png" alt="VocoFix" class="voco-squircle w-12 h-12 shrink-0" />
+        <div>
+          <div class="font-semibold text-base text-white">VocoFix App</div>
+          <div data-i18n="install_modal_sub" class="text-xs text-zinc-400">Full-screen &amp; works offline</div>
+        </div>
+      </div>
+      <div id="installGuideBody" class="space-y-3 text-xs text-zinc-300 leading-relaxed"></div>
+      <button id="installModalOkBtn" type="button" data-i18n="install_modal_ok" class="mt-5 w-full py-2.5 rounded-full suno-cta text-white font-semibold text-xs transition cursor-pointer">
+        Got it
+      </button>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js?v=87"></script>
 </body>
 </html>
