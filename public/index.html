@@ -449,10 +449,10 @@
       </button>
 
       <div id="sidebarPromoBox" class="hidden lg:block rounded-2xl p-4 bg-gradient-to-br from-[#FF5E7E]/15 via-[#FA233B]/10 to-zinc-900 border border-[#FF5E7E]/25">
-        <div data-i18n="side_title" class="text-sm font-semibold text-white mb-1">90-Day Vocal Sprint</div>
-        <p data-i18n="side_desc" class="text-[13px] text-zinc-400 leading-relaxed mb-3">Unlimited 4-metric acoustic checks and drills. $39 one-time or $14.99/mo.</p>
+        <div data-i18n="side_title" class="text-sm font-semibold text-white mb-1">7-Day Free Trial</div>
+        <p data-i18n="side_desc" class="text-[13px] text-zinc-400 leading-relaxed mb-3">Unlimited 4-metric acoustic checks and drills. Then $6.99/mo.</p>
         <button id="sidebarUpgradeBtn" data-i18n="side_btn" class="w-full py-2.5 rounded-xl suno-cta text-white text-[13px] font-semibold transition-opacity duration-200 shadow-md cursor-pointer">
-          View Plans
+          Start Free Trial
         </button>
       </div>
     </div>
@@ -852,81 +852,39 @@
           </div>
         </section>
 
-        <!-- PRICING & PLANS SECTION (Anti-subscription-fatigue tiers + Human Coach Audio Review) -->
+        <!-- PRICING SECTION (Single Simple Plan: 7-Day Free Trial -> $6.99/mo, Zero Annual Lock-In) -->
         <section id="pricingSection" class="suno-card rounded-3xl overflow-hidden">
-          <div class="px-5 sm:px-7 pt-6 pb-5 border-b border-white/[0.06]">
-            <h2 data-i18n="pricing_title" class="text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-white">
-              Train smarter than $100/hr lessons
-            </h2>
-            <p data-i18n="pricing_sub" class="text-[13px] sm:text-sm text-zinc-400 mt-1.5 leading-relaxed max-w-[62ch]">
-              Start free in your browser. Upgrade for unlimited acoustic diagnostics, choose a one-time 90-day sprint with zero auto-renewal, or add a personal audio review from a real vocal coach.
-            </p>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
-            <!-- Tier 1: Monthly Pro -->
-            <div class="p-5 sm:p-6 flex flex-col justify-between gap-5">
+          <div class="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-white/[0.07]">
+            <div class="md:col-span-7 p-6 sm:p-7 space-y-4">
               <div>
-                <h3 data-i18n="tier1_name" class="text-sm font-semibold text-zinc-200 whitespace-nowrap">Pro Monthly</h3>
-                <div class="mt-2 flex items-baseline gap-1 tabular-nums-clean">
-                  <span class="text-3xl font-semibold tracking-tight text-white">$14.99</span>
-                  <span data-i18n="tier_per_mo" class="text-[13px] text-zinc-400">/ month</span>
-                </div>
-                <p data-i18n="tier1_desc" class="text-[13px] text-zinc-400 mt-2 leading-relaxed">
-                  Flexible month-to-month vocal studio access. Cancel in 1 click anytime.
+                <h2 data-i18n="pricing_title" class="text-xl sm:text-2xl font-semibold tracking-[-0.025em] text-white">
+                  One simple plan, free for 7 days
+                </h2>
+                <p data-i18n="pricing_sub" class="text-[13px] sm:text-sm text-zinc-400 mt-1.5 leading-relaxed max-w-[54ch]">
+                  Test every acoustic diagnostic tool free for 7 days. Keep full access for $6.99/mo afterward with zero annual lock-in.
                 </p>
-                <ul class="mt-4 space-y-2 text-[13px] text-zinc-300">
-                  <li data-i18n="tier1_f1">Unlimited 4-metric song diagnostics</li>
-                  <li data-i18n="tier1_f2">Daily 2-minute targeted vocal drills</li>
-                  <li data-i18n="tier1_f3">Full progress history and pitch curves</li>
-                </ul>
               </div>
-              <button type="button" data-plan="pro_monthly_14_99" class="pricing-select-btn w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-white text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer" data-i18n="tier1_btn">
-                Select Monthly
-              </button>
+              <ul class="space-y-2.5 text-[13px] sm:text-sm text-zinc-200 pt-1">
+                <li data-i18n="plan_f1">Unlimited 4-metric acoustic song diagnostics</li>
+                <li data-i18n="plan_f2">Daily 2-minute drills for throat strain, breath, and pitch</li>
+                <li data-i18n="plan_f3">Full progress history and before/after recording playback</li>
+                <li data-i18n="plan_f4">Monthly only: no annual contracts, cancel in 1 click</li>
+              </ul>
             </div>
 
-            <!-- Tier 2: 90-Day Sprint (Recommended, Primary CTA) -->
-            <div class="plan-col-highlight p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div class="md:col-span-5 plan-col-highlight p-6 sm:p-7 flex flex-col justify-between gap-5">
               <div>
-                <h3 data-i18n="tier2_name" class="text-sm font-semibold text-white whitespace-nowrap">90-Day Vocal Sprint</h3>
+                <div data-i18n="plan_trial_line" class="text-sm font-semibold text-[#FF5E7E]">7-day free trial</div>
                 <div class="mt-2 flex items-baseline gap-1.5 tabular-nums-clean">
-                  <span class="text-3xl font-semibold tracking-tight text-white">$39</span>
-                  <span data-i18n="tier_onetime" class="text-[13px] text-[#FF5E7E] font-medium">one-time · popular</span>
+                  <span class="text-4xl font-semibold tracking-tight text-white">$6.99</span>
+                  <span data-i18n="tier_per_mo" class="text-[13px] text-zinc-400">/ month after trial</span>
                 </div>
-                <p data-i18n="tier2_desc" class="text-[13px] text-zinc-400 mt-2 leading-relaxed">
-                  Full Pro access for 90 days with zero auto-renewal or surprise annual charges.
+                <p data-i18n="plan_note" class="text-[13px] text-zinc-400 mt-2.5 leading-relaxed">
+                  No annual billing or surprise renewals. Cancel anytime in 1 click.
                 </p>
-                <ul class="mt-4 space-y-2 text-[13px] text-zinc-200">
-                  <li data-i18n="tier2_f1">Everything in Pro for a full 90 days</li>
-                  <li data-i18n="tier2_f2">Custom 7-day high-note breakthrough plan</li>
-                  <li data-i18n="tier2_f3">One payment, never auto-renews</li>
-                </ul>
               </div>
-              <button type="button" data-plan="sprint_90d_39" class="pricing-select-btn w-full py-2.5 px-3 rounded-xl border border-transparent suno-cta text-white text-[13px] font-semibold whitespace-nowrap transition-opacity duration-200 cursor-pointer" data-i18n="tier2_btn">
-                Claim 90-Day Sprint
-              </button>
-            </div>
-
-            <!-- Tier 3: Real Vocal Coach 3-Min Audio Review -->
-            <div class="p-5 sm:p-6 flex flex-col justify-between gap-5">
-              <div>
-                <h3 data-i18n="tier3_name" class="text-sm font-semibold text-zinc-200 whitespace-nowrap">Coach Audio Review</h3>
-                <div class="mt-2 flex items-baseline gap-1.5 tabular-nums-clean">
-                  <span class="text-3xl font-semibold tracking-tight text-white">$39</span>
-                  <span data-i18n="tier_per_review" class="text-[13px] text-zinc-400">/ review</span>
-                </div>
-                <p data-i18n="tier3_desc" class="text-[13px] text-zinc-400 mt-2 leading-relaxed">
-                  Human ear verification for a fraction of a $100/hr private vocal lesson.
-                </p>
-                <ul class="mt-4 space-y-2 text-[13px] text-zinc-300">
-                  <li data-i18n="tier3_f1">Send any 60-second singing clip</li>
-                  <li data-i18n="tier3_f2">3-minute personal voice diagnosis in 48h</li>
-                  <li data-i18n="tier3_f3">Tailored SOVT and vowel fix prescription</li>
-                </ul>
-              </div>
-              <button type="button" data-plan="coach_review_39" class="pricing-select-btn w-full py-2.5 px-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-white text-[13px] font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer" data-i18n="tier3_btn">
-                Book Review
+              <button type="button" id="pricingTrialBtn" class="w-full py-3 px-4 rounded-xl border border-transparent suno-cta text-white text-[13px] font-semibold whitespace-nowrap transition-opacity duration-200 cursor-pointer" data-i18n="plan_cta">
+                Start 7-Day Free Trial
               </button>
             </div>
           </div>
@@ -948,14 +906,14 @@
           </ul>
         </div>
 
-        <!-- Apple Pro Glass Conversion Card (高价值锚点，深浅双模自动融合) -->
+        <!-- Apple Pro Glass Conversion Card (单一极简月付方案，深浅双模自动融合) -->
         <div class="apple-pro-card rounded-3xl p-6">
-          <h3 data-i18n="cta_title" class="text-[19px] font-semibold tracking-[-0.02em] leading-snug text-white mb-2">Fix vocal strain faster than $100/hr lessons</h3>
+          <h3 data-i18n="cta_title" class="text-[19px] font-semibold tracking-[-0.02em] leading-snug text-white mb-2">Try VocoFix free for 7 days</h3>
           <p data-i18n="cta_desc" class="text-[13px] text-zinc-400 leading-relaxed mb-5">
-            Get unlimited 4-metric acoustic diagnostics and daily 2-minute drills for <strong>$14.99/mo</strong>, or grab the <strong>$39 one-time 90-day sprint</strong> with zero auto-renewal. Optional <strong>$39</strong> human coach audio review available.
+            Unlock unlimited 4-metric acoustic diagnostics, daily 2-minute drills, and full vocal history free for 7 days, then just <strong>$6.99/mo</strong>. No annual lock-in. Cancel in 1 click.
           </p>
           <button id="unlockPlanBtn" data-i18n="cta_btn" class="w-full py-3 rounded-full suno-cta text-white font-semibold text-[13px] transition-opacity duration-200 cursor-pointer">
-            Reserve Early Access →
+            Start 7-Day Free Trial →
           </button>
         </div>
       </aside>
@@ -993,42 +951,19 @@
     </div>
   </footer>
 
-  <!-- Waitlist Modal (含三档付费意愿单选回传) -->
+  <!-- Waitlist Modal (单一极简方案：7 天免费试用 -> $6.99/月) -->
   <div id="waitlistModal" class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-50">
     <div class="suno-card rounded-3xl max-w-md w-full p-7 relative">
       <button id="closeModalBtn" aria-label="Close" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
-      <h3 data-i18n="modal_title" class="text-xl font-semibold tracking-[-0.02em] text-white mb-1.5 pr-8">Reserve your VocoFix plan</h3>
-      <p data-i18n="modal_desc" class="text-[13px] text-zinc-400 mb-4 leading-relaxed">
-        Pick your preferred option below. No payment today. We will send your custom 7-day vocal fix plan and early-access invite.
+      <h3 data-i18n="modal_title" class="text-xl font-semibold tracking-[-0.02em] text-white mb-1.5 pr-8">Start your 7-day free trial</h3>
+      <p data-i18n="modal_desc" class="text-[13px] text-zinc-400 mb-5 leading-relaxed">
+        Try full VocoFix access free for 7 days, then $6.99/mo. No annual contracts, cancel in 1 click. Enter your email to receive your trial invite and 7-day vocal fix plan.
       </p>
       <form id="waitlistForm" class="space-y-3">
-        <fieldset class="space-y-2" aria-label="Choose a plan">
-          <label class="plan-radio-row">
-            <input type="radio" name="selectedPlan" value="sprint_90d_39" checked class="mt-0.5 accent-[#FA233B]" />
-            <div class="min-w-0">
-              <div data-i18n="modal_opt_sprint_t" class="text-[13px] font-semibold text-white">90-Day Vocal Sprint · $39 one-time</div>
-              <div data-i18n="modal_opt_sprint_d" class="text-[13px] text-zinc-400">Full Pro access, zero auto-renewal</div>
-            </div>
-          </label>
-          <label class="plan-radio-row">
-            <input type="radio" name="selectedPlan" value="pro_monthly_14_99" class="mt-0.5 accent-[#FA233B]" />
-            <div class="min-w-0">
-              <div data-i18n="modal_opt_pro_t" class="text-[13px] font-semibold text-white">Pro Monthly · $14.99/mo</div>
-              <div data-i18n="modal_opt_pro_d" class="text-[13px] text-zinc-400">Unlimited acoustic checks and daily drills</div>
-            </div>
-          </label>
-          <label class="plan-radio-row">
-            <input type="radio" name="selectedPlan" value="coach_review_39" class="mt-0.5 accent-[#FA233B]" />
-            <div class="min-w-0">
-              <div data-i18n="modal_opt_coach_t" class="text-[13px] font-semibold text-white">Coach 3-Min Audio Review · $39</div>
-              <div data-i18n="modal_opt_coach_d" class="text-[13px] text-zinc-400">Personal diagnosis on your 60s singing clip</div>
-            </div>
-          </label>
-        </fieldset>
         <input id="leadEmail" type="email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF5E7E]" />
         <input id="leadGoal" type="text" placeholder="Your #1 vocal struggle (e.g. throat strain on high notes)" class="w-full px-4 py-3 rounded-xl bg-[#070709] border border-white/[0.1] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#FF5E7E]" />
         <button type="submit" data-i18n="modal_submit" class="w-full py-3.5 rounded-2xl suno-cta text-white font-semibold text-sm transition-opacity duration-200 cursor-pointer">
-          Reserve Spot and Get 7-Day Plan
+          Start 7-Day Free Trial
         </button>
       </form>
       <p id="waitlistFeedback" class="text-[13px] text-emerald-400 mt-3 hidden"></p>
@@ -1053,6 +988,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=91"></script>
+  <script type="module" src="./app.js?v=92"></script>
 </body>
 </html>
