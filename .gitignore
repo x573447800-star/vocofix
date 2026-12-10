@@ -1,4 +1,6 @@
 .DS_Store
-data/last-debug-recording.*
+data/
 node_modules/
 *.log
+*.key
+.env*
