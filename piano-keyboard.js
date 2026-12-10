@@ -302,14 +302,28 @@ const VOCAL_EXERCISES = [
   };
   syncMinimalMeta();
 
+  // 断点续播状态：停止后记住当前练声曲、当前调性与当前音符位置，再点播放从停下的地方无缝继续
+  let lastExerciseId = 'five_updown';
+  let pausedRootMidi = null;
+  let pausedPhase = 'chord';
+  let pausedStepIdx = 0;
+
+  const resetResumePoint = () => {
+    pausedRootMidi = null;
+    pausedPhase = 'chord';
+    pausedStepIdx = 0;
+  };
+
   startKeySelect?.addEventListener('change', () => {
     customStartMidi = Number(startKeySelect.value) || 48;
+    resetResumePoint();
     syncPianoViewToStart();
     syncMinimalMeta();
   });
 
   endKeySelect?.addEventListener('change', () => {
     customEndMidi = Number(endKeySelect.value) || 55;
+    resetResumePoint();
     syncMinimalMeta();
   });
 
@@ -319,6 +333,7 @@ const VOCAL_EXERCISES = [
       customEndMidi = Number(btn.getAttribute('data-end')) || 55;
       if (startKeySelect) startKeySelect.value = String(customStartMidi);
       if (endKeySelect) endKeySelect.value = String(customEndMidi);
+      resetResumePoint();
       syncPianoViewToStart();
       syncMinimalMeta();
     });
@@ -333,7 +348,7 @@ const VOCAL_EXERCISES = [
   });
 
   document.getElementById('pianoMinimalPlayBtn')?.addEventListener('click', () => {
-    startExercise(activeExerciseId || 'five_updown');
+    startExercise(activeExerciseId || lastExerciseId || 'five_updown');
   });
   document.getElementById('pianoMinimalStopBtn')?.addEventListener('click', () => {
     stopScale();
@@ -344,27 +359,51 @@ const VOCAL_EXERCISES = [
     [0, 4, 7].forEach((iv) => playPianoNote(rootMidi + iv, chordHold));
   };
 
-  const stopScale = () => {
+  const stopScale = (keepResume = true) => {
     scaleRunning = false;
     activeExerciseId = null;
     clearTimeout(scaleTimer);
+    if (!keepResume) resetResumePoint();
     if (scaleBtn) {
       scaleBtn.textContent = isZh() ? '▶ 播放示范' : '▶ Play Demo';
       scaleBtn.classList.remove('pulse-ring');
     }
-    if (nowPlayingEl) nowPlayingEl.textContent = '';
+    if (nowPlayingEl) {
+      if (keepResume && pausedRootMidi !== null) {
+        const keyName = midiToLabel(pausedRootMidi);
+        nowPlayingEl.textContent = isZh() ? `已暂停于 ${keyName}（点击继续）` : `Paused at ${keyName} (resume)`;
+      } else {
+        nowPlayingEl.textContent = '';
+      }
+    }
     renderExerciseCards();
   };
 
   const startExercise = (exId) => {
     const ex = VOCAL_EXERCISES.find((item) => item.id === exId) || VOCAL_EXERCISES[0];
     if (scaleRunning && activeExerciseId === ex.id) {
-      stopScale();
+      stopScale(true);
       return;
     }
-    stopScale();
+    // 切换到另一条不同的练声曲时从头开始；继续同一条练声曲则从断点续播
+    const isSameExercise = lastExerciseId === ex.id;
+    stopScale(isSameExercise);
+
+    const minBound = Math.min(customStartMidi, customEndMidi);
+    const maxBound = Math.max(customStartMidi, customEndMidi);
+    const canResume =
+      isSameExercise &&
+      pausedRootMidi !== null &&
+      pausedRootMidi >= minBound &&
+      pausedRootMidi <= maxBound;
+
+    let currentRoot = canResume ? pausedRootMidi : customStartMidi;
+    let phase = canResume ? pausedPhase : 'chord';
+    let stepIdx = canResume ? pausedStepIdx : 0;
+
     scaleRunning = true;
     activeExerciseId = ex.id;
+    lastExerciseId = ex.id;
     syncPianoViewToStart();
     if (scaleBtn) {
       scaleBtn.textContent = isZh() ? '⏹ 停止示范' : '⏹ Stop Demo';
@@ -372,12 +411,13 @@ const VOCAL_EXERCISES = [
     }
     renderExerciseCards();
 
-    let currentRoot = customStartMidi;
-    let phase = 'chord'; // 先给主和弦定调，再依次弹奏练声旋律
-    let stepIdx = 0;
-
     const tick = () => {
       if (!scaleRunning) return;
+      // 实时保存当前断点位置，随时停止都能精准续播
+      pausedRootMidi = currentRoot;
+      pausedPhase = phase;
+      pausedStepIdx = stepIdx;
+
       const stepMs = getStepMs();
       const keyName = midiToLabel(currentRoot);
       const rangeStr = `${midiToLabel(customStartMidi)}→${midiToLabel(customEndMidi)}`;
@@ -391,6 +431,8 @@ const VOCAL_EXERCISES = [
         playChordHint(currentRoot);
         phase = 'notes';
         stepIdx = 0;
+        pausedPhase = phase;
+        pausedStepIdx = stepIdx;
         scaleTimer = setTimeout(tick, Math.round(stepMs * 1.45));
         return;
       }
@@ -400,6 +442,7 @@ const VOCAL_EXERCISES = [
         const noteHold = ex.staccato ? Math.min(0.22, (stepMs / 1000) * 0.45) : Math.max(0.32, (stepMs / 1000) * 1.15);
         playPianoNote(currentRoot + offset, noteHold);
         stepIdx++;
+        pausedStepIdx = stepIdx;
         scaleTimer = setTimeout(tick, stepMs);
       } else {
         // 换气停顿后按用户设定的 起调→终调 方向逐半音移动（支持上行、下行或固定单调）
@@ -411,6 +454,10 @@ const VOCAL_EXERCISES = [
           currentRoot = currentRoot <= customEndMidi ? customStartMidi : currentRoot - 1;
         }
         phase = 'chord';
+        stepIdx = 0;
+        pausedRootMidi = currentRoot;
+        pausedPhase = phase;
+        pausedStepIdx = stepIdx;
         scaleTimer = setTimeout(tick, Math.round(stepMs * 1.25));
       }
     };
@@ -446,8 +493,8 @@ const VOCAL_EXERCISES = [
   }
 
   scaleBtn?.addEventListener('click', () => {
-    if (scaleRunning) stopScale();
-    else startExercise('five_updown');
+    if (scaleRunning) stopScale(true);
+    else startExercise(lastExerciseId || 'five_updown');
   });
 
   renderKeys();
