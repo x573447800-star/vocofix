@@ -10,7 +10,7 @@ import {
 } from './suno-features.js?v=85';
 import { initVolocoStudio } from './voloco-studio.js?v=80';
 import { initPianoKeyboard } from './piano-keyboard.js?v=90';
-import { FULL_I18N } from './i18n.js?v=92';
+import { FULL_I18N } from './i18n.js?v=93';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -678,9 +678,9 @@ els.sampleBtn?.addEventListener('click', async () => {
   await runDiagnosis({ metrics, source: 'demo_clip', audioBlob: demoBlob, clipTitle: demoTitle });
 });
 
-// Waitlist / 7-Day Free Trial 弹窗与埋点（单一方案：7 天免费试用 -> $6.99/月）
+// Waitlist / 7-Day Free Trial 弹窗与埋点（单一方案：7 天免费试用 -> $9.99/月）
 let currentPlanOrigin = 'default_cta';
-const SINGLE_PLAN_LABEL = '7-Day Free Trial -> $6.99/mo (monthly only, no annual)';
+const SINGLE_PLAN_LABEL = '7-Day Free Trial -> $9.99/mo (monthly only, no annual)';
 
 function openWaitlist(origin) {
   currentPlanOrigin = origin || 'default_cta';
@@ -693,9 +693,9 @@ function openWaitlist(origin) {
   }).catch(() => {});
 }
 
-els.unlockPlanBtn.addEventListener('click', () => openWaitlist('right_card_trial_6_99'));
-els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_trial_6_99'));
-document.getElementById('pricingTrialBtn')?.addEventListener('click', () => openWaitlist('pricing_section_trial_6_99'));
+els.unlockPlanBtn.addEventListener('click', () => openWaitlist('right_card_trial_9_99'));
+els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_trial_9_99'));
+document.getElementById('pricingTrialBtn')?.addEventListener('click', () => openWaitlist('pricing_section_trial_9_99'));
 els.closeModalBtn.addEventListener('click', () => {
   els.waitlistModal.classList.add('hidden');
   els.waitlistModal.classList.remove('flex');
@@ -837,7 +837,7 @@ document.getElementById('sidebarUpgradeBtn')?.addEventListener('click', () => {
   switchMode('diag');
   const pricingEl = document.getElementById('pricingSection');
   if (pricingEl) pricingEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  else openWaitlist('sidebar_trial_6_99');
+  else openWaitlist('sidebar_trial_9_99');
 });
 
 // ======================== 30s Vocal Range Test（新增音域测试） ========================
