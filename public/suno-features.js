@@ -3,7 +3,7 @@
 // 2. 声乐老师 6 套 2 分钟速效修复 (2-Min Guided Warmups)
 // 3. 精准 Web Audio 节拍器 (Metronome 60-140 BPM)
 // 4. 本地诊断历史库 (Local History)
-import { isZh } from './i18n.js?v=95';
+import { isZh } from './i18n.js?v=96';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
