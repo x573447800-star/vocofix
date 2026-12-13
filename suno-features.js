@@ -1,9 +1,10 @@
+import {createPair} from './take-pair.js?v=107';
 // VocoFix — 扩展功能模块（完整中英双语支持）：
 // 1. 专项练习（1:1 复刻参考站 3 列 × 2 行艺术环纹 6 卡 + 6 套原版跟练倒计时弹窗与示范音）
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 节拍器（40–210 BPM）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=102';
+import { isZh } from './i18n.js?v=107';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -439,13 +440,11 @@ const WARMUPS = [
     refNotes: [293.66], // D4
     zh: {
       title: '轻声哼鸣',
-      tag: '开嗓热身',
-      cue: '选一个说话般舒服的音高，轻轻闭唇哼「嗯」。',
-      steps: [
-        '选一个说话般舒服的音高，轻轻闭唇哼「嗯」。',
-        '感受鼻梁与嘴唇轻微酥麻震动，下巴和肩膀完全放松。',
-        '用轻柔平稳的气流保持 4–6 秒，换气后再轻轻重复。',
-      ],
+      problem: '起音总是太硬',
+      tag: '轻声哼鸣 · 嗯 → 妈 · 每组 3 次',
+      cue: '选一句开头容易冲的歌词，先按平时的唱法唱一次。',
+      steps: ['双唇轻合，用说话的音量哼「嗯」两拍，停两拍，做 3 次。', '同一个音上唱「嗯—妈」，各两拍。张嘴时别突然加大音量。', '把「妈」换成歌词第一个字，接着唱完整句。两次之间留一口气。'],
+      check: '听第一个字。能清楚起音、没有突兀的重音就可以。仍然太重，就先哼一拍再接字。',
     },
     en: {
       title: 'Gentle Hum',
@@ -468,13 +467,11 @@ const WARMUPS = [
     refNotes: [261.63, 392.0, 261.63], // C4 -> G4 -> C4 五度示范
     zh: {
       title: '五度滑音',
-      tag: '换声衔接',
-      cue: '先听示范，用「呜」在舒适音区轻唱起始音。',
-      steps: [
-        '先听示范，用「呜」在舒适音区轻唱起始音。',
-        '保持轻微哭泣开喉感，顺滑滑到高五度再慢慢滑回起始音。',
-        '经过换声区时主动收轻 30% 音量，用连贯气流带过去绝不硬推。',
-      ],
+      problem: '一到高音就断',
+      tag: '五度滑音 · 呜 · 1 ↗ 5 ↘ 1',
+      cue: '找出歌词里跨度最大的两个字，选一个轻松的起音。',
+      steps: ['听低、高、低三个音，用「呜」分别唱出来。高音吃力就把整组移低。', '用两拍滑上去、两拍滑回来，像画一条弧线。唱完停四拍，再做两次。', '先用「呜」滑过那两个字的旋律，再换回原词，保持相同音量。'],
+      check: '听中间有没有断开，最高点有没有突然变响。断开就先缩到三度，再逐渐拉开。',
     },
     en: {
       title: '5th Smooth Glide',
@@ -497,13 +494,11 @@ const WARMUPS = [
     refNotes: [329.63], // E4
     zh: {
       title: '长音保持',
-      tag: '音高稳定',
-      cue: '听一次参考音，用「啊」唱出同一个音，或换到舒服的八度。',
-      steps: [
-        '听一次参考音，用「啊」唱出同一个音，或换到舒服的八度。',
-        '把声音位置轻挂在鼻梁前方，保持 6 秒音高平稳不上下飘移。',
-        '尾音收尾前不泄气，稳住下肋骨直到轻轻结束。',
-      ],
+      problem: '长音越唱越低',
+      tag: '长音保持 · 啊 · 4 拍延长',
+      cue: '挑一个拖长的字，听清参考音，选舒服的八度。',
+      steps: ['轻唱「啊」四拍，休息四拍。再听一次参考音，重复两次。', '保持相同音量，把「啊」延到六拍。唱完马上再听参考音，比较尾音。', '换成歌词里的长音字。先延长元音，最后一拍再收字。'],
+      check: '比较第一拍和最后一拍。尾音变低就先缩回四拍，稳定后再多唱一拍。',
     },
     en: {
       title: 'Sustained Note',
@@ -526,13 +521,11 @@ const WARMUPS = [
     refNotes: [293.66, 329.63, 392.0], // D4-E4-G4
     zh: {
       title: '唇颤音',
-      tag: '轻松起音',
-      cue: '双唇自然合拢，轻轻吹出短促的「嘟」。',
-      steps: [
-        '双唇自然合拢，轻轻吹出短促的「嘟」。',
-        '把气流变成连续均匀的“嘟噜噜”，轻柔上下滑过 5 个音。',
-        '如果颤音突然断掉，立刻放松下巴和喉咙，重新用气带出声音。',
-      ],
+      problem: '唱半句就没气',
+      tag: '唇颤音 · 唇颤 → 呜 · 一口气',
+      cue: '选一句经常中途换气的歌词，在自然停顿处定好换气点。',
+      steps: ['放松双唇，轻吹出「嘟噜」两拍，停两拍。双唇不振动就改用「呜」。', '跟着三个参考音连唱，一口气走完，停四拍。保持轻声，重复 3 次。', '用唇颤或「呜」唱这句旋律，再换回歌词，只在定好的位置换气。'],
+      check: '听最后两个字是否还清楚。若要挤着唱，就提前换气，把长句拆成两段。',
     },
     en: {
       title: 'Lip Trill',
@@ -555,13 +548,11 @@ const WARMUPS = [
     refNotes: [261.63, 329.63, 392.0], // C4-E4-G4 三音模唱
     zh: {
       title: '三音模唱',
-      tag: '听音模仿',
-      cue: '先听示范，记住三个音之间的距离。',
-      steps: [
-        '先听示范，记住三个音之间的距离。',
-        '用轻柔的「咪」或「啦」依次唱准 1 – 3 – 5，每颗音清晰落准中心。',
-        '唱完停顿 1 秒复听对照，微调略偏高或偏低的那个音。',
-      ],
+      problem: '跳进总唱不准',
+      tag: '三音模唱 · 听唱 · 1 – 3 – 5',
+      cue: '先听完整组再唱，留意中间音和最高音。',
+      steps: ['听完参考音，用「啦」唱 1、3、5，每音一拍。唱完再听一遍。', '先单练 1 到 3，再单练 3 到 5。每次直接落在目标音上，避免滑过去。', '闭眼再听一组，等琴声停下后独立唱 3 遍，每遍之间休息两拍。'],
+      check: '听第二个音是否要拐一下才唱准。若需要，放慢速度单练前两个音。',
     },
     en: {
       title: '3-Note Echo',
@@ -584,13 +575,11 @@ const WARMUPS = [
     refNotes: [261.63], // C4
     zh: {
       title: '句尾收音',
-      tag: '音量控制',
-      cue: '截取一句熟悉的歌词，先像平时说话一样念一遍。',
-      steps: [
-        '截取一句熟悉的歌词，先像平时说话一样念一遍。',
-        '低位安静吸气，开头两字唱轻 20%，把稳定气流留给句尾最后一个字。',
-        '句尾长音保持均匀音量轻轻渐弱收尾，绝不突然泄气塌陷。',
-      ],
+      problem: '句尾收不干净',
+      tag: '句尾收音 · 咿 · 3 拍唱 1 拍停',
+      cue: '选一句尾字容易拖散的歌词，轻拍四下找节奏。',
+      steps: ['用「咿」唱三拍，第四拍安静。保持前三拍音量一致，重复 3 次。', '换成尾字，前两拍延长元音，第三拍收字，第四拍留白。', '从尾字往前多唱两个字，再唱完整句。每次都在同一拍停下。'],
+      check: '听第四拍是否安静，停下前有没有掉音。若尾音下滑，先把三拍缩成两拍。',
     },
     en: {
       title: 'Phrase Ending Control',
@@ -615,9 +604,15 @@ let warmupRunning = false;
 let warmupItem = null;
 let warmupRemaining = 0;
 
+let guideContext, pairUI;
+function silenceGuide() {
+  guideContext?.close().catch(()=>{});
+  guideContext=null;
+}
 async function playGuideToneSequence(freqs = [293.66]) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    silenceGuide();
+    const ctx = guideContext = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state !== 'running') await ctx.resume();
     const list = Array.isArray(freqs) && freqs.length ? freqs : [293.66];
     const stepDur = list.length === 1 ? 1.25 : 0.48;
@@ -668,12 +663,20 @@ function renderWarmupModalState() {
   const cueEl = document.getElementById('warmupModalCue');
   const goBtn = document.getElementById('warmupModalGoBtn');
 
-  if (titleEl) titleEl.textContent = w.title;
+  if (titleEl) titleEl.textContent = zh ? w.problem + ' · ' + w.title : w.title;
   if (timeEl) timeEl.textContent = warmupRemaining <= 0 ? (zh ? '完成 ✓' : 'DONE ✓') : fmtMMSS(warmupRemaining);
   if (progEl) progEl.style.width = `${pct}%`;
 
   const stepIdx = Math.min(w.steps.length - 1, Math.floor((elapsed / Math.max(1, warmupItem.duration)) * w.steps.length));
-  if (cueEl) cueEl.textContent = warmupRunning ? w.steps[stepIdx] : w.cue;
+  const done = warmupRemaining <= 0;
+  if (cueEl) cueEl.textContent = done ? (zh ? '唱回原句，听一听有什么变化。' : 'Repeat the original phrase.') : w.cue;
+  const plan = document.getElementById('lessonSteps');
+  const key = [warmupItem.id,zh,stepIdx,done].join('/');
+  if (plan.dataset.key !== key) {
+    plan.dataset.key = key;
+    plan.innerHTML = w.steps.map((step,i) => '<li class="' + (done || i < stepIdx ? 'passed' : i === stepIdx ? 'current' : '') + '"><b>' + (done || i < stepIdx ? '✓' : i+1) + '</b><span>' + step + '</span></li>').join('');
+    document.getElementById('listenCheck').textContent = zh ? '回听要点 · ' + w.check : 'Listen back · Compare the same phrase at the same volume.';
+  }
 
   if (goBtn) {
     if (warmupRemaining <= 0) {
@@ -693,6 +696,9 @@ export function openWarmupModalById(id, autoStart = false) {
     WARMUPS.find((x) => x.id === id || (x.aliases && x.aliases.includes(id))) || WARMUPS[0];
   if (!item) return;
   stopWarmupTimer();
+  bindWarmupModalOnce();
+  silenceGuide();
+  pairUI.open(item.id, isZh());
   warmupItem = item;
   warmupRemaining = item.duration;
 
@@ -700,6 +706,7 @@ export function openWarmupModalById(id, autoStart = false) {
   if (modal) {
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    modal.firstElementChild.scrollTop = 0;
   }
   renderWarmupModalState();
   if (autoStart) toggleWarmupModalRun();
@@ -713,6 +720,7 @@ function toggleWarmupModalRun() {
     return;
   }
   if (warmupRemaining <= 0) warmupRemaining = warmupItem.duration;
+  pairUI.quiet();
   warmupRunning = true;
   renderWarmupModalState();
   warmupTimer = setInterval(() => {
@@ -728,17 +736,28 @@ let warmupModalBound = false;
 function bindWarmupModalOnce() {
   if (warmupModalBound) return;
   warmupModalBound = true;
+  pairUI = createPair(document.getElementById('takePair'),()=>{
+    silenceGuide();
+    stopWarmupTimer();
+    renderWarmupModalState();
+  });
   const closeModal = () => {
+    pairUI.close();
+    silenceGuide();
     stopWarmupTimer();
     const modal = document.getElementById('warmupGuideModal');
     modal?.classList.add('hidden');
     modal?.classList.remove('flex');
   };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape' && !document.getElementById('warmupGuideModal').classList.contains('hidden')) closeModal();
+  });
   document.getElementById('closeWarmupModalBtn')?.addEventListener('click', closeModal);
   document.getElementById('warmupGuideModal')?.addEventListener('click', (e) => {
     if (e.target?.id === 'warmupGuideModal') closeModal();
   });
   document.getElementById('warmupModalRefBtn')?.addEventListener('click', () => {
+    pairUI.quiet();
     playGuideToneSequence(warmupItem?.refNotes || [293.66]);
   });
   document.getElementById('warmupModalGoBtn')?.addEventListener('click', toggleWarmupModalRun);
@@ -756,7 +775,7 @@ export function initWarmupsUI() {
     return `
       <button type="button" data-warmup-id="${item.id}" class="warmup-start-btn exercise-card" style="--c:${item.color};--tint:${item.tint}">
         ${buildTorusRingSvg(item.color, item.variant)}
-        <b class="ex-title">${w.title}</b>
+        <b class="ex-title">${w.problem || w.title}</b>
         <small class="ex-tag">${w.tag}</small>
         <span class="ex-meta">
           <span class="ex-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></span>

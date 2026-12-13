@@ -8,10 +8,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=102';
-import { initVolocoStudio } from './voloco-studio.js?v=102';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=102';
-import { FULL_I18N } from './i18n.js?v=102';
+} from './suno-features.js?v=107';
+import { initVolocoStudio } from './voloco-studio.js?v=107';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=107';
+import { FULL_I18N } from './i18n.js?v=107';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -1289,6 +1289,9 @@ applyReportLanguageUI();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+switchSubTool('pitch');
+if (location.hash === '#warmups') switchMode('warmups');
+if (location.hash === '#tools') switchMode('tools');
 if (location.hash === '#piano') {
   switchMode('tools');
   switchSubTool('scales');

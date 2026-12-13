@@ -390,6 +390,27 @@
       background: linear-gradient(135deg, #61EFCA 0%, #38BDF8 100%);
       color: #06211B;
     }
+      #takePair {display:grid;gap:8px;text-align:left;background:#8997b010;padding:14px;border-radius:16px;font-size:14px}
+    #takePair p {font-size:12px;color:var(--text-sub)}
+    #takePair p:empty {display:none}
+    .pairTop,.takeRow {display:flex;justify-content:space-between;align-items:center;gap:8px}
+    #emptyPair {font-size:12px;color:var(--text-sub);cursor:pointer}
+    .takeRow button,#hearBoth {flex:1;padding:9px 4px;background:#8797a31c;border-radius:10px;cursor:pointer;font-weight:600}
+    .takeRow button:first-child {color:#ff969f}
+    html.theme-light .takeRow button:first-child {color:#a32232}
+    #hearBoth:enabled {background:#61efca;color:#101920}
+    #warmupGuideModal button:disabled {opacity:.45;cursor:default}
+    #warmupGuideModal > div {max-width:540px;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+    #warmupModalTime {font-size:36px;line-height:1}
+    #warmupModalCue {min-height:0}
+    #lessonSteps,#listenCheck {text-align:left;font-size:14px;line-height:1.65}
+    #lessonSteps li {display:flex;gap:10px;align-items:baseline;padding:10px;border-radius:12px;color:var(--text-sub)}
+    #lessonSteps b {text-align:center;flex:none;width:23px;border-radius:50%;background:#8797a326}
+    #lessonSteps .current {background:#61efca12;color:var(--text-main)}
+    #lessonSteps .current b {background:#61efca;color:#13211e}
+    #listenCheck {border-left:3px solid #61efca;padding-left:12px;color:var(--text-main)}
+    .exercise-card .ex-tag {max-width:78%;line-height:1.6}
+    @media(max-width:800px){#warmupsGrid {grid-template-columns:1fr}}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -652,7 +673,7 @@
     <section id="warmupsPanel" class="hidden space-y-6">
       <div class="text-center space-y-2 pt-2">
         <h2 data-i18n="warmups_title" class="text-3xl sm:text-[42px] font-bold tracking-[-0.03em] text-white">专项练习</h2>
-        <p data-i18n="warmups_desc" class="text-xs sm:text-sm text-zinc-400">挑一个目标，用一两分钟练一句。</p>
+        <p data-i18n="warmups_desc" class="text-xs sm:text-sm text-zinc-400">选一句唱不顺的歌词，跟练三步，再唱一次。</p>
       </div>
 
       <div>
@@ -674,11 +695,11 @@
           <p data-i18n="tools_desc" class="text-xs sm:text-sm text-zinc-400">使用耳机，减少参考音对麦克风的干扰。</p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-          <button type="button" data-subtool="scales" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
-          <button type="button" data-subtool="keyboard" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_keyboard">键盘</button>
           <button type="button" data-subtool="pitch" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_pitch">音高与音域</button>
-          <button type="button" data-subtool="fx" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_fx">人声效果</button>
+          <button type="button" data-subtool="keyboard" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_keyboard">键盘</button>
           <button type="button" data-subtool="metro" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_metro">节拍器</button>
+          <button type="button" data-subtool="fx" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_fx">人声效果</button>
+          <button type="button" data-subtool="scales" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
         </div>
       </div>
 
@@ -988,6 +1009,7 @@
           </button>
         </div>
 
+        <ol id="lessonSteps"></ol><p id="listenCheck"></p><div id="takePair"></div>
         <p data-i18n="warmup_safe_note" class="text-xs text-zinc-500">用舒适的音高，感到不适就停下。</p>
       </div>
     </div>
@@ -1031,6 +1053,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=106"></script>
+  <script type="module" src="./app.js?v=107"></script>
 </body>
 </html>
