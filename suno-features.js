@@ -3,7 +3,7 @@
 // 2. 声乐老师 6 套 2 分钟速效修复 (2-Min Guided Warmups)
 // 3. 精准 Web Audio 节拍器 (Metronome 60-140 BPM)
 // 4. 本地诊断历史库 (Local History)
-import { isZh } from './i18n.js?v=98';
+import { isZh } from './i18n.js?v=99';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -127,8 +127,7 @@ export async function saveDiagnosisHistory(report, audioBlob = null, clipTitle =
     id,
     title: clipTitle || (isZh() ? '声乐练习录音' : 'Vocal Practice'),
     ts: new Date().toLocaleString(),
-    version: report.version,within: report.within,reference: report.reference,
-    absCents:report.absCents,held:report.held,longWidth:report.longWidth,levelChange:report.levelChange,
+    overallScore: report.overallScore,
     vocalRange: report.vocalRange,
     avgCents: report.avgCents,
     topIssue: report.issues?.[0]?.badge || (isZh() ? '声乐诊断' : 'Vocal Check'),
@@ -136,7 +135,7 @@ export async function saveDiagnosisHistory(report, audioBlob = null, clipTitle =
     coachSummary: report.coachSummary || '',
     issues: report.issues || [],
     steps: report.primaryDrill?.steps || [],
-
+    scores: report.scores,
     hasAudio: savedAudio,
   });
   localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
@@ -156,22 +155,16 @@ function formatHistoryRecord(item, zh) {
   const lines = [
     `VocoFix — ${zh ? '声乐诊断报告' : 'Vocal Diagnostic Report'}`,
     `${zh ? '时间' : 'Date'}: ${item.ts}`,
-    item.vocalRange,
+    `${zh ? '总分' : 'Overall Score'}: ${item.overallScore} / 100`,
+    `${zh ? '分项得分' : 'Scores'}: ${zh ? '音准' : 'Pitch'} ${item.scores?.pitchAccuracy ?? '--'} | ${zh ? '喉位放松' : 'Throat'} ${item.scores?.throatRelaxation ?? '--'} | ${zh ? '气息支撑' : 'Breath'} ${item.scores?.breathSupport ?? '--'} | ${zh ? '换声衔接' : 'Blend'} ${item.scores?.registerBlend ?? '--'}`,
   ];
-  if(item.version===2){
-    lines.push(`${item.reference} ±25¢ · ${item.within}%`,
-      `${zh?'平均偏差':'Mean offset'} ${item.avgCents}¢ · ${zh?'平均绝对偏差':'Mean absolute offset'} ${item.absCents}¢`);
-    if(item.held!=null) lines.push(`${zh?'最长音段':'Longest note'} ${item.held}s · ${zh?'波动':'Spread'} ${item.longWidth}¢ · ${zh?'音量变化':'Level change'} ${item.levelChange??'—'} dB`);
-  }else{
-    lines.push(zh?'旧版历史评分，仅供存档。':'Legacy report for archival reference.',String(item.overallScore??'—'));
-  }
   if (item.coachSummary) lines.push(`${zh ? '教练总评' : 'Summary'}: ${item.coachSummary}`);
   if (item.issues?.length) {
     lines.push(`${zh ? '重点优化项' : 'Key Focus Areas'}:`);
     item.issues.forEach((iss, i) => lines.push(`  ${i + 1}. [${iss.timestamp}] ${iss.title} — ${iss.why}`));
   }
   if (item.drillName) {
-    lines.push(`${zh ? '建议练习' : 'Exercise'}: ${item.drillName}`);
+    lines.push(`${zh ? '2 分钟急救处方' : '2-Min Drill'}: ${item.drillName}`);
     (item.steps || []).forEach((s, i) => lines.push(`  ${i + 1}. ${s}`));
   }
   return lines.join('\n');
@@ -215,12 +208,12 @@ export function renderHistoryList() {
         <div class="flex items-center gap-4 min-w-0">
           <span class="w-6 text-center font-mono text-xs text-zinc-400">#${list.length - idx}</span>
           <div class="w-11 h-11 shrink-0 rounded-xl bg-black border border-white/[0.12] flex flex-col items-center justify-center font-mono leading-none">
-            <span class="font-semibold text-base text-white">${item.version===2?item.within+'%':item.overallScore}</span>
-            <span class="text-[9px] text-[#FF9500] mt-0.5">${item.version===2?'±25¢':(zh?'旧版':'OLD')}</span>
+            <span class="font-semibold text-base text-white">${item.overallScore}</span>
+            <span class="text-[9px] text-[#FF9500] mt-0.5">${zh ? '总分' : 'PTS'}</span>
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2.5 flex-wrap">
-              <span class="font-semibold text-sm text-white truncate">${String(item.title || item.topIssue).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}</span>
+              <span class="font-semibold text-sm text-white truncate">${item.title || item.topIssue}</span>
               <span class="text-[11px] font-mono text-zinc-400">${item.vocalRange}</span>
             </div>
             <div class="text-xs text-zinc-500 mt-0.5 truncate">${item.ts}</div>
@@ -230,8 +223,11 @@ export function renderHistoryList() {
         <!-- 极简黑白红右侧栏：黑底、白字、红图标 -->
         <div class="flex flex-wrap items-center gap-3">
           <div class="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-black border border-white/[0.08] font-mono text-[11px] text-zinc-400">
-            ${item.version===2?`<span>${item.reference} · ${zh?'平均绝对偏差':'Mean absolute offset'} <strong class="text-white">${item.absCents}¢</strong></span>`:
-              (zh?'旧版评分，未重新分析':'Legacy report, not reanalyzed')}
+            <span>${zh ? '音准' : 'Pitch'} <strong class="text-white font-semibold">${item.scores?.pitchAccuracy ?? '--'}</strong></span>
+            <span class="text-white/15">|</span>
+            <span>${zh ? '喉位' : 'Throat'} <strong class="text-white font-semibold">${item.scores?.throatRelaxation ?? '--'}</strong></span>
+            <span class="text-white/15">|</span>
+            <span>${zh ? '气息' : 'Breath'} <strong class="text-white font-semibold">${item.scores?.breathSupport ?? '--'}</strong></span>
           </div>
           <div class="flex items-center gap-1.5">
             <button data-play-id="${item.id}" ${item.hasAudio ? '' : 'disabled title="' + (zh ? '此旧记录未保存音频' : 'No audio saved') + '"'} class="play-history-btn history-dark-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black hover:bg-zinc-900 border border-white/[0.12] text-white text-xs font-medium transition ${item.hasAudio ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}">
