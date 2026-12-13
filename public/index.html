@@ -415,7 +415,7 @@
     #recentItems small {display:block;color:var(--side-muted);font-size:12px;margin-top:2px}
     #recentItems p {color:var(--side-muted);font-size:13px;padding:6px 12px}
     .history-dark-card.recent-focus {outline:2px solid var(--mint);outline-offset:2px;scroll-margin-top:86px}
-    @media(min-width:901px){
+    @media(min-width:901px) and (hover:hover), (min-width:901px) and (min-height:501px){
       html.rail-mini {--rail:68px}
       .rail-mini #brandHomeBtn {visibility:hidden}
       .rail-mini #toggleRail {left:16px}
@@ -428,19 +428,23 @@
     #workArea {margin-left:var(--rail);min-width:0;flex:1;background:radial-gradient(ellipse 65% 360px at 50% 0%,rgba(70,218,186,.055),transparent)}
     #workArea main {max-width:1080px;padding:36px clamp(24px,4vw,60px) 48px}
     #heroTitle {font-size:clamp(28px,3.2vw,42px);line-height:1.35}
-    #openNav {display:none}
-    #mobileRail {margin:0;height:100dvh;max-height:none;width:min(288px,88vw);background:var(--side);color:var(--text-main);border:0;padding:0}
-    #mobileRail::backdrop {background:#02060bc2;backdrop-filter:blur(4px)}
-    body:has(#mobileRail[open]) {overflow:hidden}
-    #mobileRail form {display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px 22px}
-    #mobileRail form button,#openNav {width:38px;height:38px;align-items:center;justify-content:center;border-radius:10px;background:var(--bg-well);cursor:pointer}
-
     @media(max-width:1040px){#warmupsGrid {grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:900px){
-      #rail,#toggleRail {display:none}
+    .mobile-label {display:none}
+    @media(max-width:900px), (hover:none) and (max-height:500px){
+      html {--dock:calc(68px + env(safe-area-inset-bottom,0px));scroll-padding-bottom:calc(var(--dock) + 12px)}
+      #toggleRail,#recentNav {display:none}
+      #rail {inset:auto 0 0;width:100%;height:var(--dock);overflow:visible;background:var(--bg-card);border-right:0;border-top:1px solid var(--border-soft);box-shadow:0 -4px 20px #0000000a;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+      .main-nav {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:auto;max-width:620px;padding:4px 2px;gap:0}
+      .main-nav .nav-btn {flex-direction:column;align-items:center;justify-content:center;gap:4px;height:59px;padding:0;min-width:0;line-height:16px;font-size:clamp(11px,3.1vw,13px);color:var(--text-sub)}
+      .main-nav .nav-btn svg {width:24px;height:24px}
+      .main-nav .nav-btn:hover {background:transparent}
+      .main-nav .nav-btn.top-tab-active {background:transparent;color:var(--mint-deep);font-weight:650}
+      html:not(.theme-light) .main-nav .nav-btn.top-tab-active {color:var(--mint)}
+      .main-nav .top-tab-active svg {stroke-width:2.1}
+      .main-nav .nav-btn span[data-i18n] {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+      .mobile-label {display:block}
       #workArea {margin:0}
-      #workArea main {padding:24px 16px 42px}
-      #openNav {display:flex;flex:none}
+      #workArea main {padding:24px 16px calc(var(--dock) + 24px)}
       .studio-header > div {padding:0 12px}
       .studio-header > div > div {height:60px;gap:8px}
       #brandHomeBtn {width:auto;margin-right:auto;gap:5px;background:none;border:none;padding:0}
@@ -472,7 +476,6 @@
   <header class="studio-header sticky top-0 z-40">
     <div class="max-w-4xl mx-auto px-4 sm:px-6">
       <div class="h-14 flex items-center justify-between gap-2">
-        <button id="openNav" aria-label="打开菜单" aria-haspopup="dialog" aria-controls="mobileRail" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
         <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 cursor-pointer">
           <svg viewBox="0 0 36 28" class="w-8 h-6 shrink-0" fill="none">
             <rect x="2" y="10" width="3.5" height="8" rx="1.75" fill="#61EFCA" opacity="0.72"/>
@@ -538,9 +541,6 @@
         </details>
       </nav>
   </aside>
-  <dialog id="mobileRail" aria-label="VocoFix">
-    <form method="dialog"><strong class="text-xl">VocoFix</strong><button aria-label="关闭菜单" class="text-2xl">×</button></form>
-  </dialog>
   <div id="workArea">
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-7 pb-16 space-y-6">
 
@@ -1129,6 +1129,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=115"></script>
+  <script type="module" src="./app.js?v=116"></script>
 </body>
 </html>

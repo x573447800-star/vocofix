@@ -1075,8 +1075,6 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
 });
 
 // ======================== 顶栏 4 Tab + 练声工具 5 大子模块切换 ========================
-const drawer = document.getElementById('mobileRail');
-const menuButton = document.getElementById('openNav');
 const navigation = document.getElementById('primaryNav');
 const railToggle = document.getElementById('toggleRail');
 function updateRail() {
@@ -1086,7 +1084,17 @@ function updateRail() {
   railToggle.setAttribute('aria-label',railToggle.title);
   railToggle.setAttribute('aria-expanded',String(!mini));
   navigation.querySelectorAll('.nav-btn').forEach(btn=>{
-    if(mini) btn.title=btn.textContent.trim();
+    const fullLabel=btn.querySelector('[data-i18n]').textContent.trim();
+    let shortLabel=btn.querySelector('.mobile-label');
+    if(!shortLabel) {
+      shortLabel=document.createElement('span');
+      shortLabel.className='mobile-label';
+      shortLabel.setAttribute('aria-hidden','true');
+      btn.append(shortLabel);
+    }
+    shortLabel.textContent=zh ? (btn.dataset.view==='studio'?'人声特效':fullLabel)
+      : ({diag:'Analyze',tools:'Tools',warmups:'Drills',studio:'Studio',history:'History'})[btn.dataset.view];
+    if(mini) btn.title=fullLabel;
     else btn.removeAttribute('title');
   });
 }
@@ -1112,25 +1120,7 @@ document.getElementById('recentItems').addEventListener('click', e=>{
     card.scrollIntoView({block:'center'});
   }
 });
-const compactLayout = window.matchMedia('(max-width:900px)');
-function positionNav() {
-  if (drawer.open) drawer.close();
-  if (compactLayout.matches) drawer.append(navigation);
-  else document.getElementById('rail').prepend(navigation);
-}
-positionNav();
-compactLayout.addEventListener('change',positionNav);
-menuButton.onclick = () => {
-  drawer.showModal();
-  menuButton.setAttribute('aria-expanded','true');
-};
-drawer.onclose = () => menuButton.setAttribute('aria-expanded','false');
-drawer.onclick = e => {
-  if(e.target===drawer && e.clientX >= drawer.getBoundingClientRect().right) drawer.close();
-};
-
 function switchMode(mode) {
-  if (drawer.open) drawer.close();
   window.scrollTo(0,0);
   if (mode !== 'diag' || location.hash) {
     const hash = mode === 'diag' ? '' : '#' + mode;
