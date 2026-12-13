@@ -8,10 +8,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=119';
-import { initVolocoStudio } from './voloco-studio.js?v=119';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=119';
-import { FULL_I18N } from './i18n.js?v=119';
+} from './suno-features.js?v=120';
+import { initVolocoStudio } from './voloco-studio.js?v=120';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=120';
+import { FULL_I18N } from './i18n.js?v=120';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -85,7 +85,7 @@ function populateGoalSelect() {
     playGoalBtn?.classList.toggle('hidden', goalSelect.value === 'auto');
   }
 
-  // 音高与音域下拉框严格对齐参考站：C1 (36) 到 D4 (74)（中央 C = C3 261.63 Hz，A3 = 440.00 Hz）
+  // 音高检测下拉框严格对齐参考站：C1 (36) 到 D4 (74)（中央 C = C3 261.63 Hz，A3 = 440.00 Hz）
   if (tunerTargetSelect) {
     const prevT = tunerTargetSelect.value || 'auto';
     const vocalOpts = [];
@@ -1202,7 +1202,7 @@ document.getElementById('tunerGoDiagBtn')?.addEventListener('click', () => {
   switchMode('diag');
 });
 
-// ======================== 音高与音域合一检测器（实时音高 + 61半音目标比对 + 自动音域声部匹配） ========================
+// ======================== 音高检测合一检测器（实时音高 + 61半音目标比对 + 自动音域声部匹配） ========================
 let tunerActive = false;
 let tunerAudioCtx = null;
 let tunerAnalyser = null;
@@ -1341,7 +1341,7 @@ applyReportLanguageUI();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
-switchSubTool('pitch');
+switchSubTool('keyboard');
 if (location.hash === '#studio') switchMode('studio');
 if (location.hash === '#warmups') switchMode('warmups');
 if (location.hash === '#history') switchMode('history');
