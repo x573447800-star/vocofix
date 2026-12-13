@@ -1,5 +1,5 @@
 // VocalCheck — Vocal FX Studio（完整中英双语支持）
-import { isZh } from './i18n.js?v=29';
+import { isZh } from './i18n.js?v=95';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -353,8 +353,8 @@ export function initVolocoStudio() {
     document.querySelectorAll('.fx-preset-btn').forEach((b) => {
       const active = b.getAttribute('data-preset') === key;
       b.className = active
-        ? 'fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-bold suno-cta text-white transition shadow'
-        : 'fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.08] transition';
+        ? 'fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-bold suno-cta transition shadow cursor-pointer'
+        : 'fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.08] transition cursor-pointer';
     });
     syncLabels();
   };

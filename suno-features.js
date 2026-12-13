@@ -3,7 +3,7 @@
 // 2. 声乐老师 6 套 2 分钟速效修复 (2-Min Guided Warmups)
 // 3. 精准 Web Audio 节拍器 (Metronome 60-140 BPM)
 // 4. 本地诊断历史库 (Local History)
-import { isZh } from './i18n.js?v=29';
+import { isZh } from './i18n.js?v=95';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -557,10 +557,10 @@ export function initWarmupsUI() {
     const w = zh ? item.zh : item.en;
     const num = String(idx + 1).padStart(2, '0');
     return `
-    <div class="rounded-2xl bg-[#111114] border border-white/[0.06] hover:border-white/[0.14] p-5 flex flex-col justify-between gap-4 transition">
+    <div class="studio-card rounded-2xl hover:border-[#61EFCA]/35 p-5 flex flex-col justify-between gap-4 transition">
       <div>
         <div class="flex items-center justify-between text-xs text-zinc-500 mb-2">
-          <span class="font-mono">${num} · <span class="text-[#FF9500] font-sans font-medium">${w.tag}</span></span>
+          <span class="font-mono">${num} · <span class="text-[#61EFCA] font-sans font-semibold">${w.tag}</span></span>
           <span class="font-mono">${item.duration}${zh ? '秒' : 's'}</span>
         </div>
         <h4 class="font-semibold text-[15px] text-white mb-1.5">${w.title}</h4>
@@ -571,14 +571,14 @@ export function initWarmupsUI() {
             <span>${zh ? '查看练习要点' : 'View steps'}</span>
             <span class="transition-transform group-open:rotate-180">▾</span>
           </summary>
-          <div class="mt-2.5 pt-2.5 border-t border-white/[0.05] space-y-1.5 text-xs text-zinc-400 leading-relaxed">
+          <div class="mt-2.5 pt-2.5 border-t border-white/[0.06] space-y-1.5 text-xs text-zinc-400 leading-relaxed">
             ${w.steps.map((s, i) => `<div>${i + 1}. ${s}</div>`).join('')}
             <div class="pt-1 text-[11px] text-zinc-500">${zh ? '体感：' : 'Feel: '}${w.rightFeel}</div>
           </div>
         </details>
       </div>
 
-      <button data-warmup-id="${item.id}" class="warmup-start-btn w-full py-2.5 rounded-xl bg-white/[0.05] hover:bg-[#FA233B] text-zinc-200 hover:text-white text-xs font-semibold transition">
+      <button data-warmup-id="${item.id}" class="warmup-start-btn w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-[#61EFCA] text-zinc-200 hover:text-[#06211B] text-xs font-semibold transition cursor-pointer">
         ▶ ${zh ? '开始跟练' : 'Start'}
       </button>
     </div>`;
@@ -676,15 +676,15 @@ export function initMetronome() {
       running = false;
       clearInterval(timer);
       toggleBtn.textContent = zh ? '▶ 节拍器' : '▶ Metronome';
-      toggleBtn.classList.remove('bg-orange-500', 'text-zinc-950');
-      toggleBtn.classList.add('bg-white/[0.07]', 'text-zinc-200');
+      toggleBtn.classList.remove('bg-rose-500', 'text-white');
+      toggleBtn.classList.add('mint-cta');
     } else {
       running = true;
       beat = 0;
       restartInterval();
       toggleBtn.textContent = zh ? '⏹ 停止节拍' : '⏹ Stop Beat';
-      toggleBtn.classList.remove('bg-white/[0.07]', 'text-zinc-200');
-      toggleBtn.classList.add('bg-orange-500', 'text-zinc-950');
+      toggleBtn.classList.remove('mint-cta');
+      toggleBtn.classList.add('bg-rose-500', 'text-white');
     }
   });
 }
