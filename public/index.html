@@ -411,9 +411,18 @@
     #listenCheck {border-left:3px solid #61efca;padding-left:12px;color:var(--text-main)}
     .exercise-card .ex-tag {max-width:78%;line-height:1.6}
     @media(max-width:800px){#warmupsGrid {grid-template-columns:1fr}}
-      nav:has(#tabStudioBtn){flex-wrap:wrap;column-gap:clamp(8px,3vw,36px)}
-    @media(max-width:690px){nav:has(#tabStudioBtn){display:grid;grid-template-columns:repeat(6,1fr);gap:0}
-      .nav-btn{grid-column:span 2;justify-content:center}.nav-btn:nth-last-child(-n+2){grid-column:span 3}}
+    .main-nav {display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(18px,3vw,36px)}
+    .main-nav .nav-btn {font-size:17px;line-height:1.4;gap:8px;padding-block:14px}
+    .main-nav .nav-btn svg {width:22px;height:22px;flex:none}
+    @media(max-width:800px){
+      .main-nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+      .main-nav .nav-btn {grid-column:span 2;justify-content:center;font-size:15px;gap:6px;padding-block:12px}
+      .main-nav .nav-btn:nth-last-child(-n+2){grid-column:span 3}
+      .main-nav .nav-btn svg {width:20px;height:20px}
+    }
+    @media(max-width:359px){
+      .main-nav .nav-btn {flex-direction:column;gap:4px;padding-block:8px}
+    }
     #studioPanel {max-width:1060px;margin-inline:auto}
     .presetRack,.mixActions {display:grid;gap:10px;width:100%;grid-template-columns:repeat(5,minmax(0,1fr))}
     #studioPanel .fx-preset-btn,.mixActions>* {width:100%;text-align:center;font-size:14px;padding:13px 6px;cursor:pointer}
@@ -463,7 +472,7 @@
         </div>
       </div>
 
-      <nav class="flex items-center justify-between sm:justify-start sm:gap-9 text-xs sm:text-sm border-t border-white/[0.05]">
+      <nav class="main-nav border-t border-white/[0.05]">
         <button id="tabDiagBtn" data-view="diag" class="nav-btn top-tab top-tab-active inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
           <span data-i18n="nav_diag">声音分析</span>
