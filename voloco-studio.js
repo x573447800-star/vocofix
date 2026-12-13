@@ -325,20 +325,6 @@ export function initVolocoStudio() {
     if (beatGainNode) beatGainNode.gain.value = state.beatVol;
   };
 
-  const updateSimpleFxUI = (activeMode = null) => {
-    const emptyWrap = document.getElementById('fxSimpleEmptyWrap');
-    const activeWrap = document.getElementById('fxSimpleActiveWrap');
-    const hasAudio = Boolean(vocalBuffer || beatBuffer);
-    emptyWrap?.classList.toggle('hidden', hasAudio);
-    activeWrap?.classList.toggle('hidden', !hasAudio);
-
-    document.querySelectorAll('.fx-simple-btn').forEach((btn) => {
-      const m = btn.getAttribute('data-simple-fx');
-      const on = activeMode !== null && m === activeMode;
-      btn.classList.toggle('sub-pill-active', on);
-    });
-  };
-
   const applyPreset = (key, autoPlay = false) => {
     const p = PRESETS[key];
     if (!p) return;
@@ -372,36 +358,6 @@ export function initVolocoStudio() {
 
   document.querySelectorAll('.fx-preset-btn').forEach((btn) => {
     btn.addEventListener('click', () => applyPreset(btn.getAttribute('data-preset'), true));
-  });
-
-  // 1:1 参考站极简 4 按钮：原声 / 回声 / 温暖 / 停止（带清晰薄荷绿激活态高亮）
-  document.querySelectorAll('.fx-simple-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.getAttribute('data-simple-fx');
-      if (mode === 'stop') {
-        stopPlayback();
-        updateSimpleFxUI(null);
-        return;
-      }
-      if (mode === 'dry') {
-        state.bypass = true;
-        if (abBtn) {
-          abBtn.textContent = isZh() ? '原始干声 (关闭特效)' : 'RAW DRY (Bypass)';
-          abBtn.className = 'px-3.5 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 border border-zinc-600 text-xs font-bold transition cursor-pointer';
-        }
-        syncLabels();
-        updateSimpleFxUI('dry');
-        if (vocalBuffer || beatBuffer) startPlayback();
-      } else if (mode === 'echo') {
-        applyPreset('hall', false);
-        updateSimpleFxUI('echo');
-        if (vocalBuffer || beatBuffer) startPlayback();
-      } else if (mode === 'warm') {
-        applyPreset('lofi', false);
-        updateSimpleFxUI('warm');
-        if (vocalBuffer || beatBuffer) startPlayback();
-      }
-    });
   });
 
   reverbEl.addEventListener('input', () => { state.reverb = Number(reverbEl.value); syncLabels(); });
@@ -442,7 +398,6 @@ export function initVolocoStudio() {
     playBtn.disabled = isRec || (!vocalBuffer && !beatBuffer);
     exportBtn.disabled = exporting || playBtn.disabled;
     for(const control of [vocalUpload,beatUpload,clearBeatBtn,clearVocalBtn]) control.disabled = isRec;
-    updateSimpleFxUI(isPlaying ? (state.bypass ? 'dry' : state.preset === 'hall' ? 'echo' : state.preset === 'lofi' ? 'warm' : null) : null);
     if (vocalBuffer) clearVocalBtn?.classList.remove('hidden');
     else {
       clearVocalBtn?.classList.add('hidden');
@@ -508,7 +463,7 @@ export function initVolocoStudio() {
     if (vocalBuffer) vocalSrc.start(start);
     if (beatBuffer) beatSrc.start(start);
     const duration = mixDuration(vocalBuffer,beatBuffer,state);
-    endTimer = setTimeout(()=>{ stopPlayback(); updateSimpleFxUI(null); },1000*(duration+0.05));
+    endTimer = setTimeout(stopPlayback,1000*(duration+0.05));
     isPlaying = true;
     playBtn.textContent = zh ? '⏹ 停止预览' : '⏹ Stop Preview';
     statusEl.textContent = vocalBuffer && beatBuffer
@@ -674,7 +629,6 @@ export function initVolocoStudio() {
     recBtn.disabled=false;
   });
   applyPreset('pop');
-  updateSimpleFxUI(null);
 
   return {
     async loadExternalVocal(blob, label = '') {

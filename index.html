@@ -768,7 +768,7 @@
       <div id="warmupsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- ==================== TAB 3: 练声工具 (1:1 复刻参考站居中标题 + 居中 5 标签 + 5 大子模块设计) ==================== -->
+    <!-- ==================== TAB 3: 练声工具 (1:1 复刻参考站居中标题 + 居中 4 标签 + 4 大子模块设计) ==================== -->
     <section id="toolsPanel" aria-labelledby="tabToolsBtn" class="hidden space-y-6">
       <div class="text-center space-y-4 pt-2">
         <div class="space-y-2">
@@ -778,7 +778,6 @@
           <button type="button" data-subtool="pitch" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_pitch">音高与音域</button>
           <button type="button" data-subtool="keyboard" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_keyboard">键盘</button>
           <button type="button" data-subtool="metro" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_metro">节拍器</button>
-          <button type="button" data-subtool="fx" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_fx">人声效果</button>
           <button type="button" data-subtool="scales" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
         </div>
       </div>
@@ -876,32 +875,7 @@
         </div>
       </section>
 
-      <!-- SUB 4: 人声效果 (1:1 复刻参考站极简 4 按钮 原声/回声/温暖/停止 + 低调可折叠高级棚录台) -->
-      <section id="fxPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-6 text-center">
-        <p id="quickFxStatus" data-i18n="fx_desc_simple" class="text-sm text-zinc-400">
-          试听最近一次分析的前 30 秒，可随时切回原声。
-        </p>
-
-        <!-- 无录音时：与参考站一致的单主按钮 -->
-        <div id="fxSimpleEmptyWrap" class="flex justify-center pt-1">
-          <button id="fxGoRecordBtn" type="button" data-i18n="fx_go_record" class="min-w-[188px] px-7 py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">
-            录音或试听示例
-          </button>
-        </div>
-
-        <!-- 有最近分析/录音时：与参考站一致的极简 4 按钮（附薄荷绿高亮！） -->
-        <div id="fxSimpleActiveWrap" class="hidden flex flex-wrap items-center justify-center gap-3 pt-1">
-          <button type="button" data-simple-fx="dry" data-i18n="fx_q_dry" class="fx-simple-btn px-7 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-100 font-semibold text-sm transition cursor-pointer">原声</button>
-          <button type="button" data-simple-fx="echo" data-i18n="fx_q_echo" class="fx-simple-btn px-7 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-100 font-semibold text-sm transition cursor-pointer">回声</button>
-          <button type="button" data-simple-fx="warm" data-i18n="fx_q_warm" class="fx-simple-btn px-7 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-100 font-semibold text-sm transition cursor-pointer">温暖</button>
-          <button type="button" data-simple-fx="stop" data-i18n="drill_stop_btn" class="fx-simple-btn px-7 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-100 font-semibold text-sm transition cursor-pointer">停止</button>
-        </div>
-
-        <button class="mint-cta rounded-xl px-5 py-3 text-sm font-bold" id="fxOpenStudio" data-i18n="open_studio">进入人声特效工作室 →</button>
-
-      </section>
-
-      <!-- SUB 5: 练声曲 (1:1 复刻参考站最新完整版：默认首屏展示 + 高八度精准圆点 + 录音核对起调联动) -->
+      <!-- SUB 4: 练声曲 (1:1 复刻参考站最新完整版：默认首屏展示 + 高八度精准圆点 + 录音核对起调联动) -->
       <section id="scalesPanel" class="studio-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 data-i18n="drill_card_title" class="text-xl font-bold text-white">钢琴练声曲</h3>
@@ -1139,6 +1113,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=116"></script>
+  <script type="module" src="./app.js?v=118"></script>
 </body>
 </html>

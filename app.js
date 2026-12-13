@@ -9,7 +9,7 @@ import {
   openWarmupModalById,
   initMetronome,
 } from './suno-features.js?v=115';
-import { initVolocoStudio } from './voloco-studio.js?v=108';
+import { initVolocoStudio } from './voloco-studio.js?v=118';
 import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=108';
 import { FULL_I18N } from './i18n.js?v=108';
 
@@ -1164,7 +1164,6 @@ function switchSubTool(sub) {
     pitch: document.getElementById('pitchPanel'),
     keyboard: document.getElementById('keyboardPanel'),
     metro: document.getElementById('metroPanel'),
-    fx: document.getElementById('fxPanel'),
     scales: document.getElementById('scalesPanel'),
   };
   Object.entries(subs).forEach(([k, el]) => {
@@ -1202,7 +1201,6 @@ document.getElementById('tunerGoDiagBtn')?.addEventListener('click', () => {
   }
   switchMode('diag');
 });
-document.getElementById('fxGoRecordBtn')?.addEventListener('click', () => switchMode('diag'));
 
 // ======================== 音高与音域合一检测器（实时音高 + 61半音目标比对 + 自动音域声部匹配） ========================
 let tunerActive = false;
@@ -1344,7 +1342,6 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 switchSubTool('pitch');
-document.getElementById('fxOpenStudio').onclick=()=>switchMode('studio');
 if (location.hash === '#studio') switchMode('studio');
 if (location.hash === '#warmups') switchMode('warmups');
 if (location.hash === '#history') switchMode('history');
