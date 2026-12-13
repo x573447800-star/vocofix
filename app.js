@@ -168,7 +168,7 @@ function applyReportLanguageUI() {
   const hero = document.getElementById('heroTitle');
   if (hero) {
     hero.innerHTML = isZh
-      ? '唱一段，<span class="mint-gradient-text">看见你的声音</span>'
+      ? '唱一段，<span class="mint-gradient-text">发现你的声音问题</span>'
       : 'Sing a Phrase, <span class="mint-gradient-text">See Your Voice</span>';
   }
 
