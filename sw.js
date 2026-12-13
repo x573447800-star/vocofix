@@ -1,5 +1,5 @@
 // VocoFix PWA Service Worker — Network-First + 离线全功能兜底缓存
-const CACHE_NAME = 'vocofix-app-v26';
+const CACHE_NAME = 'vocofix-app-v27';
 const CORE_ASSETS = [
   './',
   './index.html',
