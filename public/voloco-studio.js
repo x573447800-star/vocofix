@@ -1,5 +1,5 @@
 // VocalCheck — Vocal FX Studio（完整中英双语支持）
-import { isZh } from './i18n.js?v=101';
+import { isZh } from './i18n.js?v=102';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -336,6 +336,20 @@ export function initVolocoStudio() {
     if (beatGainNode) beatGainNode.gain.value = state.beatVol;
   };
 
+  const updateSimpleFxUI = (activeMode = null) => {
+    const emptyWrap = document.getElementById('fxSimpleEmptyWrap');
+    const activeWrap = document.getElementById('fxSimpleActiveWrap');
+    const hasAudio = Boolean(vocalBuffer || beatBuffer);
+    emptyWrap?.classList.toggle('hidden', hasAudio);
+    activeWrap?.classList.toggle('hidden', !hasAudio);
+
+    document.querySelectorAll('.fx-simple-btn').forEach((btn) => {
+      const m = btn.getAttribute('data-simple-fx');
+      const on = activeMode !== null && m === activeMode;
+      btn.classList.toggle('sub-pill-active', on);
+    });
+  };
+
   const applyPreset = (key, autoPlay = false) => {
     const p = PRESETS[key];
     if (!p) return;
@@ -351,10 +365,6 @@ export function initVolocoStudio() {
     airEl.value = p.air;
     dblEl.value = p.dbl;
 
-    const quickDry = document.getElementById('fxQuickDryBtn');
-    if (quickDry) {
-      quickDry.className = 'fx-quick-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer';
-    }
     if (abBtn) {
       abBtn.textContent = isZh() ? '棚录特效已开启' : 'FX ON (Studio)';
       abBtn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition cursor-pointer';
@@ -363,8 +373,8 @@ export function initVolocoStudio() {
     document.querySelectorAll('.fx-preset-btn').forEach((b) => {
       const active = b.getAttribute('data-preset') === key;
       b.className = active
-        ? 'fx-preset-btn px-4 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold suno-cta transition shadow cursor-pointer'
-        : 'fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer';
+        ? 'fx-preset-btn px-3.5 py-2 rounded-xl border border-transparent text-xs font-bold suno-cta transition shadow cursor-pointer'
+        : 'fx-preset-btn px-3.5 py-2 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs font-semibold transition cursor-pointer';
     });
     syncLabels();
     if (autoPlay && (vocalBuffer || beatBuffer) && !isPlaying) startPlayback();
@@ -374,21 +384,34 @@ export function initVolocoStudio() {
     btn.addEventListener('click', () => applyPreset(btn.getAttribute('data-preset'), true));
   });
 
-  document.getElementById('fxQuickDryBtn')?.addEventListener('click', () => {
-    state.bypass = true;
-    const quickDry = document.getElementById('fxQuickDryBtn');
-    if (quickDry) {
-      quickDry.className = 'fx-quick-btn px-4 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold suno-cta transition shadow cursor-pointer';
-    }
-    document.querySelectorAll('.fx-preset-btn').forEach((b) => {
-      b.className = 'fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer';
+  // 1:1 参考站极简 4 按钮：原声 / 回声 / 温暖 / 停止（带清晰薄荷绿激活态高亮）
+  document.querySelectorAll('.fx-simple-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-simple-fx');
+      if (mode === 'stop') {
+        stopPlayback();
+        updateSimpleFxUI(null);
+        return;
+      }
+      if (mode === 'dry') {
+        state.bypass = true;
+        if (abBtn) {
+          abBtn.textContent = isZh() ? '原始干声 (关闭特效)' : 'RAW DRY (Bypass)';
+          abBtn.className = 'px-3.5 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 border border-zinc-600 text-xs font-bold transition cursor-pointer';
+        }
+        syncLabels();
+        updateSimpleFxUI('dry');
+        if (vocalBuffer || beatBuffer) startPlayback();
+      } else if (mode === 'echo') {
+        applyPreset('hall', false);
+        updateSimpleFxUI('echo');
+        if (vocalBuffer || beatBuffer) startPlayback();
+      } else if (mode === 'warm') {
+        applyPreset('lofi', false);
+        updateSimpleFxUI('warm');
+        if (vocalBuffer || beatBuffer) startPlayback();
+      }
     });
-    if (abBtn) {
-      abBtn.textContent = isZh() ? '原始干声 (关闭特效)' : 'RAW DRY (Bypass)';
-      abBtn.className = 'px-3.5 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 border border-zinc-600 text-xs font-bold transition cursor-pointer';
-    }
-    syncLabels();
-    if ((vocalBuffer || beatBuffer) && !isPlaying) startPlayback();
   });
 
   reverbEl.addEventListener('input', () => { state.reverb = Number(reverbEl.value); syncLabels(); });
@@ -425,6 +448,7 @@ export function initVolocoStudio() {
     const zh = isZh();
     playBtn.disabled = !vocalBuffer && !beatBuffer;
     exportBtn.disabled = !vocalBuffer && !beatBuffer;
+    updateSimpleFxUI(isPlaying ? (state.bypass ? 'dry' : state.preset === 'hall' ? 'echo' : state.preset === 'lofi' ? 'warm' : null) : null);
     if (vocalBuffer) clearVocalBtn?.classList.remove('hidden');
     else {
       clearVocalBtn?.classList.add('hidden');
@@ -632,6 +656,7 @@ export function initVolocoStudio() {
   });
 
   applyPreset('pop');
+  updateSimpleFxUI(null);
 
   return {
     async loadExternalVocal(blob, label = '') {

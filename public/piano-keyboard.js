@@ -1,18 +1,22 @@
-// VocoFix — 练声工具双钢琴引擎（100% 复刻参考站极简模块形状）：
-// 1. 独立「键盘」：4 档音域快捷切换（C1–C3 / C2–C4 / C3–C5 / C4–C6）+ 25 键零延迟大钢琴
-// 2. 「钢琴练声曲」：4 格切换（五度 / 八度 / 八度高音 / 十二度）+ 实时简谱追光高亮条 + 25 键同步亮绿 + 起调/终调与男/标准/女预设 + 速度/延音 + 暂停(断点续播)/停止(归零)
-import { isZh } from './i18n.js?v=101';
+// VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎：
+// 1. 独立「键盘」：C1–C3 / C2–C4(默认) / C3–C5 / C4–C6 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
+// 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
+import { isZh } from './i18n.js?v=102';
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
 
-// 保持与声乐记谱一致（C3 = 中央 C 261.6Hz，A3 = 440.0Hz）
-function midiToFreq(midi) {
-  return 440 * Math.pow(2, (midi + 12 - 69) / 12);
+// 严格对齐参考站声乐记谱（中央 C = C3 261.63 Hz，A3 = 440.00 Hz）
+// 内部 midi 标号沿用标准 MIDI（C3 记谱对应标准 MIDI 60 = 261.63 Hz，A3 记谱对应标准 MIDI 69 = 440.00 Hz）
+export function stdMidiToFreq(stdMidi) {
+  return 440 * Math.pow(2, (stdMidi - 69) / 12);
 }
 
-function midiToLabel(midi) {
-  return `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+// 声乐记谱显示名（标准 MIDI 60 -> C3，MIDI 69 -> A3，MIDI 48 -> C2，MIDI 36 -> C1）
+export function stdMidiToVocalLabel(stdMidi) {
+  const n = NOTE_NAMES[((stdMidi % 12) + 12) % 12];
+  const oct = Math.floor(stdMidi / 12) - 2;
+  return `${n}${oct}`;
 }
 
 const VOCAL_EXERCISES = [
@@ -20,7 +24,10 @@ const VOCAL_EXERCISES = [
     id: 'five_updown',
     titleZh: '五度',
     titleEn: '5th',
-    stepsText: ['1', '2', '3', '4', '5', '4', '3', '2', '1'],
+    steps: [
+      { n: '1' }, { n: '2' }, { n: '3' }, { n: '4' }, { n: '5' },
+      { n: '4' }, { n: '3' }, { n: '2' }, { n: '1' },
+    ],
     tipZh: '用「咪」连着唱一遍，上下行保持同样的音量。',
     tipEn: 'Sing smoothly on "mee" up and down at one even volume.',
     pattern: [0, 2, 4, 5, 7, 5, 4, 2, 0],
@@ -29,27 +36,39 @@ const VOCAL_EXERCISES = [
     id: 'octave_arpeggio',
     titleZh: '八度',
     titleEn: '8th',
-    stepsText: ['1', '3', '5', '1̇', '5', '3', '1'],
-    tipZh: '八度琶音顺滑连音上下行，拉开音域跨度、保持气流不断。',
-    tipEn: 'Legato octave arpeggio up and down with steady, unbroken airflow.',
+    steps: [
+      { n: '1' }, { n: '3' }, { n: '5' }, { n: '1', upper: true },
+      { n: '5' }, { n: '3' }, { n: '1' },
+    ],
+    tipZh: '用「呜」把三个音连到高八度，再慢慢唱回来。',
+    tipEn: 'Connect all three notes up to the octave on "oo", then descend smoothly.',
     pattern: [0, 4, 7, 12, 7, 4, 0],
   },
   {
     id: 'octave_high_repeat',
     titleZh: '八度高音',
     titleEn: '8th High',
-    stepsText: ['1', '3', '5', '1̇', '1̇', '1̇', '1̇', '5', '3', '1'],
-    tipZh: '高音 1̇ 连续轻点 4 次稳住高位置，声音收轻 30% 用气托底。',
-    tipEn: 'Lock high placement with 4 light repeated top octave notes on steady air.',
+    steps: [
+      { n: '1' }, { n: '3' }, { n: '5' },
+      { n: '1', upper: true }, { n: '1', upper: true }, { n: '1', upper: true }, { n: '1', upper: true },
+      { n: '5' }, { n: '3' }, { n: '1' },
+    ],
+    tipZh: '高音连续唱四次「呀」，每次起音都轻一点。',
+    tipEn: 'Repeat the top octave four times on "yah", keeping each onset light.',
     pattern: [0, 4, 7, 12, 12, 12, 12, 7, 4, 0],
   },
   {
     id: 'twelfth_rossini',
     titleZh: '十二度',
     titleEn: '12th',
-    stepsText: ['1', '3', '5', '1̇', '3̇', '5̇', '4̇', '2̇', '7', '5', '4', '2', '1'],
-    tipZh: '1.5 八度大琶音上行 + 属七回落，丝滑打通胸声 → 混声 → 头声。',
-    tipEn: '1.5-octave Rossini arpeggio up and V7 descent to blend chest, mix & head.',
+    steps: [
+      { n: '1' }, { n: '3' }, { n: '5' },
+      { n: '1', upper: true }, { n: '3', upper: true }, { n: '5', upper: true },
+      { n: '4', upper: true }, { n: '2', upper: true },
+      { n: '7' }, { n: '5' }, { n: '4' }, { n: '2' }, { n: '1' },
+    ],
+    tipZh: '先听一遍下行，再用唇颤音跟琴。跨度大时可以调低起调和终调。',
+    tipEn: 'Hear the descent first, then follow with lip trills. Lower the range if needed.',
     pattern: [0, 4, 7, 12, 16, 19, 17, 14, 11, 7, 5, 2, 0],
   },
 ];
@@ -61,13 +80,13 @@ function ensureAudioCtx() {
   return sharedAudioCtx;
 }
 
-async function synthPianoNote(midi, holdSec = 1.4) {
+async function synthPianoNote(stdMidi, holdSec = 1.4) {
   const ctx = ensureAudioCtx();
   if (ctx.state !== 'running') {
     try { await ctx.resume(); } catch {}
   }
   const now = ctx.currentTime;
-  const freq = midiToFreq(midi);
+  const freq = stdMidiToFreq(stdMidi);
 
   const masterGain = ctx.createGain();
   const filter = ctx.createBiquadFilter();
@@ -99,16 +118,15 @@ async function synthPianoNote(midi, holdSec = 1.4) {
   filter.connect(masterGain).connect(ctx.destination);
 }
 
-// 通用高颜值 25 键（2 八度）钢琴键盘构建器（无任何电脑字母杂字，仅清爽音名，按下同步亮薄荷绿）
-function build25KeyPiano(container, startOctave, onNoteTrigger) {
+// 构建 1:1 参考站同款 25 键（15 白 + 10 黑）高颜值大钢琴键盘
+function build25KeyPiano(container, startStdMidi, onNoteTrigger) {
   if (!container) return new Map();
   const keyMap = new Map();
-  const startMidi = (startOctave + 1) * 12; // e.g., oct 3 -> MIDI 48 (C3)
-  const endMidi = startMidi + 24;           // 25 键含最高 C
+  const endStdMidi = startStdMidi + 24;
 
   const whites = [];
   const blacks = [];
-  for (let m = startMidi; m <= endMidi; m++) {
+  for (let m = startStdMidi; m <= endStdMidi; m++) {
     if (IS_BLACK[m % 12]) {
       blacks.push({ midi: m, afterWhiteIdx: whites.length - 1 });
     } else {
@@ -121,7 +139,7 @@ function build25KeyPiano(container, startOctave, onNoteTrigger) {
 
   container.innerHTML = '';
   const wrap = document.createElement('div');
-  wrap.className = 'relative select-none h-40 sm:h-44 w-full touch-none';
+  wrap.className = 'relative select-none h-40 sm:h-48 w-full min-w-[520px] touch-none';
 
   const whiteRow = document.createElement('div');
   whiteRow.className = 'flex h-full w-full gap-[2px]';
@@ -132,8 +150,8 @@ function build25KeyPiano(container, startOctave, onNoteTrigger) {
     btn.type = 'button';
     btn.setAttribute('data-midi', String(midi));
     btn.className =
-      'piano-white relative flex-1 h-full rounded-b-lg bg-gradient-to-b from-white to-zinc-100 hover:from-[#ECFDF5] hover:to-[#D1FAE5] text-zinc-700 border border-zinc-300/80 shadow-sm flex flex-col justify-end items-center pb-2.5 transition-all duration-75 cursor-pointer';
-    btn.innerHTML = `<span class="text-[11px] font-mono font-bold text-zinc-700 pointer-events-none">${midiToLabel(midi)}</span>`;
+      'piano-white relative flex-1 h-full rounded-b-lg bg-[#fafbfd] hover:bg-[#e6fdf6] text-[#303949] border border-[#28303d]/25 flex flex-col justify-end items-center pb-2.5 transition-all duration-75 cursor-pointer';
+    btn.innerHTML = `<span class="text-[12px] font-mono font-semibold text-[#303949] pointer-events-none">${stdMidiToVocalLabel(midi)}</span>`;
     btn.addEventListener('mousedown', (e) => { e.preventDefault(); dragging = true; onNoteTrigger(midi); });
     btn.addEventListener('mouseenter', () => { if (dragging) onNoteTrigger(midi); });
     btn.addEventListener('touchstart', (e) => { e.preventDefault(); onNoteTrigger(midi); }, { passive: false });
@@ -146,13 +164,13 @@ function build25KeyPiano(container, startOctave, onNoteTrigger) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.setAttribute('data-midi', String(midi));
-    const leftPct = (afterWhiteIdx + 1) * whitePct - whitePct * 0.34;
-    const widthPct = whitePct * 0.68;
+    const leftPct = (afterWhiteIdx + 1) * whitePct - whitePct * 0.31;
+    const widthPct = whitePct * 0.62;
     btn.style.left = `${leftPct}%`;
     btn.style.width = `${widthPct}%`;
     btn.className =
-      'piano-black absolute top-0 h-[58%] z-10 rounded-b-md bg-gradient-to-b from-[#1A2230] to-[#0B1018] hover:from-[#263247] hover:to-[#131B29] border border-white/15 shadow-lg flex flex-col justify-end items-center pb-1.5 transition-all duration-75 cursor-pointer';
-    btn.innerHTML = `<span class="text-[9px] font-mono font-semibold text-zinc-300 pointer-events-none">${midiToLabel(midi)}</span>`;
+      'piano-black absolute top-0 h-[60%] z-10 rounded-b-md bg-[#141a27] hover:bg-[#202936] border border-white/15 shadow-lg flex flex-col justify-end items-center pb-1.5 transition-all duration-75 cursor-pointer';
+    btn.innerHTML = `<span class="text-[10px] font-mono font-semibold text-white/90 pointer-events-none">${stdMidiToVocalLabel(midi)}</span>`;
     btn.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); dragging = true; onNoteTrigger(midi); });
     btn.addEventListener('mouseenter', () => { if (dragging) onNoteTrigger(midi); });
     btn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); onNoteTrigger(midi); }, { passive: false });
@@ -171,27 +189,45 @@ function flashKey(keyMap, midi, ms = 260) {
   setTimeout(() => el.classList.remove('piano-key-active'), ms);
 }
 
-export function initPianoKeyboard() {
-  // ======================== 1. 独立「键盘」子工具（4 档音域快捷胶囊 + 25 键自由弹奏） ========================
+export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
+  // ======================== 1. 独立「键盘」（1:1 复刻参考站 C1–C3 / C2–C4 / C3–C5 / C4–C6 + 跟唱测音准） ========================
   const freeContainer = document.getElementById('freePianoKeysContainer');
-  const freeActiveNoteEl = document.getElementById('freePianoActiveNote');
+  const freePlayedEl = document.getElementById('freePianoActiveNote');
+  const matchKeyBtn = document.getElementById('matchKeyPitchBtn');
   const freeRangeBtns = Array.from(document.querySelectorAll('.free-piano-range-btn'));
-  let freeBaseOctave = 3; // 默认 C3–C5
+
+  let freeStartMidi = 48; // 默认 C2–C4（MIDI 48..72，与参考站完全一致）
+  let lastFreeMidi = null;
   let freeKeyMap = new Map();
 
-  const playFreeKey = (midi) => {
-    synthPianoNote(midi, 1.5);
-    flashKey(freeKeyMap, midi, 260);
-    if (freeActiveNoteEl) {
-      freeActiveNoteEl.textContent = `${midiToLabel(midi)} · ${midiToFreq(midi).toFixed(1)} Hz`;
+  const syncFreePlayedText = () => {
+    const zh = isZh();
+    if (lastFreeMidi === null) {
+      if (freePlayedEl) freePlayedEl.textContent = zh ? '25 键 · 点击琴键听音' : '25 keys · Click a key to listen';
+      matchKeyBtn?.classList.add('hidden');
+      return;
+    }
+    const label = stdMidiToVocalLabel(lastFreeMidi);
+    const hz = stdMidiToFreq(lastFreeMidi).toFixed(2);
+    if (freePlayedEl) freePlayedEl.textContent = `${label} · ${hz} Hz`;
+    if (matchKeyBtn) {
+      matchKeyBtn.textContent = zh ? `跟唱 ${label}，测音准` : `Sing ${label} & Check Pitch`;
+      matchKeyBtn.classList.remove('hidden');
     }
   };
 
+  const playFreeKey = (midi) => {
+    lastFreeMidi = midi;
+    synthPianoNote(midi, 1.5);
+    flashKey(freeKeyMap, midi, 260);
+    syncFreePlayedText();
+  };
+
   const renderFreePiano = () => {
-    freeKeyMap = build25KeyPiano(freeContainer, freeBaseOctave, playFreeKey);
+    freeKeyMap = build25KeyPiano(freeContainer, freeStartMidi, playFreeKey);
     freeRangeBtns.forEach((btn) => {
-      const oct = Number(btn.getAttribute('data-oct'));
-      const active = oct === freeBaseOctave;
+      const base = Number(btn.getAttribute('data-base'));
+      const active = base === freeStartMidi;
       btn.classList.toggle('sub-pill-active', active);
       btn.classList.toggle('bg-white/[0.03]', !active);
       btn.classList.toggle('text-zinc-300', !active);
@@ -200,13 +236,21 @@ export function initPianoKeyboard() {
 
   freeRangeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      freeBaseOctave = Number(btn.getAttribute('data-oct')) || 3;
+      freeStartMidi = Number(btn.getAttribute('data-base')) || 48;
       renderFreePiano();
     });
   });
-  renderFreePiano();
 
-  // ======================== 2. 「钢琴练声曲」子工具（100% 复刻参考站模块形状 + 实时简谱追光） ========================
+  matchKeyBtn?.addEventListener('click', () => {
+    if (lastFreeMidi !== null && typeof onMatchPitch === 'function') {
+      onMatchPitch(lastFreeMidi);
+    }
+  });
+
+  renderFreePiano();
+  syncFreePlayedText();
+
+  // ======================== 2. 「钢琴练声曲」（1:1 复刻参考站全部模块、高八度点与录音核对起调） ========================
   const drillPatternTabs = document.getElementById('drillPatternTabs');
   const drillScoreBar = document.getElementById('drillScoreBar');
   const drillTipEl = document.getElementById('drillTipText');
@@ -220,17 +264,17 @@ export function initPianoKeyboard() {
   const sustainCheckbox = document.getElementById('drillSustainCheckbox');
   const playToggleBtn = document.getElementById('pianoScaleBtn');
   const stopResetBtn = document.getElementById('drillStopResetBtn');
+  const recordCheckBtn = document.getElementById('drillRecordCheckBtn');
   const presetBtns = Array.from(document.querySelectorAll('.scale-preset-range'));
 
   let selectedExIdx = 0;
-  let drillBaseOctave = 3;
+  let drillStartMidi = 60;  // C3 (261.63 Hz)
   let drillKeyMap = new Map();
-  let customStartMidi = 48; // C3
-  let customEndMidi = 55;   // G3
+  let customStartMidi = 60; // C3
+  let customEndMidi = 67;   // G3
   let currentBpm = Number(bpmInput?.value || 95);
   let sustainOn = sustainCheckbox ? sustainCheckbox.checked : true;
 
-  // 播放状态与断点续播记忆
   let isPlaying = false;
   let isPaused = false;
   let timerId = null;
@@ -244,11 +288,12 @@ export function initPianoKeyboard() {
   const getGroupIndex = (root) => Math.min(getGroupTotal(), Math.abs(root - customStartMidi) + 1);
   const getStepMs = () => Math.round(60000 / Math.max(60, Math.min(180, currentBpm)));
 
+  // C2 (48) 到 C5 (84) 共 37 个半音（1:1 匹配参考站下拉选项）
   const populateKeySelects = () => {
     if (!startKeySelect || !endKeySelect) return;
     const opts = [];
-    for (let m = 36; m <= 72; m++) {
-      opts.push(`<option value="${m}">${midiToLabel(m)}</option>`);
+    for (let m = 48; m <= 84; m++) {
+      opts.push(`<option value="${m}">${stdMidiToVocalLabel(m)}</option>`);
     }
     const html = opts.join('');
     startKeySelect.innerHTML = html;
@@ -258,17 +303,22 @@ export function initPianoKeyboard() {
   };
   populateKeySelects();
 
+  const computeDrillKeyboardBase = (rootMidi) => {
+    if (rootMidi < 60) return 48; // C2–C4
+    if (rootMidi >= 72) return 72; // C4–C6
+    return 60; // C3–C5
+  };
+
   const renderDrillPiano = () => {
-    const desiredOct = Math.max(2, Math.min(4, Math.floor(curRootMidi / 12) - 1));
-    drillBaseOctave = desiredOct;
-    drillKeyMap = build25KeyPiano(drillPianoContainer, drillBaseOctave, (midi) => {
-      synthPianoNote(midi, sustainOn ? 1.5 : 0.55);
+    drillStartMidi = computeDrillKeyboardBase(curRootMidi);
+    drillKeyMap = build25KeyPiano(drillPianoContainer, drillStartMidi, (midi) => {
+      synthPianoNote(midi, sustainOn ? 1.5 : 0.65);
       flashKey(drillKeyMap, midi, 260);
       if (drillStatusLeft) {
         const zh = isZh();
         drillStatusLeft.textContent = zh
-          ? `当前调 ${midiToLabel(curRootMidi)} · ${midiToLabel(midi)} · ${midiToFreq(midi).toFixed(1)} Hz`
-          : `Key ${midiToLabel(curRootMidi)} · ${midiToLabel(midi)} · ${midiToFreq(midi).toFixed(1)} Hz`;
+          ? `当前调 ${stdMidiToVocalLabel(curRootMidi)} · ${stdMidiToVocalLabel(midi)} · ${stdMidiToFreq(midi).toFixed(1)} Hz`
+          : `Key ${stdMidiToVocalLabel(curRootMidi)} · ${stdMidiToVocalLabel(midi)} · ${stdMidiToFreq(midi).toFixed(1)} Hz`;
       }
     });
   };
@@ -297,14 +347,10 @@ export function initPianoKeyboard() {
   const renderScoreBar = () => {
     if (!drillScoreBar) return;
     const ex = getEx();
-    drillScoreBar.innerHTML = ex.stepsText
-      .map((num, idx) => {
+    drillScoreBar.innerHTML = ex.steps
+      .map((st, idx) => {
         const active = idx === activeScoreStep;
-        return `<span class="min-w-[30px] sm:min-w-[36px] h-9 px-2 rounded-lg font-mono text-sm sm:text-base font-bold inline-flex items-center justify-center transition-all duration-100 ${
-          active
-            ? 'bg-[#61EFCA] text-[#06211B] shadow-[0_0_16px_rgba(97,239,202,0.5)] scale-105'
-            : 'text-zinc-200'
-        }">${num}</span>`;
+        return `<span class="score-step ${st.upper ? 'upper' : ''} ${active ? 'pressed' : ''}">${st.n}</span>`;
       })
       .join('');
     if (drillTipEl) {
@@ -327,20 +373,20 @@ export function initPianoKeyboard() {
     const zh = isZh();
     const ex = getEx();
     const maxOffset = Math.max(...ex.pattern);
-    const highestNote = midiToLabel(curRootMidi + maxOffset);
+    const highestNote = stdMidiToVocalLabel(curRootMidi + maxOffset);
     if (drillStatusLeft) {
       if (noteMidi !== null) {
         drillStatusLeft.textContent = zh
-          ? `当前调 ${midiToLabel(curRootMidi)} · ${midiToLabel(noteMidi)} · ${midiToFreq(noteMidi).toFixed(1)} Hz`
-          : `Key ${midiToLabel(curRootMidi)} · ${midiToLabel(noteMidi)} · ${midiToFreq(noteMidi).toFixed(1)} Hz`;
+          ? `当前调 ${stdMidiToVocalLabel(curRootMidi)} · ${stdMidiToVocalLabel(noteMidi)} · ${stdMidiToFreq(noteMidi).toFixed(1)} Hz`
+          : `Key ${stdMidiToVocalLabel(curRootMidi)} · ${stdMidiToVocalLabel(noteMidi)} · ${stdMidiToFreq(noteMidi).toFixed(1)} Hz`;
       } else if (isPaused) {
         drillStatusLeft.textContent = zh
-          ? `已暂停于 ${midiToLabel(curRootMidi)}（点击继续）`
-          : `Paused at ${midiToLabel(curRootMidi)} (tap Resume)`;
+          ? `已暂停于 ${stdMidiToVocalLabel(curRootMidi)}（点击继续）`
+          : `Paused at ${stdMidiToVocalLabel(curRootMidi)} (tap Resume)`;
       } else {
         drillStatusLeft.textContent = zh
-          ? `当前调 ${midiToLabel(curRootMidi)} · 最高音 ${highestNote}`
-          : `Key ${midiToLabel(curRootMidi)} · Peak ${highestNote}`;
+          ? `当前调 ${stdMidiToVocalLabel(curRootMidi)} · 最高音 ${highestNote}`
+          : `Key ${stdMidiToVocalLabel(curRootMidi)} · Peak ${highestNote}`;
       }
     }
     if (drillStatusRight) {
@@ -381,7 +427,6 @@ export function initPianoKeyboard() {
 
   const startOrPauseDrill = () => {
     if (isPlaying) {
-      // 暂停但保留断点（再次点击从停下的位置无缝续播）
       stopDrill(false);
       return;
     }
@@ -401,9 +446,8 @@ export function initPianoKeyboard() {
       if (!isPlaying) return;
       const stepMs = getStepMs();
 
-      // 必要时自动切八度让当前弹奏音始终落入琴键视野
-      const desiredOct = Math.max(2, Math.min(4, Math.floor(curRootMidi / 12) - 1));
-      if (desiredOct !== drillBaseOctave) renderDrillPiano();
+      const desiredBase = computeDrillKeyboardBase(curRootMidi);
+      if (desiredBase !== drillStartMidi) renderDrillPiano();
 
       if (curPhase === 'chord') {
         activeScoreStep = -1;
@@ -450,7 +494,7 @@ export function initPianoKeyboard() {
   };
 
   startKeySelect?.addEventListener('change', () => {
-    customStartMidi = Number(startKeySelect.value) || 48;
+    customStartMidi = Number(startKeySelect.value) || 60;
     stopDrill(true);
     renderDrillPiano();
     syncPresetHighlights();
@@ -458,7 +502,7 @@ export function initPianoKeyboard() {
   });
 
   endKeySelect?.addEventListener('change', () => {
-    customEndMidi = Number(endKeySelect.value) || 55;
+    customEndMidi = Number(endKeySelect.value) || 67;
     stopDrill(true);
     syncPresetHighlights();
     syncStatusAndButtons();
@@ -466,8 +510,8 @@ export function initPianoKeyboard() {
 
   presetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      customStartMidi = Number(btn.getAttribute('data-start')) || 48;
-      customEndMidi = Number(btn.getAttribute('data-end')) || 55;
+      customStartMidi = Number(btn.getAttribute('data-start')) || 60;
+      customEndMidi = Number(btn.getAttribute('data-end')) || 67;
       if (startKeySelect) startKeySelect.value = String(customStartMidi);
       if (endKeySelect) endKeySelect.value = String(customEndMidi);
       stopDrill(true);
@@ -488,6 +532,12 @@ export function initPianoKeyboard() {
 
   playToggleBtn?.addEventListener('click', startOrPauseDrill);
   stopResetBtn?.addEventListener('click', () => stopDrill(true));
+  recordCheckBtn?.addEventListener('click', () => {
+    stopDrill(false);
+    if (typeof onRecordCheckStart === 'function') {
+      onRecordCheckStart(curRootMidi);
+    }
+  });
 
   const renderAllDrillUI = () => {
     renderPatternTabs();
@@ -503,6 +553,7 @@ export function initPianoKeyboard() {
       stopDrill(false);
     },
     syncLang() {
+      syncFreePlayedText();
       renderPatternTabs();
       renderScoreBar();
       syncStatusAndButtons();

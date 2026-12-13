@@ -1,6 +1,6 @@
 // VocoFix 2.0 — 声乐练习室核心交互引擎（丝绸声波 + HPS+YIN + 4维声乐诊断 + 61半音对照重算 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
-import { buildLocalCoachReport } from './coach-engine.js?v=101';
+import { buildLocalCoachReport } from './coach-engine.js?v=102';
 import {
   saveDiagnosisHistory,
   renderHistoryList,
@@ -8,10 +8,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=101';
-import { initVolocoStudio } from './voloco-studio.js?v=101';
-import { initPianoKeyboard } from './piano-keyboard.js?v=101';
-import { FULL_I18N } from './i18n.js?v=101';
+} from './suno-features.js?v=102';
+import { initVolocoStudio } from './voloco-studio.js?v=102';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=102';
+import { FULL_I18N } from './i18n.js?v=102';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -85,9 +85,14 @@ function populateGoalSelect() {
     playGoalBtn?.classList.toggle('hidden', goalSelect.value === 'auto');
   }
 
+  // 音高与音域下拉框严格对齐参考站：C1 (36) 到 D4 (74)（中央 C = C3 261.63 Hz，A3 = 440.00 Hz）
   if (tunerTargetSelect) {
     const prevT = tunerTargetSelect.value || 'auto';
-    tunerTargetSelect.innerHTML = `<option value="auto">${zh ? '自动 · 最近的音' : 'Auto · Nearest Note'}</option>${shared}`;
+    const vocalOpts = [];
+    for (let m = 36; m <= 74; m++) {
+      vocalOpts.push(`<option value="${m}">${stdMidiToVocalLabel(m)} · ${midiToFreq(m).toFixed(2)} Hz</option>`);
+    }
+    tunerTargetSelect.innerHTML = `<option value="auto">${zh ? '自动 · 最近的音' : 'Auto · Nearest Note'}</option>${vocalOpts.join('')}`;
     tunerTargetSelect.value = prevT;
     syncTunerRefLabel();
   }
@@ -97,9 +102,9 @@ function syncTunerRefLabel() {
   if (!tunerPlayRefText) return;
   const zh = currentLang === 'zh';
   const val = tunerTargetSelect?.value || 'auto';
-  const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69; // 默认 A4 · 440.0 Hz
-  const n = midiToNoteName(targetMidi).note;
-  const hz = midiToFreq(targetMidi).toFixed(1);
+  const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69; // 默认 A3 · 440.00 Hz
+  const n = stdMidiToVocalLabel(targetMidi);
+  const hz = midiToFreq(targetMidi).toFixed(2);
   tunerPlayRefText.textContent = zh ? `听 ${n} · ${hz} Hz` : `Play ${n} · ${hz} Hz`;
 }
 
@@ -1143,6 +1148,7 @@ document.getElementById('tunerGoDiagBtn')?.addEventListener('click', () => {
   }
   switchMode('diag');
 });
+document.getElementById('fxGoRecordBtn')?.addEventListener('click', () => switchMode('diag'));
 
 // ======================== 音高与音域合一检测器（实时音高 + 61半音目标比对 + 自动音域声部匹配） ========================
 let tunerActive = false;
@@ -1156,39 +1162,23 @@ let pendingNote = null;
 let tunerMinMidi = Infinity;
 let tunerMaxMidi = -Infinity;
 
-const tunerSpanStrip = document.getElementById('tunerSpanStrip');
-const tunerSeqWrap = document.getElementById('tunerSeqWrap');
-const rangeLowEl = document.getElementById('rangeLowNote');
-const rangeHighEl = document.getElementById('rangeHighNote');
-const rangeOctEl = document.getElementById('rangeOctaves');
-const rangeTypeEl = document.getElementById('rangeVoiceType');
+const tunerSpanText = document.getElementById('tunerSpanText');
+const tunerToggleText = document.getElementById('tunerToggleText');
 
 function renderDetectedNotes() {
-  if (els.tunerCount) els.tunerCount.textContent = String(detectedNotes.length);
-  if (!detectedNotes.length) {
-    if (els.tunerRange) els.tunerRange.textContent = '--';
-    tunerSeqWrap?.classList.add('hidden');
-    tunerSpanStrip?.classList.add('hidden');
-    if (els.tunerNoteList) els.tunerNoteList.innerHTML = '';
+  if (!tunerSpanText) return;
+  if (!Number.isFinite(tunerMinMidi) || !Number.isFinite(tunerMaxMidi)) {
+    tunerSpanText.textContent = '';
     return;
   }
-  tunerSeqWrap?.classList.remove('hidden');
-  const midis = detectedNotes.map((n) => n.midi);
-  const lo = Math.min(...midis);
-  const hi = Math.max(...midis);
-  if (els.tunerRange) els.tunerRange.textContent = `${midiToNoteName(lo).note} – ${midiToNoteName(hi).note}`;
-  if (els.tunerNoteList) {
-    els.tunerNoteList.innerHTML = detectedNotes
-      .map((n) => {
-        const cls = Math.abs(n.cents) <= 15
-          ? 'bg-[#61EFCA]/15 text-[#61EFCA] border-[#61EFCA]/30'
-          : Math.abs(n.cents) <= 30
-          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-          : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-        return `<span class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold ${cls}">${n.note} <span class="opacity-75">${n.cents >= 0 ? '+' : ''}${n.cents}¢</span></span>`;
-      })
-      .join('');
-  }
+  const zh = currentLang === 'zh';
+  const lo = stdMidiToVocalLabel(tunerMinMidi);
+  const hi = stdMidiToVocalLabel(tunerMaxMidi);
+  const octs = ((tunerMaxMidi - tunerMinMidi) / 12).toFixed(1);
+  const match = tunerMaxMidi > tunerMinMidi ? classifyVoiceType(tunerMinMidi, tunerMaxMidi) : null;
+  tunerSpanText.textContent = match
+    ? (zh ? `已测音域 ${lo} – ${hi}（${octs} 八度 · ${match.type}）` : `Detected Range ${lo} – ${hi} (${octs} oct · ${match.type})`)
+    : (zh ? `已测音域 ${lo} – ${hi}` : `Detected Range ${lo} – ${hi}`);
 }
 
 async function startTuner() {
@@ -1203,8 +1193,8 @@ async function startTuner() {
     tunerActive = true;
     tunerWindow = [];
     pendingNote = null;
-    els.tunerToggleBtn.textContent = currentLang === 'zh' ? '⏹ 停止检测' : '⏹ Stop Detection';
-    els.tunerStatus.textContent = currentLang === 'zh' ? '正在实时监听… 唱一个长音或从低到高滑唱以测算音域。' : 'Listening live... Hold a note or glide low-to-high to detect range.';
+    if (tunerToggleText) tunerToggleText.textContent = currentLang === 'zh' ? '停止检测' : 'Stop Detection';
+    els.tunerStatus.textContent = currentLang === 'zh' ? '正在监听… 唱一个长音，观察指针是否靠近中线。' : 'Listening... Hold a note and watch the needle center on 0.';
 
     const buf = new Float32Array(tunerAnalyser.fftSize);
     const tick = () => {
@@ -1217,50 +1207,34 @@ async function startTuner() {
         else { tunerWindow.push(rawMidi); if (tunerWindow.length > 3) tunerWindow.shift(); }
         const midi = medianFilterMidi(tunerWindow);
         const stableFreq = midiToFreq(midi);
-        const { note, cents: nearestCents, rounded } = midiToNoteName(midi);
+        const { cents: nearestCents, rounded } = midiToNoteName(midi);
+        const vocalLabel = stdMidiToVocalLabel(rounded);
 
-        // 支持目标音对比或自动就近半音对比
         const tVal = tunerTargetSelect?.value || 'auto';
         const fixedTarget = tVal !== 'auto' && Number.isFinite(Number(tVal)) ? Number(tVal) : null;
         const cents = fixedTarget !== null ? Math.round((midi - fixedTarget) * 100) : nearestCents;
 
-        els.tunerBigNote.textContent = note;
-        els.tunerFreq.textContent = `${stableFreq.toFixed(1)} Hz`;
-        els.tunerCents.textContent = `${cents >= 0 ? '+' : ''}${cents}¢`;
+        els.tunerBigNote.textContent = vocalLabel;
+        els.tunerFreq.textContent = `${stableFreq.toFixed(2)} Hz`;
         const clamped = Math.max(-50, Math.min(50, cents));
         const pct = Math.max(4, Math.min(96, 50 + (clamped / 50) * 46));
         els.tunerNeedle.style.left = `${pct}%`;
 
         const zh = currentLang === 'zh';
-        if (Math.abs(cents) <= 15) {
-          els.tunerCents.className = 'text-[#61EFCA] font-bold';
-          els.tunerStatusBadge.textContent = zh ? '音准居中' : 'In Tune';
-        } else if (cents < -15) {
-          els.tunerCents.className = 'text-rose-400 font-bold';
-          els.tunerStatusBadge.textContent = zh ? '偏低 ↓' : 'Flat ↓';
+        if (Math.abs(cents) <= 12) {
+          els.tunerStatus.textContent = zh ? `音准居中（${cents >= 0 ? '+' : ''}${cents} 音分）` : `Centered (${cents >= 0 ? '+' : ''}${cents}¢)`;
+        } else if (cents < -12) {
+          els.tunerStatus.textContent = zh ? `偏低 ${Math.abs(cents)} 音分` : `Flat ${cents}¢`;
         } else {
-          els.tunerCents.className = 'text-amber-400 font-bold';
-          els.tunerStatusBadge.textContent = zh ? '偏高 ↑' : 'Sharp ↑';
+          els.tunerStatus.textContent = zh ? `偏高 +${cents} 音分` : `Sharp +${cents}¢`;
         }
 
         const now = Date.now();
         if (!pendingNote || pendingNote.rounded !== rounded) {
-          pendingNote = { rounded, note, cents, startTs: now, committed: false };
+          pendingNote = { rounded, startTs: now, committed: false };
         } else if (!pendingNote.committed && now - pendingNote.startTs >= 260) {
-          detectedNotes.push({ note, midi: rounded, cents });
-          if (detectedNotes.length > 36) detectedNotes.shift();
           if (rounded < tunerMinMidi) tunerMinMidi = rounded;
           if (rounded > tunerMaxMidi) tunerMaxMidi = rounded;
-          if (Number.isFinite(tunerMinMidi) && Number.isFinite(tunerMaxMidi)) {
-            tunerSpanStrip?.classList.remove('hidden');
-            if (rangeLowEl) rangeLowEl.textContent = midiToNoteName(tunerMinMidi).note;
-            if (rangeHighEl) rangeHighEl.textContent = midiToNoteName(tunerMaxMidi).note;
-            if (rangeOctEl) rangeOctEl.textContent = `${((tunerMaxMidi - tunerMinMidi) / 12).toFixed(1)} Oct`;
-            if (rangeTypeEl && tunerMaxMidi > tunerMinMidi) {
-              const match = classifyVoiceType(tunerMinMidi, tunerMaxMidi);
-              rangeTypeEl.textContent = `${match.type}`;
-            }
-          }
           renderDetectedNotes();
           pendingNote.committed = true;
         }
@@ -1282,28 +1256,33 @@ function stopTuner() {
   cancelAnimationFrame(tunerRafId);
   if (tunerStream) tunerStream.getTracks().forEach((t) => t.stop());
   if (tunerAudioCtx) tunerAudioCtx.close();
-  els.tunerToggleBtn.textContent = currentLang === 'zh' ? '开始检测' : 'Start Detection';
-  els.tunerStatus.textContent = currentLang === 'zh' ? '已暂停，点击开始检测继续监听。' : 'Paused. Tap Start Detection to continue.';
+  if (tunerToggleText) tunerToggleText.textContent = currentLang === 'zh' ? '开始检测' : 'Start Detection';
+  els.tunerStatus.textContent = currentLang === 'zh' ? '唱一个长音，观察指针是否靠近中线。' : 'Hold a steady note and watch the needle center on 0.';
 }
 
 els.tunerToggleBtn?.addEventListener('click', () => (tunerActive ? stopTuner() : startTuner()));
-els.tunerClearBtn?.addEventListener('click', () => {
-  detectedNotes = [];
-  tunerMinMidi = Infinity;
-  tunerMaxMidi = -Infinity;
-  els.tunerBigNote.textContent = '–';
-  els.tunerFreq.textContent = '– Hz';
-  els.tunerCents.textContent = '0¢';
-  els.tunerNeedle.style.left = '50%';
-  renderDetectedNotes();
-});
 
 // ======================== 初始化全部子模块 ========================
 initWarmupsUI();
 metroCtrl = initMetronome();
 renderHistoryList();
 volocoCtrl = initVolocoStudio();
-pianoCtrl = initPianoKeyboard();
+pianoCtrl = initPianoKeyboard({
+  onMatchPitch(stdMidi) {
+    if (tunerTargetSelect) {
+      tunerTargetSelect.value = String(stdMidi);
+      syncTunerRefLabel();
+    }
+    switchSubTool('pitch');
+  },
+  onRecordCheckStart(stdMidi) {
+    if (goalSelect) {
+      goalSelect.value = String(stdMidi);
+      playGoalBtn?.classList.toggle('hidden', false);
+    }
+    switchMode('diag');
+  },
+});
 applyReportLanguageUI();
 
 // ======================== PWA 注册与一键桌面安装 ========================
