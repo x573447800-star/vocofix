@@ -1,22 +1,24 @@
 // VocoFix 2.0 — 声乐练习室核心交互引擎（丝绸声波 + HPS+YIN + 4维声乐诊断 + 61半音对照重算 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
-import { buildLocalCoachReport } from './coach-engine.js?v=99';
+import { buildLocalCoachReport } from './coach-engine.js?v=100';
 import {
   saveDiagnosisHistory,
   renderHistoryList,
   classifyVoiceType,
   initWarmupsUI,
+  openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=99';
-import { initVolocoStudio } from './voloco-studio.js?v=99';
-import { initPianoKeyboard } from './piano-keyboard.js?v=99';
-import { FULL_I18N } from './i18n.js?v=99';
+} from './suno-features.js?v=100';
+import { initVolocoStudio } from './voloco-studio.js?v=100';
+import { initPianoKeyboard } from './piano-keyboard.js?v=100';
+import { FULL_I18N } from './i18n.js?v=100';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
 
 let volocoCtrl = null;
 let pianoCtrl = null;
+let metroCtrl = null;
 let lastReport = null;
 let lastMetrics = null;
 let lastPitchHistory = [];
@@ -59,24 +61,54 @@ document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
   applyThemeUI();
 });
 
-// ======================== 61 半音对照音下拉框 ========================
+// ======================== 61 半音对照音 & 音高仪目标音下拉框 ========================
 const goalSelect = document.getElementById('goalNoteSelect');
 const playGoalBtn = document.getElementById('playGoalBtn');
+const tunerTargetSelect = document.getElementById('tunerTargetSelect');
+const tunerPlayRefBtn = document.getElementById('tunerPlayRefBtn');
+const tunerPlayRefText = document.getElementById('tunerPlayRefText');
 
 function populateGoalSelect() {
-  if (!goalSelect) return;
-  const prev = goalSelect.value || 'auto';
   const zh = currentLang === 'zh';
-  const opts = [`<option value="auto">${zh ? '旋律 · 就近比对' : 'Melody · Nearest Note'}</option>`];
+  const noteOpts = [];
   for (let m = 36; m <= 96; m++) {
     const label = midiToNoteName(m).note;
     const hz = midiToFreq(m).toFixed(1);
-    opts.push(`<option value="${m}">${label} · ${hz} Hz</option>`);
+    noteOpts.push(`<option value="${m}">${label} · ${hz} Hz</option>`);
   }
-  goalSelect.innerHTML = opts.join('');
-  goalSelect.value = prev;
-  playGoalBtn?.classList.toggle('hidden', goalSelect.value === 'auto');
+  const shared = noteOpts.join('');
+
+  if (goalSelect) {
+    const prev = goalSelect.value || 'auto';
+    goalSelect.innerHTML = `<option value="auto">${zh ? '旋律 · 就近比对' : 'Melody · Nearest Note'}</option>${shared}`;
+    goalSelect.value = prev;
+    playGoalBtn?.classList.toggle('hidden', goalSelect.value === 'auto');
+  }
+
+  if (tunerTargetSelect) {
+    const prevT = tunerTargetSelect.value || 'auto';
+    tunerTargetSelect.innerHTML = `<option value="auto">${zh ? '自动 · 最近的音' : 'Auto · Nearest Note'}</option>${shared}`;
+    tunerTargetSelect.value = prevT;
+    syncTunerRefLabel();
+  }
 }
+
+function syncTunerRefLabel() {
+  if (!tunerPlayRefText) return;
+  const zh = currentLang === 'zh';
+  const val = tunerTargetSelect?.value || 'auto';
+  const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69; // 默认 A4 · 440.0 Hz
+  const n = midiToNoteName(targetMidi).note;
+  const hz = midiToFreq(targetMidi).toFixed(1);
+  tunerPlayRefText.textContent = zh ? `听 ${n} · ${hz} Hz` : `Play ${n} · ${hz} Hz`;
+}
+
+tunerTargetSelect?.addEventListener('change', syncTunerRefLabel);
+tunerPlayRefBtn?.addEventListener('click', () => {
+  const val = tunerTargetSelect?.value || 'auto';
+  const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69;
+  playReferenceTone(midiToFreq(targetMidi), 1.25);
+});
 
 function playReferenceTone(freq, durSec = 1.1) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -601,6 +633,13 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
     lastAudioUrl = URL.createObjectURL(audioBlob);
     els.reportAudioPlayer.src = lastAudioUrl;
     els.reportAudioWrap.classList.remove('hidden');
+    // 同步无缝载入「练声工具 → 人声效果」，切过去直接一键试听棚录混响
+    if (volocoCtrl?.loadExternalVocal) {
+      const fxLabel = clipTitle === '__demo__'
+        ? (currentLang === 'zh' ? '示例人声 (8.0秒)' : 'Demo Vocal (8.0s)')
+        : (clipTitle || (currentLang === 'zh' ? '最近一次声音分析' : 'Latest Analysis'));
+      volocoCtrl.loadExternalVocal(audioBlob, fxLabel);
+    }
   }
 
   const zh = currentLang === 'zh';
@@ -630,11 +669,8 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   if (els.jumpDrillBtn) {
     els.jumpDrillBtn.onclick = () => {
       switchMode('warmups');
-      const drillId = report.primaryDrill?.id;
-      if (drillId) {
-        const targetBtn = document.querySelector(`.warmup-start-btn[data-warmup-id="${drillId}"]`);
-        if (targetBtn) targetBtn.click();
-      }
+      const drillId = report.primaryDrill?.id || 'wakeup';
+      openWarmupModalById(drillId, true);
     };
   }
 
@@ -1027,13 +1063,13 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
   els.waitlistForm.reset();
 });
 
-// ======================== 顶栏 4 Tab + 练声工具 5 合 1 子切换 ========================
+// ======================== 顶栏 4 Tab + 练声工具 5 大子模块切换 ========================
 function switchMode(mode) {
   if (isRecording) stopRecording();
   if (tunerActive) stopTuner();
-  if (rangeActive) stopRangeTest();
   if (volocoCtrl) volocoCtrl.stopAll();
   if (pianoCtrl) pianoCtrl.stopAll();
+  if (metroCtrl) metroCtrl.stop();
 
   const panels = {
     diag: document.getElementById('diagPanel'),
@@ -1055,16 +1091,16 @@ function switchMode(mode) {
 
 function switchSubTool(sub) {
   if (tunerActive) stopTuner();
-  if (rangeActive) stopRangeTest();
   if (volocoCtrl) volocoCtrl.stopAll();
   if (pianoCtrl) pianoCtrl.stopAll();
+  if (metroCtrl) metroCtrl.stop();
 
   const subs = {
-    piano: document.getElementById('pianoPanel'),
-    tuner: document.getElementById('tunerPanel'),
-    range: document.getElementById('rangePanel'),
-    fx: document.getElementById('fxPanel'),
+    pitch: document.getElementById('pitchPanel'),
+    keyboard: document.getElementById('keyboardPanel'),
     metro: document.getElementById('metroPanel'),
+    fx: document.getElementById('fxPanel'),
+    scales: document.getElementById('scalesPanel'),
   };
   Object.entries(subs).forEach(([k, el]) => {
     if (!el) return;
@@ -1086,101 +1122,23 @@ document.getElementById('brandHomeBtn')?.addEventListener('click', () => switchM
 document.querySelectorAll('.subtool-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchSubTool(btn.getAttribute('data-subtool')));
 });
-
-// ======================== 音域声部测试（450ms 稳态门控） ========================
-let rangeActive = false;
-let rangeCtx = null;
-let rangeStream = null;
-let rangeRaf = null;
-let rangeMinMidi = Infinity;
-let rangeMaxMidi = -Infinity;
-let rangeStableMidi = null;
-let rangeStableStartMs = 0;
-
-const rangeBtn = document.getElementById('rangeTestBtn');
-const rangeLowEl = document.getElementById('rangeLowNote');
-const rangeHighEl = document.getElementById('rangeHighNote');
-const rangeOctEl = document.getElementById('rangeOctaves');
-const rangeHintEl = document.getElementById('rangeLiveHint');
-const rangeResultCard = document.getElementById('rangeResultCard');
-const rangeTypeEl = document.getElementById('rangeVoiceType');
-const rangeDescEl = document.getElementById('rangeVoiceDesc');
-
-async function startRangeTest() {
-  try {
-    rangeStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    rangeCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = rangeCtx.createMediaStreamSource(rangeStream);
-    const an = rangeCtx.createAnalyser();
-    an.fftSize = 4096;
-    src.connect(an);
-
-    rangeMinMidi = Infinity;
-    rangeMaxMidi = -Infinity;
-    rangeStableMidi = null;
-    rangeStableStartMs = 0;
-    rangeActive = true;
-    rangeLowEl.textContent = '--';
-    rangeHighEl.textContent = '--';
-    rangeOctEl.textContent = '--';
-    rangeResultCard.classList.add('hidden');
-    rangeBtn.textContent = currentLang === 'zh' ? '⏹ 停止并生成声部报告' : '⏹ Stop & Show Voice Type';
-    rangeHintEl.textContent = currentLang === 'zh' ? '正在聆听… 最低音和最高音各稳住唱半秒。' : 'Listening... Hold lowest & highest note for 0.5s.';
-
-    const buf = new Float32Array(an.fftSize);
-    const loop = () => {
-      if (!rangeActive) return;
-      an.getFloatTimeDomainData(buf);
-      const { freq, rms, clarity } = detectPitchYIN(buf, rangeCtx.sampleRate, { minFreq: 82, maxFreq: 1000, threshold: 0.16, minRms: 0.015 });
-      if (freq >= 82 && rms >= 0.015 && clarity >= 0.78) {
-        const rounded = Math.round(freqToMidi(freq));
-        const now = Date.now();
-        if (rangeStableMidi !== null && Math.abs(rounded - rangeStableMidi) <= 1) {
-          if (now - rangeStableStartMs >= 450) {
-            if (rounded < rangeMinMidi) rangeMinMidi = rounded;
-            if (rounded > rangeMaxMidi) rangeMaxMidi = rounded;
-            rangeLowEl.textContent = midiToNoteName(rangeMinMidi).note;
-            rangeHighEl.textContent = midiToNoteName(rangeMaxMidi).note;
-            rangeOctEl.textContent = `${((rangeMaxMidi - rangeMinMidi) / 12).toFixed(1)} Oct`;
-          }
-        } else {
-          rangeStableMidi = rounded;
-          rangeStableStartMs = now;
-        }
-      } else {
-        rangeStableMidi = null;
-        rangeStableStartMs = 0;
-      }
-      rangeRaf = requestAnimationFrame(loop);
-    };
-    loop();
-  } catch (err) {
-    rangeHintEl.textContent = currentLang === 'zh' ? `麦克风错误：${err.message}` : `Mic error: ${err.message}`;
+document.getElementById('warmupsToScalesBtn')?.addEventListener('click', () => {
+  switchMode('tools');
+  switchSubTool('scales');
+});
+document.getElementById('kbToScalesBtn')?.addEventListener('click', () => {
+  switchSubTool('scales');
+});
+document.getElementById('tunerGoDiagBtn')?.addEventListener('click', () => {
+  const val = tunerTargetSelect?.value || 'auto';
+  if (goalSelect) {
+    goalSelect.value = val;
+    playGoalBtn?.classList.toggle('hidden', val === 'auto');
   }
-}
-
-function stopRangeTest() {
-  if (!rangeActive) return;
-  rangeActive = false;
-  cancelAnimationFrame(rangeRaf);
-  if (rangeStream) rangeStream.getTracks().forEach((t) => t.stop());
-  if (rangeCtx) rangeCtx.close();
-  rangeBtn.textContent = currentLang === 'zh' ? '重新测试音域' : 'Test Range Again';
-  if (Number.isFinite(rangeMinMidi) && Number.isFinite(rangeMaxMidi)) {
-    const match = classifyVoiceType(rangeMinMidi, rangeMaxMidi);
-    rangeTypeEl.textContent = `${match.type} (${midiToNoteName(rangeMinMidi).note} – ${midiToNoteName(rangeMaxMidi).note})`;
-    rangeDescEl.textContent = match.desc;
-    rangeResultCard.classList.remove('hidden');
-    rangeHintEl.textContent = currentLang === 'zh' ? '音域测试完成！' : 'Range test complete!';
-  }
-}
-
-rangeBtn?.addEventListener('click', () => {
-  if (rangeActive) stopRangeTest();
-  else startRangeTest();
+  switchMode('diag');
 });
 
-// ======================== 自由实时音高检测器 ========================
+// ======================== 音高与音域合一检测器（实时音高 + 61半音目标比对 + 自动音域声部匹配） ========================
 let tunerActive = false;
 let tunerAudioCtx = null;
 let tunerAnalyser = null;
@@ -1189,26 +1147,42 @@ let tunerRafId = null;
 let tunerWindow = [];
 let detectedNotes = [];
 let pendingNote = null;
+let tunerMinMidi = Infinity;
+let tunerMaxMidi = -Infinity;
+
+const tunerSpanStrip = document.getElementById('tunerSpanStrip');
+const tunerSeqWrap = document.getElementById('tunerSeqWrap');
+const rangeLowEl = document.getElementById('rangeLowNote');
+const rangeHighEl = document.getElementById('rangeHighNote');
+const rangeOctEl = document.getElementById('rangeOctaves');
+const rangeTypeEl = document.getElementById('rangeVoiceType');
 
 function renderDetectedNotes() {
-  els.tunerCount.textContent = String(detectedNotes.length);
+  if (els.tunerCount) els.tunerCount.textContent = String(detectedNotes.length);
   if (!detectedNotes.length) {
-    els.tunerRange.textContent = '--';
-    els.tunerNoteList.innerHTML = `<span class="text-xs text-zinc-500">${currentLang === 'zh' ? '唱出一个或多个音符后会自动记录在这里…' : 'Sing one or more notes and they will appear here...'}</span>`;
+    if (els.tunerRange) els.tunerRange.textContent = '--';
+    tunerSeqWrap?.classList.add('hidden');
+    tunerSpanStrip?.classList.add('hidden');
+    if (els.tunerNoteList) els.tunerNoteList.innerHTML = '';
     return;
   }
+  tunerSeqWrap?.classList.remove('hidden');
   const midis = detectedNotes.map((n) => n.midi);
-  els.tunerRange.textContent = `${midiToNoteName(Math.min(...midis)).note} – ${midiToNoteName(Math.max(...midis)).note}`;
-  els.tunerNoteList.innerHTML = detectedNotes
-    .map((n) => {
-      const cls = Math.abs(n.cents) <= 15
-        ? 'bg-[#61EFCA]/15 text-[#61EFCA] border-[#61EFCA]/30'
-        : Math.abs(n.cents) <= 30
-        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-        : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
-      return `<span class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold ${cls}">${n.note} <span class="opacity-75">${n.cents >= 0 ? '+' : ''}${n.cents}¢</span></span>`;
-    })
-    .join('');
+  const lo = Math.min(...midis);
+  const hi = Math.max(...midis);
+  if (els.tunerRange) els.tunerRange.textContent = `${midiToNoteName(lo).note} – ${midiToNoteName(hi).note}`;
+  if (els.tunerNoteList) {
+    els.tunerNoteList.innerHTML = detectedNotes
+      .map((n) => {
+        const cls = Math.abs(n.cents) <= 15
+          ? 'bg-[#61EFCA]/15 text-[#61EFCA] border-[#61EFCA]/30'
+          : Math.abs(n.cents) <= 30
+          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+          : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+        return `<span class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold ${cls}">${n.note} <span class="opacity-75">${n.cents >= 0 ? '+' : ''}${n.cents}¢</span></span>`;
+      })
+      .join('');
+  }
 }
 
 async function startTuner() {
@@ -1223,8 +1197,8 @@ async function startTuner() {
     tunerActive = true;
     tunerWindow = [];
     pendingNote = null;
-    els.tunerToggleBtn.textContent = currentLang === 'zh' ? '⏹ 停止监听' : '⏹ Stop Listening';
-    els.tunerStatus.textContent = currentLang === 'zh' ? '正在实时监听… 任意唱一个音或旋律。' : 'Listening live... Sing any note.';
+    els.tunerToggleBtn.textContent = currentLang === 'zh' ? '⏹ 停止检测' : '⏹ Stop Detection';
+    els.tunerStatus.textContent = currentLang === 'zh' ? '正在实时监听… 唱一个长音或从低到高滑唱以测算音域。' : 'Listening live... Hold a note or glide low-to-high to detect range.';
 
     const buf = new Float32Array(tunerAnalyser.fftSize);
     const tick = () => {
@@ -1237,11 +1211,18 @@ async function startTuner() {
         else { tunerWindow.push(rawMidi); if (tunerWindow.length > 3) tunerWindow.shift(); }
         const midi = medianFilterMidi(tunerWindow);
         const stableFreq = midiToFreq(midi);
-        const { note, cents, rounded } = midiToNoteName(midi);
+        const { note, cents: nearestCents, rounded } = midiToNoteName(midi);
+
+        // 支持目标音对比或自动就近半音对比
+        const tVal = tunerTargetSelect?.value || 'auto';
+        const fixedTarget = tVal !== 'auto' && Number.isFinite(Number(tVal)) ? Number(tVal) : null;
+        const cents = fixedTarget !== null ? Math.round((midi - fixedTarget) * 100) : nearestCents;
+
         els.tunerBigNote.textContent = note;
         els.tunerFreq.textContent = `${stableFreq.toFixed(1)} Hz`;
         els.tunerCents.textContent = `${cents >= 0 ? '+' : ''}${cents}¢`;
-        const pct = Math.max(4, Math.min(96, 50 + (cents / 50) * 46));
+        const clamped = Math.max(-50, Math.min(50, cents));
+        const pct = Math.max(4, Math.min(96, 50 + (clamped / 50) * 46));
         els.tunerNeedle.style.left = `${pct}%`;
 
         const zh = currentLang === 'zh';
@@ -1259,9 +1240,21 @@ async function startTuner() {
         const now = Date.now();
         if (!pendingNote || pendingNote.rounded !== rounded) {
           pendingNote = { rounded, note, cents, startTs: now, committed: false };
-        } else if (!pendingNote.committed && now - pendingNote.startTs >= 240) {
+        } else if (!pendingNote.committed && now - pendingNote.startTs >= 260) {
           detectedNotes.push({ note, midi: rounded, cents });
           if (detectedNotes.length > 36) detectedNotes.shift();
+          if (rounded < tunerMinMidi) tunerMinMidi = rounded;
+          if (rounded > tunerMaxMidi) tunerMaxMidi = rounded;
+          if (Number.isFinite(tunerMinMidi) && Number.isFinite(tunerMaxMidi)) {
+            tunerSpanStrip?.classList.remove('hidden');
+            if (rangeLowEl) rangeLowEl.textContent = midiToNoteName(tunerMinMidi).note;
+            if (rangeHighEl) rangeHighEl.textContent = midiToNoteName(tunerMaxMidi).note;
+            if (rangeOctEl) rangeOctEl.textContent = `${((tunerMaxMidi - tunerMinMidi) / 12).toFixed(1)} Oct`;
+            if (rangeTypeEl && tunerMaxMidi > tunerMinMidi) {
+              const match = classifyVoiceType(tunerMinMidi, tunerMaxMidi);
+              rangeTypeEl.textContent = `${match.type}`;
+            }
+          }
           renderDetectedNotes();
           pendingNote.committed = true;
         }
@@ -1283,15 +1276,17 @@ function stopTuner() {
   cancelAnimationFrame(tunerRafId);
   if (tunerStream) tunerStream.getTracks().forEach((t) => t.stop());
   if (tunerAudioCtx) tunerAudioCtx.close();
-  els.tunerToggleBtn.textContent = currentLang === 'zh' ? '开始实时监听' : 'Start Listening';
-  els.tunerStatus.textContent = currentLang === 'zh' ? '已暂停，点击开始继续监听。' : 'Paused. Tap Start to continue.';
+  els.tunerToggleBtn.textContent = currentLang === 'zh' ? '开始检测' : 'Start Detection';
+  els.tunerStatus.textContent = currentLang === 'zh' ? '已暂停，点击开始检测继续监听。' : 'Paused. Tap Start Detection to continue.';
 }
 
 els.tunerToggleBtn?.addEventListener('click', () => (tunerActive ? stopTuner() : startTuner()));
 els.tunerClearBtn?.addEventListener('click', () => {
   detectedNotes = [];
-  els.tunerBigNote.textContent = '--';
-  els.tunerFreq.textContent = '0.0 Hz';
+  tunerMinMidi = Infinity;
+  tunerMaxMidi = -Infinity;
+  els.tunerBigNote.textContent = '–';
+  els.tunerFreq.textContent = '– Hz';
   els.tunerCents.textContent = '0¢';
   els.tunerNeedle.style.left = '50%';
   renderDetectedNotes();
@@ -1299,7 +1294,7 @@ els.tunerClearBtn?.addEventListener('click', () => {
 
 // ======================== 初始化全部子模块 ========================
 initWarmupsUI();
-initMetronome();
+metroCtrl = initMetronome();
 renderHistoryList();
 volocoCtrl = initVolocoStudio();
 pianoCtrl = initPianoKeyboard();
@@ -1311,7 +1306,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 }
 if (location.hash === '#piano') {
   switchMode('tools');
-  switchSubTool('piano');
+  switchSubTool('scales');
 }
 
 let deferredInstallPrompt = null;

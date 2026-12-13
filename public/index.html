@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>VocoFix — 声乐练习室 · AI Vocal Studio</title>
-  <meta name="description" content="唱一段，看见你的声音。30秒专业声乐诊断、实时音高曲线、4维打分与时间戳定位、61半音逐音核对、五度/八度/十二度罗西尼练声与棚录特效。" />
+  <meta name="description" content="唱一段，看见你的声音。30秒专业声乐诊断、实时音高曲线、4维打分与时间戳定位、61半音逐音核对、专项跟练、五度/八度/八度高音/十二度钢琴练声曲与棚录特效。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -138,14 +138,14 @@
     }
 
     .sub-pill-active {
-      background: rgba(97, 239, 202, 0.14);
-      color: #61EFCA;
-      border-color: rgba(97, 239, 202, 0.35);
+      background: rgba(97, 239, 202, 0.14) !important;
+      color: #61EFCA !important;
+      border-color: rgba(97, 239, 202, 0.4) !important;
     }
     html.theme-light .sub-pill-active {
-      background: rgba(13, 148, 136, 0.12);
-      color: #0F766E;
-      border-color: rgba(13, 148, 136, 0.35);
+      background: rgba(13, 148, 136, 0.12) !important;
+      color: #0F766E !important;
+      border-color: rgba(13, 148, 136, 0.4) !important;
     }
 
     .pulse-ring {
@@ -157,7 +157,6 @@
       100% { box-shadow: 0 0 0 0 rgba(97, 239, 202, 0); }
     }
 
-    /* 精密极简滑块 */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -183,11 +182,11 @@
     }
 
     .piano-white.piano-key-active {
-      background: linear-gradient(180deg, #A7F3D0 0%, #34D399 100%) !important;
+      background: linear-gradient(180deg, #A7F3D0 0%, #61EFCA 100%) !important;
       transform: translateY(2px);
     }
     .piano-black.piano-key-active {
-      background: linear-gradient(180deg, #34D399 0%, #0D9488 100%) !important;
+      background: linear-gradient(180deg, #61EFCA 0%, #0D9488 100%) !important;
       transform: translateY(2px);
     }
 
@@ -251,10 +250,9 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
-  <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/中英/明暗/安装 + 4 大居中主 Tab) -->
+  <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
   <header class="studio-header sticky top-0 z-40">
     <div class="max-w-4xl mx-auto px-4 sm:px-6">
-      <!-- Row 1: Brand & Controls -->
       <div class="h-14 flex items-center justify-between gap-2">
         <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 cursor-pointer">
           <svg viewBox="0 0 36 28" class="w-8 h-6 shrink-0" fill="none">
@@ -286,7 +284,6 @@
         </div>
       </div>
 
-      <!-- Row 2: 4 Clean Primary Tabs -->
       <nav class="flex items-center justify-between sm:justify-start sm:gap-10 text-sm border-t border-white/[0.05]">
         <button id="tabDiagBtn" data-view="diag" class="nav-btn top-tab top-tab-active py-3 whitespace-nowrap cursor-pointer">
           <span data-i18n="nav_diag">声音分析</span>
@@ -304,12 +301,10 @@
     </div>
   </header>
 
-  <!-- MAIN CONTENT (居中极简 Studio 单栏流) -->
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-7 pb-16 space-y-6">
 
-    <!-- ==================== TAB 1: 声音分析 (主界面) ==================== -->
+    <!-- ==================== TAB 1: 声音分析 ==================== -->
     <section id="diagPanel" class="space-y-6">
-      <!-- Centered Hero -->
       <div class="text-center space-y-2 pt-1">
         <h1 id="heroTitle" class="text-3xl sm:text-[42px] font-bold tracking-[-0.03em] leading-tight text-white">
           唱一段，<span class="mint-gradient-text">看见你的声音</span>
@@ -319,9 +314,7 @@
         </p>
       </div>
 
-      <!-- Primary Silk-Wave Capture Card -->
       <div class="studio-card rounded-3xl p-5 sm:p-7 space-y-5">
-        <!-- Top Status Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs">
             <span id="statusDot" class="w-2 h-2 rounded-full bg-[#61EFCA]"></span>
@@ -339,7 +332,6 @@
           </div>
         </div>
 
-        <!-- 3D Flowing Silk Wave & Live Pitch Visualizer -->
         <div class="relative rounded-2xl overflow-hidden studio-well">
           <canvas id="silkWaveCanvas" width="900" height="230" class="w-full h-44 sm:h-52 block"></canvas>
           <div id="livePitchOverlay" class="pointer-events-none absolute top-3 left-3 hidden px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur text-[11px] font-mono text-[#61EFCA] border border-[#61EFCA]/25">
@@ -347,13 +339,11 @@
           </div>
         </div>
 
-        <!-- Big Digital Timer -->
         <div class="text-center font-mono">
           <span id="timerDisplay" class="text-3xl sm:text-4xl font-bold tracking-wider text-white">00:00</span>
           <span class="text-sm text-zinc-500 ml-1">/ 00:30</span>
         </div>
 
-        <!-- 61-Semitone Reference Goal Selector -->
         <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs">
           <span data-i18n="goal_label" class="text-zinc-400">对照音</span>
           <select id="goalNoteSelect" class="px-3.5 py-2 rounded-xl studio-well text-zinc-100 font-medium text-xs cursor-pointer focus:outline-none focus:border-[#61EFCA]"></select>
@@ -362,7 +352,6 @@
           </button>
         </div>
 
-        <!-- Primary Action Buttons -->
         <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
           <button id="recordBtn" type="button" class="mint-cta min-w-[175px] px-7 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
@@ -375,16 +364,14 @@
           </label>
         </div>
 
-        <!-- Privacy Lock Line -->
         <div class="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 pt-1">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span data-i18n="privacy_short">音频仅在本机浏览器分析，不会上传到服务器</span>
         </div>
       </div>
 
-      <!-- ==================== FULL 4D DIAGNOSTIC REPORT (分析完自动展开) ==================== -->
+      <!-- FULL 4D DIAGNOSTIC REPORT -->
       <section id="reportSection" class="hidden space-y-5">
-        <!-- 1. Score + 4D Breakdown + Native Audio Playback -->
         <div class="studio-card rounded-3xl p-5 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.07]">
             <div>
@@ -398,7 +385,6 @@
               </div>
             </div>
 
-            <!-- 4 维声乐专业得分 -->
             <div class="grid grid-cols-4 gap-2 text-center w-full sm:w-auto">
               <div class="px-3 py-2 rounded-xl studio-well">
                 <div id="lblPitch" class="text-[10px] text-zinc-400">音准</div>
@@ -419,13 +405,11 @@
             </div>
           </div>
 
-          <!-- 原声回放器 -->
           <div id="reportAudioWrap" class="hidden rounded-2xl studio-well p-3 flex flex-wrap items-center gap-3">
             <span data-i18n="report_playback_lbl" class="text-xs font-semibold text-zinc-400 shrink-0">本次原声回放</span>
             <audio id="reportAudioPlayer" controls class="flex-1 min-w-[200px] h-9"></audio>
           </div>
 
-          <!-- 4 项硬核声学指标（融合原版 + 升级版） -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
             <div class="rounded-2xl studio-well p-3">
               <div data-i18n="stat_range" class="text-[11px] text-zinc-400">主要音域</div>
@@ -445,7 +429,6 @@
             </div>
           </div>
 
-          <!-- 音高 + 音量包络 + 问题红区标红双曲线图表 -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
               <span data-i18n="chart_title" class="font-semibold text-zinc-200">音高轨迹、音量包络与问题区间标注</span>
@@ -460,25 +443,19 @@
             </div>
           </div>
 
-          <!-- 温暖鼓励型教练总结 -->
           <p id="coachSummary" class="text-sm text-zinc-200 leading-relaxed pt-1"></p>
         </div>
 
-        <!-- 2. 智能时间戳问题定位卡（每张可一键跳回该秒试听） -->
         <div id="issuesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
-        <!-- 3. 逐音核对明细（随顶部 61 半音对照音实时重算 + 每行可点“从这里回听”） -->
         <div class="studio-card rounded-3xl p-5 sm:p-6 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 data-i18n="audit_title" class="text-sm font-bold text-white">逐音核对（点击任意时间点精准回听）</h3>
-              <p id="auditSubtitle" class="text-xs text-zinc-400 mt-0.5">当前模式：旋律就近半音比对（切换上方「对照音」可立即重算）</p>
-            </div>
+          <div>
+            <h3 data-i18n="audit_title" class="text-sm font-bold text-white">逐音核对（点击任意时间点精准回听）</h3>
+            <p id="auditSubtitle" class="text-xs text-zinc-400 mt-0.5">当前模式：旋律就近半音比对（切换上方「对照音」可立即重算）</p>
           </div>
           <div id="noteAuditTable" class="divide-y divide-white/[0.06] max-h-72 overflow-y-auto pr-1"></div>
         </div>
 
-        <!-- 4. 专属 2 分钟急救练声处方（一键直达专项倒计时） -->
         <div class="studio-card rounded-3xl p-6 border-[#61EFCA]/25">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
             <div id="reportDrillHeading" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">下一步怎么练 · 专属 2 分钟急救处方</div>
@@ -491,7 +468,7 @@
         </div>
       </section>
 
-      <!-- Collapsible Coach 6 Golden Cues (跟你截图下面同款优雅折叠卡) -->
+      <!-- Collapsible Coach 6 Golden Cues -->
       <details open class="studio-card rounded-3xl p-5 sm:p-6 group">
         <summary class="flex items-center justify-between cursor-pointer select-none list-none">
           <div class="flex items-center gap-2.5">
@@ -510,7 +487,7 @@
         </ul>
       </details>
 
-      <!-- Bottom Compact Conversion Strip ($9.9/mo & $4.95/mo Founding) -->
+      <!-- Bottom Compact Conversion Strip -->
       <div class="studio-card rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-[#61EFCA]/20">
         <div class="space-y-1 max-w-xl">
           <div data-i18n="cta_badge" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">7 天定制声音修复计划</div>
@@ -523,272 +500,344 @@
       </div>
     </section>
 
-    <!-- ==================== TAB 2: 专项练习 (2 分钟速效修复) ==================== -->
-    <section id="warmupsPanel" class="hidden space-y-5">
-      <div>
-        <h2 data-i18n="warmups_title" class="text-xl font-bold text-white">声乐教练 2 分钟速效修复</h2>
-        <p data-i18n="warmups_desc" class="text-xs text-zinc-400 mt-1">按「开嗓 → 气息 → 松喉 → 音准 → 换声 → 高音」科学排序，点击即开倒计时跟练。</p>
-      </div>
-      <div id="activeWarmupBanner" class="hidden rounded-2xl p-5 bg-[#61EFCA]/10 border border-[#61EFCA]/35 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div data-i18n="warmups_active" class="text-[10px] uppercase tracking-wider text-[#61EFCA] font-bold">正在跟练</div>
-          <div id="activeWarmupTitle" class="text-base font-bold text-white">--</div>
-          <div id="activeWarmupCue" class="text-xs text-zinc-300 mt-0.5">--</div>
+    <!-- ==================== TAB 2: 专项练习 (参考站极简 6 卡模块形状 + 点击弹出居中跟练倒计时) ==================== -->
+    <section id="warmupsPanel" class="hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <h2 data-i18n="warmups_title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white">专项练习</h2>
+          <p data-i18n="warmups_desc" class="text-xs sm:text-sm text-zinc-400">挑一个目标，用一两分钟练一句。</p>
         </div>
-        <div class="flex items-center gap-4">
-          <div id="activeWarmupTime" class="text-3xl font-black font-mono text-[#61EFCA]">02:00</div>
-          <button id="stopWarmupBtn" type="button" data-i18n="warmups_stop" class="px-4 py-2 rounded-xl bg-white/[0.1] hover:bg-white/[0.16] text-xs font-semibold text-white cursor-pointer">停止</button>
-        </div>
+        <button id="warmupsToScalesBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-[#61EFCA]/15 border border-white/[0.1] hover:border-[#61EFCA]/35 text-xs sm:text-sm font-semibold text-zinc-200 hover:text-[#61EFCA] inline-flex items-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v9M12 5v9M16 5v9"/><path d="M9.5 19v-5M14.5 19v-5"/></svg>
+          <span data-i18n="btn_piano_scales">钢琴练声曲</span>
+        </button>
       </div>
-      <div id="warmupsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+      <!-- 2 列紧凑圆角卡片网格（点击任意一张即弹出居中跟练倒计时进度弹窗） -->
+      <div id="warmupsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
     </section>
 
-    <!-- ==================== TAB 3: 练声工具 (5 合 1 聚合工作台) ==================== -->
-    <section id="toolsPanel" class="hidden space-y-5">
-      <!-- 5-in-1 Sub-tool Pill Selector -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" data-subtool="piano" class="subtool-btn sub-pill-active px-3.5 py-2 rounded-full border border-white/[0.08] text-xs font-semibold transition cursor-pointer" data-i18n="sub_piano">钢琴与练声曲</button>
-        <button type="button" data-subtool="tuner" class="subtool-btn px-3.5 py-2 rounded-full border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs font-semibold transition cursor-pointer" data-i18n="sub_tuner">实时音高仪</button>
-        <button type="button" data-subtool="range" class="subtool-btn px-3.5 py-2 rounded-full border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs font-semibold transition cursor-pointer" data-i18n="sub_range">音域声部测试</button>
-        <button type="button" data-subtool="fx" class="subtool-btn px-3.5 py-2 rounded-full border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs font-semibold transition cursor-pointer" data-i18n="sub_fx">人声特效棚</button>
-        <button type="button" data-subtool="metro" class="subtool-btn px-3.5 py-2 rounded-full border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs font-semibold transition cursor-pointer" data-i18n="sub_metro">节拍器与音叉</button>
+    <!-- ==================== TAB 3: 练声工具 (100% 复刻参考站 5 大模块形状：音高与音域 / 键盘 / 节拍器 / 人声效果 / 练声曲) ==================== -->
+    <section id="toolsPanel" class="hidden space-y-6">
+      <!-- 顶部简洁标题 + 5 枚并排胶囊切换条 -->
+      <div class="space-y-4">
+        <div class="space-y-1.5">
+          <h2 data-i18n="tools_title" class="text-2xl sm:text-3xl font-bold tracking-tight text-white">练声工具</h2>
+          <p data-i18n="tools_desc" class="text-xs sm:text-sm text-zinc-400">使用耳机，减少参考音对麦克风的干扰。</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-subtool="pitch" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.08] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_pitch">音高与音域</button>
+          <button type="button" data-subtool="keyboard" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_keyboard">键盘</button>
+          <button type="button" data-subtool="metro" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_metro">节拍器</button>
+          <button type="button" data-subtool="fx" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_fx">人声效果</button>
+          <button type="button" data-subtool="scales" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
+        </div>
       </div>
 
-      <!-- SUB 1: 钢琴与练声曲 (五度 / 八度 / 八度高音 / 十二度罗西尼 + 自定义音域 + 断点续播) -->
-      <section id="pianoPanel" class="studio-card rounded-3xl p-5 sm:p-7 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex items-center gap-1.5">
-            <button id="pianoOctDown" data-i18n="piano_oct_down" class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] transition cursor-pointer">◀ 降八度</button>
-            <span id="pianoOctLabel" class="px-3 py-2 rounded-xl studio-well font-mono text-xs text-zinc-300">C3 – C5</span>
-            <button id="pianoOctUp" data-i18n="piano_oct_up" class="px-3 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] transition cursor-pointer">升八度 ▶</button>
-            <div id="pianoActiveNote" class="ml-1 px-3 py-2 rounded-xl studio-well font-mono text-xs font-bold text-[#61EFCA]">C3 · 261.6 Hz</div>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-2 rounded-xl studio-well px-3 py-1.5 text-[11px] font-mono">
-              <span data-i18n="scale_speed_lbl" class="text-zinc-400 font-sans">速度</span>
-              <input id="vocalScaleBpm" type="range" min="60" max="180" step="5" value="95" class="w-24 cursor-pointer" />
-              <span id="vocalScaleBpmVal" class="text-[#61EFCA] font-bold w-14 text-right">95 BPM</span>
-            </div>
-            <button id="pianoSustainBtn" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition cursor-pointer">
-              延音踏板：开
-            </button>
-            <button id="pianoScaleBtn" class="px-4 py-2 rounded-xl mint-cta text-xs font-bold transition cursor-pointer">
-              ▶ 播放示范
-            </button>
-          </div>
+      <!-- SUB 1: 音高与音域 (参考站同款居中极简单卡：目标音 + 听参考音 + 大音名游标 + 自动锁定音域声部 + 双大按钮) -->
+      <section id="pitchPanel" class="studio-card rounded-3xl p-6 sm:p-8 space-y-6 text-center">
+        <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm">
+          <label for="tunerTargetSelect" data-i18n="tuner_target_lbl" class="text-zinc-400 font-medium">目标音</label>
+          <select id="tunerTargetSelect" class="px-3.5 py-2 rounded-xl studio-well text-zinc-100 font-medium text-xs sm:text-sm cursor-pointer focus:outline-none focus:border-[#61EFCA]"></select>
+          <button id="tunerPlayRefBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-[#61EFCA]/15 border border-white/[0.1] hover:border-[#61EFCA]/35 text-zinc-200 hover:text-[#61EFCA] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
+            <span>▶</span><span id="tunerPlayRefText">听 A4 · 440.0 Hz</span>
+          </button>
+          <select id="voiceRangeSelect" class="px-3 py-2 rounded-xl studio-well text-zinc-300 text-xs font-medium cursor-pointer">
+            <option value="male">男声 (75–450Hz)</option>
+            <option value="female">女声 (150–900Hz)</option>
+            <option value="full" selected>全音域</option>
+          </select>
         </div>
 
-        <div id="pianoKeysContainer" class="rounded-2xl overflow-hidden studio-well p-1.5 shadow-inner"></div>
-
-        <div class="pt-2 border-t border-white/[0.06] space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl studio-well px-3.5 py-2.5">
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span data-i18n="scale_range_lbl" class="text-zinc-400 font-semibold">练声音域（起调 → 终调）：</span>
-              <select id="vocalScaleStartKey" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.1] text-white font-mono text-xs cursor-pointer"></select>
-              <span class="text-zinc-500">→</span>
-              <select id="vocalScaleEndKey" class="px-2.5 py-1.5 rounded-lg bg-white/[0.06] border border-white/[0.1] text-white font-mono text-xs cursor-pointer"></select>
-              <span id="vocalScaleNowPlaying" class="ml-2 text-xs font-mono text-[#61EFCA]"></span>
-            </div>
-            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <button type="button" data-start="41" data-end="52" class="scale-preset-range px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition cursor-pointer" data-i18n="scale_p_male">男声 F2→E3</button>
-              <button type="button" data-start="48" data-end="55" class="scale-preset-range px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition cursor-pointer" data-i18n="scale_p_mid">标准 C3→G3</button>
-              <button type="button" data-start="55" data-end="64" class="scale-preset-range px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.12] text-zinc-300 border border-white/[0.08] transition cursor-pointer" data-i18n="scale_p_female">女声 G3→E4</button>
-            </div>
-          </div>
-          <div id="vocalScalesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
-        </div>
-      </section>
-
-      <!-- SUB 2: 实时音高仪 -->
-      <section id="tunerPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-5 border-b border-white/[0.06]">
-          <div>
-            <h2 data-i18n="tuner_title" class="text-base font-bold text-white">自由唱实时音高检测</h2>
-            <p id="tunerStatus" data-i18n="tuner_desc" class="text-xs text-zinc-400 mt-0.5">任意唱一个音或一段旋律，实时检测精确音高、音分偏差与连续音符序列。</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <select id="voiceRangeSelect" class="px-3 py-2 rounded-xl studio-well text-zinc-200 text-xs font-medium">
-              <option value="male">男声 (75–450Hz)</option>
-              <option value="female">女声 (150–900Hz)</option>
-              <option value="full" selected>全音域</option>
-            </select>
-            <button id="tunerClearBtn" data-i18n="tuner_clear" class="px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 text-xs font-medium border border-white/[0.08] cursor-pointer">清空</button>
-          </div>
-        </div>
-        <div class="rounded-2xl studio-well py-8 px-5 text-center mb-5">
-          <div id="tunerBigNote" class="text-7xl font-black tracking-tighter text-white leading-none mb-2">--</div>
-          <div class="flex items-center justify-center gap-3 font-mono text-xs mb-6">
-            <span id="tunerFreq" class="text-zinc-400">0.0 Hz</span>
+        <div class="py-3 space-y-2">
+          <div id="tunerBigNote" class="text-6xl sm:text-7xl font-black tracking-tighter text-white font-mono leading-none">–</div>
+          <div class="flex items-center justify-center gap-3 font-mono text-xs sm:text-sm">
+            <span id="tunerFreq" class="text-zinc-400">– Hz</span>
             <span class="text-zinc-600">·</span>
             <span id="tunerCents" class="text-[#61EFCA] font-bold">0¢</span>
             <span class="text-zinc-600">·</span>
             <span id="tunerStatusBadge" data-i18n="tuner_ready" class="px-2.5 py-0.5 rounded-full bg-white/[0.06] text-zinc-400">待机中</span>
           </div>
-          <div class="max-w-sm mx-auto mb-7">
-            <div class="flex justify-between text-[10px] font-mono text-zinc-500 mb-1.5">
-              <span data-i18n="tuner_flat">-50¢ 偏低</span><span data-i18n="tuner_center" class="text-[#61EFCA]">0¢ 准音中心</span><span data-i18n="tuner_sharp">+50¢ 偏高</span>
-            </div>
-            <div class="relative h-2 rounded-full bg-white/[0.06] border border-white/[0.08]">
-              <div class="absolute left-1/2 -top-1 -bottom-1 w-0.5 bg-[#61EFCA]/80 -translate-x-1/2"></div>
-              <div id="tunerNeedle" class="absolute top-1/2 w-3.5 h-3.5 rounded-full bg-[#61EFCA] shadow transition-all duration-75" style="left: 50%; transform: translate(-50%, -50%);"></div>
-            </div>
-          </div>
-          <button id="tunerToggleBtn" data-i18n="tuner_start" class="px-8 py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">开始实时监听</button>
         </div>
-        <div class="rounded-2xl studio-well p-4">
-          <div class="flex items-center justify-between text-xs mb-3">
-            <span data-i18n="tuner_seq_title" class="font-medium text-zinc-400">已识别音符序列</span>
-            <div class="flex gap-4 font-mono text-zinc-500">
-              <span><span data-i18n="tuner_notes_lbl">音符数</span> <strong id="tunerCount" class="text-white">0</strong></span>
-              <span><span data-i18n="tuner_range_lbl">音域</span> <strong id="tunerRange" class="text-[#61EFCA]">--</strong></span>
-            </div>
-          </div>
-          <div id="tunerNoteList" class="flex flex-wrap gap-2 min-h-[36px] items-center">
-            <span data-i18n="tuner_empty" class="text-xs text-zinc-500">唱出一个或多个音符后会自动记录在这里…</span>
-          </div>
-        </div>
-      </section>
 
-      <!-- SUB 3: 音域声部测试 -->
-      <section id="rangePanel" class="hidden studio-card rounded-3xl p-6 sm:p-8">
-        <div class="mb-5">
-          <h2 data-i18n="range_title" class="text-lg font-bold text-white">30 秒音域与声部测试</h2>
-          <p data-i18n="range_desc" class="text-xs text-zinc-400 mt-1">从最舒服的最低音唱到最高音（稳住 0.5 秒自动锁定），测算跨度并匹配声部。</p>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
-          <div class="rounded-2xl studio-well p-5 text-center">
-            <div data-i18n="range_low_lbl" class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">最低音</div>
-            <div id="rangeLowNote" class="text-3xl font-black font-mono text-sky-400">--</div>
+        <!-- 精密音分游标刻度条 -->
+        <div class="max-w-md mx-auto space-y-2">
+          <div class="relative h-2.5 rounded-full studio-well">
+            <div class="absolute left-1/2 -top-1 -bottom-1 w-0.5 bg-[#61EFCA]/80 -translate-x-1/2"></div>
+            <div id="tunerNeedle" class="absolute top-1/2 w-4 h-4 rounded-full bg-[#61EFCA] shadow-[0_0_12px_rgba(97,239,202,0.7)] transition-all duration-75" style="left: 50%; transform: translate(-50%, -50%);"></div>
           </div>
-          <div class="rounded-2xl studio-well p-5 text-center">
-            <div data-i18n="range_high_lbl" class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">最高音</div>
-            <div id="rangeHighNote" class="text-3xl font-black font-mono text-[#FF9500]">--</div>
-          </div>
-          <div class="rounded-2xl studio-well p-5 text-center">
-            <div data-i18n="range_span_lbl" class="text-[11px] uppercase tracking-wider text-zinc-500 mb-1">音域跨度</div>
-            <div id="rangeOctaves" class="text-3xl font-black font-mono text-[#61EFCA]">--</div>
+          <div class="flex justify-between text-[11px] font-mono text-zinc-500">
+            <span data-i18n="tuner_flat">偏低 −50</span>
+            <span class="text-[#61EFCA] font-bold">0</span>
+            <span data-i18n="tuner_sharp">+50 偏高</span>
           </div>
         </div>
-        <div id="rangeResultCard" class="hidden rounded-2xl bg-[#61EFCA]/10 border border-[#61EFCA]/30 p-5 mb-5">
-          <div data-i18n="range_match_lbl" class="text-xs uppercase tracking-wider text-[#61EFCA] font-semibold mb-1">匹配的声部类型</div>
-          <div id="rangeVoiceType" class="text-2xl font-extrabold text-white mb-1">--</div>
-          <p id="rangeVoiceDesc" class="text-xs text-zinc-300"></p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <button id="rangeTestBtn" data-i18n="range_btn" class="px-7 py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">开始测试音域</button>
-          <span id="rangeLiveHint" data-i18n="range_hint" class="text-xs text-zinc-400">已就绪 —— 点击开始，最低音和最高音各稳住唱半秒。</span>
-        </div>
-      </section>
 
-      <!-- SUB 4: 人声特效棚 -->
-      <section id="fxPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-5 border-b border-white/[0.06]">
-          <div>
-            <h2 data-i18n="fx_title" class="text-lg font-bold text-white">人声特效工作室</h2>
-            <p id="fxStatus" data-i18n="fx_desc" class="text-xs text-zinc-400 mt-1">录制或上传清唱干声，一键切换棚录预设、A/B 干湿对比并导出无损 WAV。</p>
+        <p id="tunerStatus" data-i18n="tuner_hint_line" class="text-xs sm:text-sm text-zinc-300">唱一个长音，观察指针是否靠近中线。</p>
+
+        <!-- 自动音域与声部实时追踪胶囊 -->
+        <div id="tunerSpanStrip" class="hidden max-w-md mx-auto rounded-2xl studio-well px-4 py-3 text-xs space-y-1">
+          <div class="flex items-center justify-center gap-3 font-mono">
+            <span class="text-zinc-400"><span data-i18n="range_low_lbl">最低音</span> <strong id="rangeLowNote" class="text-sky-400">--</strong></span>
+            <span class="text-zinc-600">→</span>
+            <span class="text-zinc-400"><span data-i18n="range_high_lbl">最高音</span> <strong id="rangeHighNote" class="text-[#FF9500]">--</strong></span>
+            <span class="text-zinc-600">·</span>
+            <strong id="rangeOctaves" class="text-[#61EFCA]">--</strong>
           </div>
-          <button id="fxAbBtn" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition cursor-pointer">
-            棚录特效已开启
+          <div id="rangeVoiceType" class="text-xs font-semibold text-white"></div>
+        </div>
+
+        <!-- 双大按钮（完全对齐参考站：录音测音准 + 开始检测） -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button id="tunerGoDiagBtn" type="button" data-i18n="tuner_go_diag" class="px-5 py-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-zinc-100 font-semibold text-sm transition cursor-pointer">
+            录音测音准
+          </button>
+          <button id="tunerToggleBtn" type="button" data-i18n="tuner_start" class="px-6 py-3 rounded-xl mint-cta font-bold text-sm inline-flex items-center gap-2 transition cursor-pointer">
+            开始检测
+          </button>
+          <button id="tunerClearBtn" type="button" data-i18n="tuner_clear" class="px-4 py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-zinc-400 hover:text-white text-xs font-medium transition cursor-pointer">
+            清空
           </button>
         </div>
-        <div>
-          <div data-i18n="fx_presets_lbl" class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-2.5">一键棚录预设</div>
-          <div class="flex flex-wrap gap-2">
-            <button data-preset="clean" data-i18n="fx_p_clean" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08] cursor-pointer">纯净棚录</button>
-            <button data-preset="pop" data-i18n="fx_p_pop" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-bold suno-cta cursor-pointer">流行广播</button>
-            <button data-preset="hall" data-i18n="fx_p_hall" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08] cursor-pointer">大音乐厅</button>
-            <button data-preset="lofi" data-i18n="fx_p_lofi" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08] cursor-pointer">复古温暖 Lo-Fi</button>
-            <button data-preset="double" data-i18n="fx_p_double" class="fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] text-zinc-300 border border-white/[0.08] cursor-pointer">双轨加厚</button>
+
+        <!-- 已识别音符序列 -->
+        <div id="tunerSeqWrap" class="hidden max-w-xl mx-auto rounded-2xl studio-well p-3.5 text-left">
+          <div class="flex items-center justify-between text-[11px] text-zinc-500 mb-2">
+            <span data-i18n="tuner_seq_title">已识别音符序列</span>
+            <span class="font-mono"><span data-i18n="tuner_notes_lbl">音符数</span> <strong id="tunerCount" class="text-white">0</strong> · <span data-i18n="tuner_range_lbl">音域</span> <strong id="tunerRange" class="text-[#61EFCA]">--</strong></span>
           </div>
+          <div id="tunerNoteList" class="flex flex-wrap gap-1.5"></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="rounded-2xl studio-well p-4">
-            <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_reverb" class="font-semibold text-zinc-300">空间混响</span><span id="fxReverbVal" class="font-mono text-[#61EFCA]">38%</span></div>
-            <input id="fxReverb" type="range" min="0" max="100" value="38" class="w-full cursor-pointer" />
+
+        <p data-i18n="tuner_footnote" class="text-[11px] text-zinc-500">
+          自动模式显示与最近音的偏差，选定目标后按该音实时计算，并自动记录你的最低音、最高音与匹配声部。
+        </p>
+      </section>
+
+      <!-- SUB 2: 键盘 (参考站同款 4 档音域快捷切换 + 25 键零延迟自由钢琴) -->
+      <section id="keyboardPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-oct="1" class="free-piano-range-btn px-3.5 py-2 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs font-mono font-semibold transition cursor-pointer">C1–C3</button>
+            <button type="button" data-oct="2" class="free-piano-range-btn px-3.5 py-2 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs font-mono font-semibold transition cursor-pointer">C2–C4</button>
+            <button type="button" data-oct="3" class="free-piano-range-btn sub-pill-active px-3.5 py-2 rounded-xl border border-white/[0.08] text-xs font-mono font-semibold transition cursor-pointer">C3–C5</button>
+            <button type="button" data-oct="4" class="free-piano-range-btn px-3.5 py-2 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 text-xs font-mono font-semibold transition cursor-pointer">C4–C6</button>
           </div>
-          <div class="rounded-2xl studio-well p-4">
-            <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_comp" class="font-semibold text-zinc-300">动态压缩力度</span><span id="fxCompVal" class="font-mono text-[#61EFCA]">78%</span></div>
-            <input id="fxComp" type="range" min="0" max="100" value="78" class="w-full cursor-pointer" />
-          </div>
-          <div class="rounded-2xl studio-well p-4">
-            <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_air" class="font-semibold text-zinc-300">空气感与明亮 EQ</span><span id="fxAirVal" class="font-mono text-[#61EFCA]">+38</span></div>
-            <input id="fxAir" type="range" min="-50" max="50" value="38" class="w-full cursor-pointer" />
-          </div>
-          <div class="rounded-2xl studio-well p-4">
-            <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_dbl" class="font-semibold text-zinc-300">人声双轨合唱</span><span id="fxDoubleVal" class="font-mono text-[#61EFCA]">35%</span></div>
-            <input id="fxDouble" type="range" min="0" max="100" value="35" class="w-full cursor-pointer" />
-          </div>
+          <div id="freePianoActiveNote" class="px-3 py-1.5 rounded-xl studio-well font-mono text-xs font-bold text-[#61EFCA]">C3 · 261.6 Hz</div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="rounded-2xl studio-well p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div data-i18n="fx_t1_lbl" class="text-[10px] font-bold uppercase tracking-wider text-[#61EFCA]">音轨 1 · 主唱人声</div>
-                <div id="fxVocalName" data-i18n="fx_t1_empty" class="text-xs font-medium text-zinc-400 truncate mt-0.5">暂未录音</div>
-              </div>
-              <button id="fxClearVocalBtn" data-i18n="tuner_clear" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 text-[11px] font-semibold transition cursor-pointer">清空</button>
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-zinc-500 mb-1"><span data-i18n="fx_vol">音量</span></div>
-              <input id="fxVocalVol" type="range" min="0" max="150" value="100" class="w-full cursor-pointer" />
-            </div>
+
+        <div id="freePianoKeysContainer" class="rounded-2xl overflow-hidden studio-well p-1.5"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-zinc-400">
+          <div class="space-y-0.5">
+            <div data-i18n="kb_sub_1" class="text-zinc-300 font-medium">25 键 · 点击或滑动琴键听音</div>
+            <div data-i18n="kb_sub_2" class="text-[11px] text-zinc-500">中央 C = C3 · 261.63 Hz，A3 = 440.0 Hz</div>
           </div>
-          <div class="rounded-2xl studio-well p-4 space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div data-i18n="fx_t2_lbl" class="text-[10px] font-bold uppercase tracking-wider text-sky-400">音轨 2 · 伴奏轨</div>
-                <div id="fxBeatName" data-i18n="fx_t2_empty" class="text-xs font-medium text-zinc-400 truncate mt-0.5">可选导入伴奏</div>
-              </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <label class="px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 text-[11px] font-semibold cursor-pointer transition">
-                  <span data-i18n="fx_import_beat">+ 导入伴奏</span>
-                  <input id="fxBeatUpload" type="file" accept="audio/*" class="hidden" />
-                </label>
-                <button id="fxClearBeatBtn" data-i18n="tuner_clear" class="hidden px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] text-zinc-300 text-[11px] font-semibold transition cursor-pointer">清空</button>
-              </div>
-            </div>
-            <div>
-              <div class="flex justify-between text-[11px] text-zinc-500 mb-1"><span data-i18n="fx_vol">音量</span></div>
-              <input id="fxBeatVol" type="range" min="0" max="150" value="85" class="w-full cursor-pointer" />
-            </div>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 pt-1">
-          <button id="fxRecordBtn" data-i18n="fx_rec" class="px-6 py-3 rounded-2xl mint-cta font-bold text-xs transition cursor-pointer">录制人声</button>
-          <label class="px-4 py-3 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.08] cursor-pointer transition">
-            <span data-i18n="fx_up_vocal">上传人声</span>
-            <input id="fxVocalUpload" type="file" accept="audio/*" class="hidden" />
-          </label>
-          <button id="fxPlayBtn" data-i18n="fx_preview" disabled class="px-5 py-3 rounded-2xl bg-white text-zinc-950 disabled:opacity-40 font-bold text-xs transition cursor-pointer">▶ 预览混音</button>
-          <button id="fxExportBtn" data-i18n="fx_export" disabled class="sm:ml-auto px-5 py-3 rounded-2xl bg-[#61EFCA]/15 hover:bg-[#61EFCA]/25 disabled:opacity-40 text-[#61EFCA] border border-[#61EFCA]/30 font-bold text-xs transition cursor-pointer">导出 WAV</button>
+          <button id="kbToScalesBtn" type="button" data-i18n="btn_piano_scales" class="px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-[#61EFCA]/15 border border-white/[0.1] hover:border-[#61EFCA]/35 text-zinc-200 hover:text-[#61EFCA] text-xs font-semibold transition cursor-pointer">
+            钢琴练声曲
+          </button>
         </div>
       </section>
 
-      <!-- SUB 5: 节拍器与 440Hz 标准音叉 -->
-      <section id="metroPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div class="rounded-2xl studio-well p-6 space-y-4">
-            <div data-i18n="metro_card_title" class="text-sm font-bold text-white">精准节拍器</div>
-            <div class="flex items-center justify-between">
-              <span id="metroBpmLabel" class="text-3xl font-black font-mono text-[#61EFCA]">90 BPM</span>
-              <button id="metroToggleBtn" data-i18n="metro_btn" class="px-5 py-2.5 rounded-xl mint-cta text-xs font-bold transition cursor-pointer">▶ 节拍器</button>
-            </div>
-            <input id="metroBpmRange" type="range" min="60" max="140" value="90" class="w-full cursor-pointer" />
+      <!-- SUB 3: 节拍器 (参考站同款极简居中超大 BPM 仪表 + 全宽滑块 + 发光启动钮) -->
+      <section id="metroPanel" class="hidden studio-card rounded-3xl p-8 sm:p-10 text-center space-y-6">
+        <div class="space-y-3">
+          <div id="metroBpmLabel" class="text-5xl sm:text-6xl font-black font-mono tracking-tight text-white">90 BPM</div>
+          <div class="flex items-center justify-center gap-2.5 pt-1">
+            <span class="metro-beat-dot w-2.5 h-2.5 rounded-full bg-white/15 transition-all duration-100"></span>
+            <span class="metro-beat-dot w-2.5 h-2.5 rounded-full bg-white/15 transition-all duration-100"></span>
+            <span class="metro-beat-dot w-2.5 h-2.5 rounded-full bg-white/15 transition-all duration-100"></span>
+            <span class="metro-beat-dot w-2.5 h-2.5 rounded-full bg-white/15 transition-all duration-100"></span>
           </div>
-          <div class="rounded-2xl studio-well p-6 flex flex-col justify-between gap-4">
-            <div>
-              <div data-i18n="ref_card_title" class="text-sm font-bold text-white">标准校准音叉</div>
-              <p data-i18n="ref_card_desc" class="text-xs text-zinc-400 mt-1">纯正 440.0 Hz 标准 A4 参考正弦波，用于开唱定调与耳音校准。</p>
+        </div>
+
+        <div class="max-w-md mx-auto">
+          <input id="metroBpmRange" type="range" min="40" max="210" value="90" class="w-full cursor-pointer" />
+          <div class="flex justify-between text-[11px] font-mono text-zinc-500 mt-1.5">
+            <span>40 BPM</span><span>90 BPM</span><span>210 BPM</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button id="metroToggleBtn" type="button" data-i18n="metro_btn" class="px-7 py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">
+            启动节拍器
+          </button>
+          <button id="refToneBtn" type="button" data-i18n="ref_btn" class="px-5 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
+            440Hz 标准音 A4
+          </button>
+        </div>
+      </section>
+
+      <!-- SUB 4: 人声效果 (参考站极简一键胶囊切换 + 可折叠专业 4 旋钮/伴奏叠录/无损 WAV 导出工作台) -->
+      <section id="fxPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div class="text-center space-y-4">
+          <p id="fxStatus" data-i18n="fx_desc_simple" class="text-xs sm:text-sm text-zinc-300">
+            试听最近一次分析或录制的干声，一键切换棚录效果并随时切回原声。
+          </p>
+
+          <!-- 一键效果按钮组（与参考站同款极简居中形状 + 完整选中高亮状态！） -->
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button type="button" id="fxQuickDryBtn" data-quick-fx="dry" data-i18n="fx_q_dry" class="fx-quick-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer">原声</button>
+            <button type="button" data-preset="pop" data-i18n="fx_p_pop" class="fx-preset-btn px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold suno-cta transition cursor-pointer">流行广播</button>
+            <button type="button" data-preset="hall" data-i18n="fx_p_hall" class="fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer">大音乐厅</button>
+            <button type="button" data-preset="lofi" data-i18n="fx_p_lofi" class="fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer">温暖 Lo-Fi</button>
+            <button type="button" data-preset="clean" data-i18n="fx_p_clean" class="fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer">纯净棚录</button>
+            <button type="button" data-preset="double" data-i18n="fx_p_double" class="fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer">双轨加厚</button>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button id="fxRecordBtn" type="button" data-i18n="fx_rec" class="px-6 py-3 rounded-xl mint-cta font-bold text-sm transition cursor-pointer">录制人声</button>
+            <label class="px-5 py-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-sm font-semibold border border-white/[0.1] cursor-pointer transition">
+              <span data-i18n="fx_up_vocal">上传人声</span>
+              <input id="fxVocalUpload" type="file" accept="audio/*" class="hidden" />
+            </label>
+            <button id="fxPlayBtn" type="button" data-i18n="fx_preview" disabled class="px-5 py-3 rounded-xl bg-white text-zinc-950 disabled:opacity-40 font-bold text-sm transition cursor-pointer">▶ 预览混音</button>
+            <button id="fxExportBtn" type="button" data-i18n="fx_export" disabled class="px-5 py-3 rounded-xl bg-[#61EFCA]/15 hover:bg-[#61EFCA]/25 disabled:opacity-40 text-[#61EFCA] border border-[#61EFCA]/30 font-bold text-sm transition cursor-pointer">导出 WAV</button>
+          </div>
+        </div>
+
+        <!-- 进阶棚录调音台（可折叠保持主卡片如参考站般极简，展开即是全功能 4 旋钮 + 双轨伴奏混音） -->
+        <details class="rounded-2xl studio-well p-4 sm:p-5 group">
+          <summary class="flex items-center justify-between cursor-pointer select-none list-none text-xs font-semibold text-zinc-300">
+            <span data-i18n="fx_adv_toggle">高级调音台 · 4 旋钮微调、A/B 干湿对比与导入伴奏轨</span>
+            <span class="text-zinc-500 transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div class="mt-4 pt-4 border-t border-white/[0.06] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-zinc-400" data-i18n="fx_ab_hint">干湿声实时对比：</span>
+              <button id="fxAbBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition cursor-pointer">
+                棚录特效已开启
+              </button>
             </div>
-            <button id="refToneBtn" data-i18n="ref_btn" class="w-full py-3 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.1] text-white text-xs font-semibold transition cursor-pointer">
-              440Hz 标准音 A4
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5">
+                <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_reverb" class="font-semibold text-zinc-300">空间混响</span><span id="fxReverbVal" class="font-mono text-[#61EFCA]">38%</span></div>
+                <input id="fxReverb" type="range" min="0" max="100" value="38" class="w-full cursor-pointer" />
+              </div>
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5">
+                <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_comp" class="font-semibold text-zinc-300">动态压缩力度</span><span id="fxCompVal" class="font-mono text-[#61EFCA]">78%</span></div>
+                <input id="fxComp" type="range" min="0" max="100" value="78" class="w-full cursor-pointer" />
+              </div>
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5">
+                <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_air" class="font-semibold text-zinc-300">空气感与明亮 EQ</span><span id="fxAirVal" class="font-mono text-[#61EFCA]">+38</span></div>
+                <input id="fxAir" type="range" min="-50" max="50" value="38" class="w-full cursor-pointer" />
+              </div>
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5">
+                <div class="flex justify-between text-xs mb-2"><span data-i18n="fx_k_dbl" class="font-semibold text-zinc-300">人声双轨合唱</span><span id="fxDoubleVal" class="font-mono text-[#61EFCA]">35%</span></div>
+                <input id="fxDouble" type="range" min="0" max="100" value="35" class="w-full cursor-pointer" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div data-i18n="fx_t1_lbl" class="text-[10px] font-bold uppercase tracking-wider text-[#61EFCA]">音轨 1 · 主唱人声</div>
+                    <div id="fxVocalName" data-i18n="fx_t1_empty" class="text-xs font-medium text-zinc-400 truncate mt-0.5">暂未录音</div>
+                  </div>
+                  <button id="fxClearVocalBtn" type="button" data-i18n="tuner_clear" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 text-[11px] font-semibold transition cursor-pointer">清空</button>
+                </div>
+                <input id="fxVocalVol" type="range" min="0" max="150" value="100" class="w-full cursor-pointer" />
+              </div>
+              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div data-i18n="fx_t2_lbl" class="text-[10px] font-bold uppercase tracking-wider text-sky-400">音轨 2 · 伴奏轨</div>
+                    <div id="fxBeatName" data-i18n="fx_t2_empty" class="text-xs font-medium text-zinc-400 truncate mt-0.5">可选导入伴奏</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <label class="px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 text-[11px] font-semibold cursor-pointer transition">
+                      <span data-i18n="fx_import_beat">+ 导入伴奏</span>
+                      <input id="fxBeatUpload" type="file" accept="audio/*" class="hidden" />
+                    </label>
+                    <button id="fxClearBeatBtn" type="button" data-i18n="tuner_clear" class="hidden px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] text-zinc-300 text-[11px] font-semibold transition cursor-pointer">清空</button>
+                  </div>
+                </div>
+                <input id="fxBeatVol" type="range" min="0" max="120" value="65" class="w-full cursor-pointer" />
+              </div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- SUB 5: 练声曲 (100% 像素级复刻 step_68.png 模块形状！) -->
+      <section id="scalesPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <!-- 顶行：钢琴练声曲 + 右侧副说明 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 data-i18n="drill_card_title" class="text-lg sm:text-xl font-bold text-white">钢琴练声曲</h3>
+          <span data-i18n="drill_card_sub" class="text-xs text-zinc-400">每句移半音 · 同调可单练</span>
+        </div>
+
+        <!-- 4 格等宽圆角曲目切换条：五度 / 八度 / 八度高音 / 十二度 -->
+        <div id="drillPatternTabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <!-- 实时简谱追光条（弹到哪一个音，对应数字格实时亮薄荷绿方块！） -->
+        <div id="drillScoreBar" class="rounded-2xl studio-well px-3 py-3 flex flex-wrap items-center justify-around gap-1.5 min-h-[60px]"></div>
+
+        <!-- 居中一行练声指引语 -->
+        <p id="drillTipText" class="text-center text-xs sm:text-sm text-zinc-400">
+          用「咪」连着唱一遍，上下行保持同样的音量。
+        </p>
+
+        <!-- 25 键同步高亮钢琴键盘 -->
+        <div id="pianoKeysContainer" class="rounded-2xl overflow-hidden studio-well p-1.5"></div>
+
+        <!-- 键盘下方左右对齐状态行：当前调 + 第 X / N 组 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono">
+          <span id="drillStatusLeft" class="text-[#61EFCA] font-bold">当前调 C3 · 最高音 G3</span>
+          <span id="drillStatusRight" class="text-zinc-400">1 / 8 组</span>
+        </div>
+
+        <!-- 1px 分割线下方：起调/终调 + 男/标准/女预设 + 全宽速度条/延音复选框 + 居中暂停/停止大按钮 -->
+        <div class="pt-4 border-t border-white/[0.07] space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <label class="inline-flex items-center gap-2 text-zinc-400">
+                <span data-i18n="scale_start_lbl">起调</span>
+                <select id="vocalScaleStartKey" class="px-3 py-2 rounded-xl studio-well text-white font-mono text-xs sm:text-sm cursor-pointer"></select>
+              </label>
+              <label class="inline-flex items-center gap-2 text-zinc-400">
+                <span data-i18n="scale_end_lbl">终调</span>
+                <select id="vocalScaleEndKey" class="px-3 py-2 rounded-xl studio-well text-white font-mono text-xs sm:text-sm cursor-pointer"></select>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button type="button" data-start="41" data-end="52" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_male">男声 F2–E3</button>
+              <button type="button" data-start="48" data-end="55" class="scale-preset-range sub-pill-active px-3.5 py-2 rounded-xl border border-white/[0.08] font-semibold transition cursor-pointer" data-i18n="scale_p_mid">标准 C3–G3</button>
+              <button type="button" data-start="55" data-end="64" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.08] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_female">女声 G3–E4</button>
+            </div>
+          </div>
+
+          <!-- 全宽速度滑块 + 延音踏板复选框 -->
+          <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+            <div class="flex-1 min-w-[200px] flex items-center gap-3">
+              <span data-i18n="scale_speed_lbl" class="text-zinc-400 shrink-0">速度</span>
+              <input id="vocalScaleBpm" type="range" min="60" max="180" step="5" value="95" class="flex-1 cursor-pointer" />
+              <span id="vocalScaleBpmVal" class="font-mono font-bold text-white w-16 text-right shrink-0">95 BPM</span>
+            </div>
+            <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer select-none shrink-0">
+              <input id="drillSustainCheckbox" type="checkbox" checked class="w-4 h-4 accent-[#61EFCA] rounded cursor-pointer" />
+              <span data-i18n="scale_sustain_lbl">延音踏板</span>
+            </label>
+          </div>
+
+          <!-- 居中大圆角主/次控制钮：播放示范(暂停/断点续播) + 停止(归零) -->
+          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <button id="pianoScaleBtn" type="button" class="min-w-[148px] px-7 py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">
+              ▶ 播放示范
+            </button>
+            <button id="drillStopResetBtn" type="button" disabled class="min-w-[128px] px-6 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-45 border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
+              ■ <span data-i18n="drill_stop_btn">停止</span>
             </button>
           </div>
+
+          <p data-i18n="drill_footer_hint" class="text-center text-[11px] text-zinc-500">
+            每句之间留一拍换气。更换曲目或音域会停止播放。
+          </p>
         </div>
       </section>
     </section>
 
-    <!-- ==================== TAB 4: 练习记录 (IndexedDB 原声持久保存) ==================== -->
+    <!-- ==================== TAB 4: 练习记录 ==================== -->
     <section id="historyPanel" class="hidden space-y-4">
       <div>
         <h2 data-i18n="history_title" class="text-xl font-bold text-white">我的练习记录</h2>
@@ -797,7 +846,6 @@
       <div id="historyList" class="space-y-3"></div>
     </section>
 
-    <!-- Minimal Footer -->
     <footer class="pt-6 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
       <span data-i18n="privacy_note">隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。</span>
       <div class="flex items-center gap-4">
@@ -807,7 +855,47 @@
     </footer>
   </main>
 
-  <!-- Founding Waitlist Modal ($9.9/mo -> $4.95/mo Founding, Direct Gmail Forward) -->
+  <!-- 专项练习居中跟练倒计时弹窗 (100% 复刻参考站 modalHtml 极简形状) -->
+  <div id="warmupGuideModal" class="fixed inset-0 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+    <div class="studio-card rounded-3xl max-w-md w-full p-6 sm:p-7 relative space-y-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <div id="warmupModalTag" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">开嗓热身</div>
+          <h3 id="warmupModalTitle" class="text-xl font-bold text-white mt-0.5">唇颤音开嗓</h3>
+        </div>
+        <button id="closeWarmupModalBtn" type="button" aria-label="Close" class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
+      </div>
+
+      <div class="text-center space-y-4">
+        <div id="warmupModalTime" class="text-5xl font-black font-mono tracking-wider text-white">01:30</div>
+        <div class="w-full h-2 rounded-full studio-well overflow-hidden">
+          <div id="warmupModalProgress" class="h-full bg-[#61EFCA] rounded-full transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <p id="warmupModalCue" class="text-sm text-zinc-200 leading-relaxed min-h-[44px]"></p>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <button id="warmupModalRefBtn" type="button" data-i18n="warmup_play_ref" class="px-5 py-3 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-zinc-100 text-sm font-semibold transition cursor-pointer">
+            ▶ 听参考音
+          </button>
+          <button id="warmupModalGoBtn" type="button" data-i18n="warmup_start_btn" class="px-6 py-3 rounded-xl mint-cta font-bold text-sm transition cursor-pointer">
+            开始跟练
+          </button>
+        </div>
+
+        <details class="text-left rounded-2xl studio-well p-3.5">
+          <summary data-i18n="warmup_steps_toggle" class="text-xs font-medium text-zinc-400 hover:text-zinc-200 cursor-pointer select-none list-none flex items-center justify-between">
+            <span>查看完整 3 步练习要点与体感</span>
+            <span>▾</span>
+          </summary>
+          <ul id="warmupModalSteps" class="mt-2.5 pt-2.5 border-t border-white/[0.06] space-y-1.5 text-xs leading-relaxed"></ul>
+        </details>
+
+        <p data-i18n="warmup_safe_note" class="text-[11px] text-zinc-500">用舒适的音高，感到不适就停下。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Founding Waitlist Modal -->
   <div id="waitlistModal" class="fixed inset-0 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4 z-50">
     <div class="studio-card rounded-3xl max-w-md w-full p-7 relative">
       <button id="closeModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
@@ -845,6 +933,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=99"></script>
+  <script type="module" src="./app.js?v=100"></script>
 </body>
 </html>

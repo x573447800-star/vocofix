@@ -1,5 +1,5 @@
 // VocalCheck — Vocal FX Studio（完整中英双语支持）
-import { isZh } from './i18n.js?v=99';
+import { isZh } from './i18n.js?v=100';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -336,10 +336,11 @@ export function initVolocoStudio() {
     if (beatGainNode) beatGainNode.gain.value = state.beatVol;
   };
 
-  const applyPreset = (key) => {
+  const applyPreset = (key, autoPlay = false) => {
     const p = PRESETS[key];
     if (!p) return;
     state.preset = key;
+    state.bypass = false;
     state.reverb = p.reverb;
     state.comp = p.comp;
     state.air = p.air;
@@ -350,17 +351,44 @@ export function initVolocoStudio() {
     airEl.value = p.air;
     dblEl.value = p.dbl;
 
+    const quickDry = document.getElementById('fxQuickDryBtn');
+    if (quickDry) {
+      quickDry.className = 'fx-quick-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer';
+    }
+    if (abBtn) {
+      abBtn.textContent = isZh() ? '棚录特效已开启' : 'FX ON (Studio)';
+      abBtn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition cursor-pointer';
+    }
+
     document.querySelectorAll('.fx-preset-btn').forEach((b) => {
       const active = b.getAttribute('data-preset') === key;
       b.className = active
-        ? 'fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-bold suno-cta transition shadow cursor-pointer'
-        : 'fx-preset-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 border border-white/[0.08] transition cursor-pointer';
+        ? 'fx-preset-btn px-4 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold suno-cta transition shadow cursor-pointer'
+        : 'fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer';
     });
     syncLabels();
+    if (autoPlay && (vocalBuffer || beatBuffer) && !isPlaying) startPlayback();
   };
 
   document.querySelectorAll('.fx-preset-btn').forEach((btn) => {
-    btn.addEventListener('click', () => applyPreset(btn.getAttribute('data-preset')));
+    btn.addEventListener('click', () => applyPreset(btn.getAttribute('data-preset'), true));
+  });
+
+  document.getElementById('fxQuickDryBtn')?.addEventListener('click', () => {
+    state.bypass = true;
+    const quickDry = document.getElementById('fxQuickDryBtn');
+    if (quickDry) {
+      quickDry.className = 'fx-quick-btn px-4 py-2.5 rounded-xl border border-transparent text-xs sm:text-sm font-bold suno-cta transition shadow cursor-pointer';
+    }
+    document.querySelectorAll('.fx-preset-btn').forEach((b) => {
+      b.className = 'fx-preset-btn px-4 py-2.5 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs sm:text-sm font-semibold transition cursor-pointer';
+    });
+    if (abBtn) {
+      abBtn.textContent = isZh() ? '原始干声 (关闭特效)' : 'RAW DRY (Bypass)';
+      abBtn.className = 'px-3.5 py-1.5 rounded-lg bg-zinc-800 text-zinc-300 border border-zinc-600 text-xs font-bold transition cursor-pointer';
+    }
+    syncLabels();
+    if ((vocalBuffer || beatBuffer) && !isPlaying) startPlayback();
   });
 
   reverbEl.addEventListener('input', () => { state.reverb = Number(reverbEl.value); syncLabels(); });
@@ -606,11 +634,23 @@ export function initVolocoStudio() {
   applyPreset('pop');
 
   return {
+    async loadExternalVocal(blob, label = '') {
+      if (!blob) return;
+      try {
+        const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
+        vocalBuffer = await tmpCtx.decodeAudioData(await blob.arrayBuffer());
+        tmpCtx.close();
+        if (vocalNameEl) {
+          vocalNameEl.textContent = label || (isZh() ? `最近一次分析 (${vocalBuffer.duration.toFixed(1)}秒)` : `Latest Analysis (${vocalBuffer.duration.toFixed(1)}s)`);
+        }
+        updateTrackButtons();
+      } catch {}
+    },
     stopAll() {
       stopPlayback();
       if (isRec) {
         isRec = false;
-        recBtn.textContent = isZh() ? '🎤 录制人声' : '🎤 Record Vocal';
+        recBtn.textContent = isZh() ? '录制人声' : 'Record Vocal';
         recBtn.classList.remove('pulse-ring');
         try { recBeatSrc?.stop(); recBeatCtx?.close(); } catch {}
         try { mediaRec?.stop(); } catch {}
