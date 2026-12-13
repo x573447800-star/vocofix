@@ -670,16 +670,16 @@
           <p data-i18n="tools_desc" class="text-xs sm:text-sm text-zinc-400">使用耳机，减少参考音对麦克风的干扰。</p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-          <button type="button" data-subtool="pitch" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_pitch">音高与音域</button>
+          <button type="button" data-subtool="scales" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
           <button type="button" data-subtool="keyboard" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_keyboard">键盘</button>
-          <button type="button" data-subtool="metro" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_metro">节拍器</button>
+          <button type="button" data-subtool="pitch" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_pitch">音高与音域</button>
           <button type="button" data-subtool="fx" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_fx">人声效果</button>
-          <button type="button" data-subtool="scales" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
+          <button type="button" data-subtool="metro" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_metro">节拍器</button>
         </div>
       </div>
 
       <!-- SUB 1: 音高与音域 (1:1 复刻参考站精密刻度表盘 + 目标音听音 + 录音测音准/开始检测双大钮) -->
-      <section id="pitchPanel" class="studio-card rounded-3xl p-6 sm:p-8 space-y-5 text-center">
+      <section id="pitchPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-5 text-center">
         <div class="flex flex-wrap items-center justify-center gap-2.5 text-sm">
           <label for="tunerTargetSelect" data-i18n="tuner_target_lbl" class="text-zinc-400 font-medium">目标音</label>
           <select id="tunerTargetSelect" class="px-3.5 py-2.5 rounded-xl studio-well text-zinc-100 font-medium text-sm cursor-pointer focus:outline-none focus:border-[#61EFCA]"></select>
@@ -870,8 +870,8 @@
         </details>
       </section>
 
-      <!-- SUB 5: 练声曲 (1:1 复刻参考站最新完整版：含高八度精准圆点 + 录音核对起调联动) -->
-      <section id="scalesPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-5">
+      <!-- SUB 5: 练声曲 (1:1 复刻参考站最新完整版：默认首屏展示 + 高八度精准圆点 + 录音核对起调联动) -->
+      <section id="scalesPanel" class="studio-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 data-i18n="drill_card_title" class="text-xl font-bold text-white">钢琴练声曲</h3>
           <span data-i18n="drill_card_sub" class="text-xs sm:text-sm text-zinc-400">每句移半音 · 同调可单练</span>
@@ -1027,6 +1027,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=104"></script>
+  <script type="module" src="./app.js?v=105"></script>
 </body>
 </html>
