@@ -34,7 +34,7 @@ html body :is(#headerCtaBtn,#installAppBtn,#langToggleBtn,#themeToggleBtn){box-s
 html body :is(#installAppBtn,#langToggleBtn,#themeToggleBtn){background:transparent!important;border-color:var(--border-soft)!important;color:var(--text-main)!important}
 html body :is(.text-zinc-400,.text-zinc-500,.text-zinc-600) {color:var(--text-sub)!important}
 html body :is(.text-zinc-100,.text-zinc-200,.text-zinc-300):not(.sub-pill-active):not(.mint-cta):not(.suno-cta) {color:var(--text-main)!important}
-html body :is(#warmupsPanel,#studioPanel,#toolsPanel,header,#warmupGuideModal,#diagPanel>div) [class*="text-[#61EFCA]"]:not(.sub-pill-active) {color:var(--text-main)!important}
+html body :is(#warmupsPanel,#studioPanel,#toolsPanel,#warmupGuideModal,#diagPanel>div) [class*="text-[#61EFCA]"]:not(.sub-pill-active) {color:var(--text-main)!important}
 html body :is(#playGoalBtn,#fxExportBtn,#fxAbBtn,#sampleDemoBtn,#warmupsToScalesBtn,#kbToScalesBtn) {
   background:var(--quiet)!important;border:1px solid var(--border-soft)!important;color:var(--text-main)!important;border-radius:10px
 }
@@ -151,7 +151,7 @@ html.theme-light .exercise-card .ex-art {filter:grayscale(1) brightness(.35);opa
   .play-history-btn {width:38px;height:38px}
 }
 @media(max-width:360px){#brandHomeBtn span {font-size:16px}#brandHomeBtn {gap:4px}.library-bar button {padding-inline:5px}}
-html body input[type=range]::-webkit-slider-thumb {background:var(--solid);border:2px solid var(--bg-card);box-shadow:none}
+html body #workArea input[type=range]::-webkit-slider-thumb {background:var(--solid);border:2px solid var(--bg-card);box-shadow:none}
 html body input[type=range] {background:var(--border-soft)}
 html body #diagPanel>details li>span:first-child {color:var(--text-main)!important;background:var(--quiet)!important}
 html body #diagPanel>details summary {color:var(--text-main)}
@@ -162,3 +162,10 @@ html body .main-nav .nav-btn.top-tab-active {font-weight:650}
 html body #workArea #studioPanel .fx-preset-btn[aria-pressed=true] {background:var(--solid)!important;color:var(--inverse)!important;box-shadow:none}
 html body #studioPanel input[type=range] {height:5px;display:block;margin:16px 0 8px}
 @media(max-width:900px){html body .main-nav .nav-btn {font-weight:600}}
+
+html body .studio-header #headerCtaBtn {color:var(--inverse)!important;background:var(--solid)!important}
+html body #workArea #diagPanel>details summary svg {color:var(--text-main)!important}
+html body #historyPanel h2,html body #diagPanel #heroTitle {color:var(--text-main)!important}
+html body #workArea #studioPanel input[type=range]::-webkit-slider-thumb {background:var(--solid)!important;border-color:var(--bg-card)!important}
+html body #workArea .take-title h3 {line-height:1.45}
+@media(max-width:365px){#brandHomeBtn span{display:none}}
