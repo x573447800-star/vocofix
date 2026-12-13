@@ -1,5 +1,5 @@
 // VocalCheck — Vocal FX Studio（完整中英双语支持）
-import { isZh } from './i18n.js?v=107';
+import { isZh } from './i18n.js?v=108';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -169,7 +169,7 @@ function buildVocalChain(ctx, params) {
   fxBusGain.gain.value = params.bypass ? 0 : 1;
 
   // 路由连接
-  input.connect(rawBypassGain).connect(limiter);
+  input.connect(rawBypassGain).connect(output);
 
   input.connect(hp).connect(lp).connect(presence).connect(airShelf).connect(comp).connect(makeup);
   makeup.connect(dryBus).connect(fxBusGain);
@@ -205,7 +205,12 @@ function buildVocalChain(ctx, params) {
 }
 
 // 将 AudioBuffer 编码为标准 16-bit PCM WAV Blob
-function encodeWav(audioBuffer) {
+export function mixDuration(vocal, beat, settings) {
+  const tail = settings.bypass ? 0 : settings.reverb ? 2.25 : 0.1;
+  return Math.max(vocal ? vocal.duration + tail : 0, beat?.duration || 0);
+}
+
+export function encodeWav(audioBuffer) {
   const numCh = audioBuffer.numberOfChannels;
   const sr = audioBuffer.sampleRate;
   const len = audioBuffer.length;
@@ -232,10 +237,14 @@ function encodeWav(audioBuffer) {
 
   const channels = [];
   for (let c = 0; c < numCh; c++) channels.push(audioBuffer.getChannelData(c));
+  let peak = 1;
+  for (const channel of channels) {
+    for (let i=0; i<len; i++) peak = Math.max(peak, Math.abs(channel[i]));
+  }
   let offset = 44;
   for (let i = 0; i < len; i++) {
     for (let c = 0; c < numCh; c++) {
-      const sample = Math.max(-1, Math.min(1, channels[c][i]));
+      const sample = Math.max(-1, Math.min(1, channels[c][i] / peak));
       view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
       offset += 2;
     }
@@ -279,10 +288,14 @@ export function initVolocoStudio() {
 
   let vocalBuffer = null;
   let beatBuffer = null;
-  let isRec = false;
+  let isRec = false, epoch = 0, customTake = false, exporting = false;
+  async function decode(blob) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    try { return await ctx.decodeAudioData(await blob.arrayBuffer()); }
+    finally { await ctx.close(); }
+  }
   let recStream = null;
   let mediaRec = null;
-  let recChunks = [];
   let recBeatCtx = null;
   let recBeatSrc = null;
 
@@ -294,14 +307,6 @@ export function initVolocoStudio() {
   let activeChain = null;
   let isPlaying = false;
 
-  const PRESET_ZH = {
-    clean: '纯净棚录',
-    pop: '流行广播',
-    hall: '大音乐厅',
-    lofi: '复古温暖 Lo-Fi',
-    double: '双轨加厚',
-  };
-
   const syncLabels = () => {
     const revStr = `${state.reverb}%`;
     const compStr = `${state.comp}%`;
@@ -312,25 +317,9 @@ export function initVolocoStudio() {
     document.getElementById('fxAirVal').textContent = airStr;
     document.getElementById('fxDoubleVal').textContent = dblStr;
 
-    // 同步右侧黑金奢华母带监听栏
-    const zh = isZh();
-    const luxPreset = document.getElementById('fxLuxPresetName');
-    const luxMode = document.getElementById('fxLuxModeLabel');
-    const luxRev = document.getElementById('fxLuxReverb');
-    const luxComp = document.getElementById('fxLuxComp');
-    const luxAir = document.getElementById('fxLuxAir');
-    const luxDbl = document.getElementById('fxLuxDbl');
-    if (luxPreset) luxPreset.textContent = zh ? (PRESET_ZH[state.preset] || state.preset) : (PRESETS[state.preset]?.name || state.preset);
-    if (luxMode) {
-      luxMode.textContent = zh
-        ? (state.bypass ? '直通监听 · 原始干声' : '棚录特效已开启 · 防削波限幅保护')
-        : (state.bypass ? 'Direct Monitor · Raw Dry' : 'Studio Chain Active · -1.5 dB Limiter');
-    }
-    if (luxRev) luxRev.textContent = revStr;
-    if (luxComp) luxComp.textContent = compStr;
-    if (luxAir) luxAir.textContent = airStr;
-    if (luxDbl) luxDbl.textContent = dblStr;
-
+    document.getElementById('fxVocalVolVal').textContent = vocalVolEl.value + '%';
+    document.getElementById('fxBeatVolVal').textContent = beatVolEl.value + '%';
+    abBtn.setAttribute('aria-pressed',String(!state.bypass));
     if (activeChain) activeChain.update(state);
     if (vocalGainNode) vocalGainNode.gain.value = state.vocalVol;
     if (beatGainNode) beatGainNode.gain.value = state.beatVol;
@@ -372,12 +361,13 @@ export function initVolocoStudio() {
 
     document.querySelectorAll('.fx-preset-btn').forEach((b) => {
       const active = b.getAttribute('data-preset') === key;
+      b.setAttribute('aria-pressed',String(active));
       b.className = active
         ? 'fx-preset-btn px-3.5 py-2 rounded-xl border border-transparent text-xs font-bold suno-cta transition shadow cursor-pointer'
         : 'fx-preset-btn px-3.5 py-2 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs font-semibold transition cursor-pointer';
     });
     syncLabels();
-    if (autoPlay && (vocalBuffer || beatBuffer) && !isPlaying) startPlayback();
+    if (!isRec && autoPlay && (vocalBuffer || beatBuffer) && !isPlaying) startPlayback();
   };
 
   document.querySelectorAll('.fx-preset-btn').forEach((btn) => {
@@ -433,7 +423,10 @@ export function initVolocoStudio() {
     syncLabels();
   });
 
+  let endTimer;
   const stopPlayback = () => {
+    if (isPlaying) statusEl.textContent = '';
+    clearTimeout(endTimer);
     isPlaying = false;
     try { vocalSrc?.stop(); } catch {}
     try { beatSrc?.stop(); } catch {}
@@ -446,8 +439,9 @@ export function initVolocoStudio() {
 
   const updateTrackButtons = () => {
     const zh = isZh();
-    playBtn.disabled = !vocalBuffer && !beatBuffer;
-    exportBtn.disabled = !vocalBuffer && !beatBuffer;
+    playBtn.disabled = isRec || (!vocalBuffer && !beatBuffer);
+    exportBtn.disabled = exporting || playBtn.disabled;
+    for(const control of [vocalUpload,beatUpload,clearBeatBtn,clearVocalBtn]) control.disabled = isRec;
     updateSimpleFxUI(isPlaying ? (state.bypass ? 'dry' : state.preset === 'hall' ? 'echo' : state.preset === 'lofi' ? 'warm' : null) : null);
     if (vocalBuffer) clearVocalBtn?.classList.remove('hidden');
     else {
@@ -463,6 +457,7 @@ export function initVolocoStudio() {
 
   clearVocalBtn?.addEventListener('click', () => {
     stopPlayback();
+    customTake = false;
     vocalBuffer = null;
     vocalUpload.value = '';
     updateTrackButtons();
@@ -487,36 +482,39 @@ export function initVolocoStudio() {
     }
     stopPlayback();
     playCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (playCtx.state === 'suspended') await playCtx.resume();
+    const context = playCtx;
+    if (context.state === 'suspended') await context.resume();
+    if (context !== playCtx) return;
 
     if (vocalBuffer) {
       activeChain = buildVocalChain(playCtx, state);
       vocalSrc = playCtx.createBufferSource();
       vocalSrc.buffer = vocalBuffer;
-      vocalSrc.loop = true;
       vocalGainNode = playCtx.createGain();
       vocalGainNode.gain.value = state.vocalVol;
       vocalSrc.connect(activeChain.input);
       activeChain.output.connect(vocalGainNode).connect(playCtx.destination);
-      vocalSrc.start(0);
     }
 
     if (beatBuffer) {
       beatSrc = playCtx.createBufferSource();
       beatSrc.buffer = beatBuffer;
-      beatSrc.loop = true;
       beatGainNode = playCtx.createGain();
       beatGainNode.gain.value = state.beatVol;
       beatSrc.connect(beatGainNode).connect(playCtx.destination);
-      beatSrc.start(0);
     }
 
+    const start = playCtx.currentTime + 0.025;
+    if (vocalBuffer) vocalSrc.start(start);
+    if (beatBuffer) beatSrc.start(start);
+    const duration = mixDuration(vocalBuffer,beatBuffer,state);
+    endTimer = setTimeout(()=>{ stopPlayback(); updateSimpleFxUI(null); },1000*(duration+0.05));
     isPlaying = true;
     playBtn.textContent = zh ? '⏹ 停止预览' : '⏹ Stop Preview';
     statusEl.textContent = vocalBuffer && beatBuffer
-      ? (zh ? '正在循环预览人声 + 伴奏混音，可实时调节旋钮或点击“清空”重录人声。' : 'Looping vocal + beat mix — tweak knobs or click "Clear" on Track 1 to re-record.')
+      ? (zh ? '正在预览人声 + 伴奏混音，可实时调节旋钮或点击“清空”重录人声。' : 'Playing vocal + beat mix — tweak knobs or click "Clear" on Track 1 to re-record.')
       : vocalBuffer
-        ? (zh ? '正在循环预览人声，可实时切换 5 套预设或对比干湿声！' : 'Looping vocal preview — switch presets or toggle FX ON / RAW DRY live!')
+        ? (zh ? '正在预览人声，可实时切换 5 套预设或对比干湿声！' : 'Playing vocal preview — switch presets or toggle FX ON / RAW DRY live!')
         : (zh ? '正在单独预览伴奏，点击“录制人声”即可跟着伴奏唱。' : 'Previewing backing track only — click Record Vocal to sing over it.');
   };
 
@@ -526,95 +524,98 @@ export function initVolocoStudio() {
   });
 
   // 录制干声（如果导入了伴奏，会自动同步播放伴奏让你跟着唱！）
+  function releaseMic() {
+    try { recBeatSrc?.stop(); } catch {}
+    recBeatCtx?.close().catch(()=>{});
+    recBeatCtx = recBeatSrc = null;
+    recStream?.getTracks().forEach(track=>track.stop());
+    recStream = null;
+    isRec = false;
+    recBtn.classList.remove('pulse-ring');
+    recBtn.textContent = isZh() ? '录制人声' : 'Record Vocal';
+    updateTrackButtons();
+  }
   recBtn.addEventListener('click', async () => {
     const zh = isZh();
     if (isRec) {
-      isRec = false;
-      recBtn.textContent = zh ? '录制人声' : 'Record Vocal';
-      recBtn.classList.remove('pulse-ring');
-      try { recBeatSrc?.stop(); recBeatCtx?.close(); } catch {}
-      await new Promise((r) => { mediaRec.onstop = r; mediaRec.stop(); });
-      recStream.getTracks().forEach((t) => t.stop());
-
-      const blob = new Blob(recChunks, { type: mediaRec.mimeType || 'audio/webm' });
-      const arr = await blob.arrayBuffer();
-      const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
-      vocalBuffer = await tmpCtx.decodeAudioData(arr);
-      tmpCtx.close();
-
-      if (vocalNameEl) vocalNameEl.textContent = zh ? `麦克风录音 (${vocalBuffer.duration.toFixed(1)}秒)` : `Mic Take (${vocalBuffer.duration.toFixed(1)}s)`;
-      statusEl.textContent = zh
-        ? `人声录制完成（${vocalBuffer.duration.toFixed(1)}秒），正在预览混音！`
-        : `Vocal captured (${vocalBuffer.duration.toFixed(1)}s)! Hit Preview Mix & toggle FX ON / RAW DRY.`;
-      updateTrackButtons();
-      startPlayback();
+      recBtn.disabled=true;
+      if(mediaRec.state !== 'inactive') mediaRec.stop();
       return;
     }
-
+    const id=++epoch;
+    stopPlayback();
+    recBtn.disabled=true;
     try {
-      stopPlayback();
-      recStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
       });
-      recChunks = [];
-      mediaRec = new MediaRecorder(recStream);
-      mediaRec.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
-      mediaRec.start();
-
-      if (beatBuffer) {
-        recBeatCtx = new (window.AudioContext || window.webkitAudioContext)();
-        recBeatSrc = recBeatCtx.createBufferSource();
-        recBeatSrc.buffer = beatBuffer;
-        const g = recBeatCtx.createGain();
-        g.gain.value = state.beatVol;
-        recBeatSrc.connect(g).connect(recBeatCtx.destination);
-        recBeatSrc.start(0);
+      if(id!==epoch) { stream.getTracks().forEach(t=>t.stop()); return; }
+      recStream=stream;
+      const chunks=[];
+      const recorder=mediaRec=new MediaRecorder(stream);
+      recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
+      recorder.onstop=async()=>{
+        if(id!==epoch) return;
+        releaseMic();
+        recBtn.disabled=true;
+        try {
+          const decoded=await decode(new Blob(chunks,{type:recorder.mimeType}));
+          if(id!==epoch) return;
+          customTake=true;
+          vocalBuffer=decoded;
+          vocalNameEl.textContent=(zh?'麦克风录音 · ':'Mic · ')+decoded.duration.toFixed(1)+'s';
+          statusEl.textContent=zh?'录制完成，点击预览混音试听。':'Ready to preview.';
+          updateTrackButtons();
+        } catch {
+          if(id===epoch) statusEl.textContent=zh?'录音无法读取，请再录一段。':'Recording could not be read. Try again.';
+        } finally { if(id===epoch) recBtn.disabled=false; }
+      };
+      if(beatBuffer) {
+        recBeatCtx=new (window.AudioContext || window.webkitAudioContext)();
+        recBeatSrc=recBeatCtx.createBufferSource();
+        recBeatSrc.buffer=beatBuffer;
+        const gain=recBeatCtx.createGain();
+        gain.gain.value=state.beatVol;
+        recBeatSrc.connect(gain).connect(recBeatCtx.destination);
       }
-
-      isRec = true;
-      recBtn.textContent = zh ? '⏹ 停止录制' : '⏹ Stop Recording';
+      recorder.start();
+      recBeatSrc?.start();
+      isRec=true;
+      updateTrackButtons();
+      recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
       recBtn.classList.add('pulse-ring');
-      statusEl.textContent = beatBuffer
-        ? (zh ? '正在跟伴奏录制人声（建议戴耳机监听，混音效果最干净）…' : 'Recording over your backing track (wear headphones for cleanest studio FX)...')
-        : (zh ? '正在录制干声… 唱完一段后点击停止。' : 'Recording dry vocal... Sing a phrase then click Stop.');
-    } catch (err) {
-      statusEl.textContent = zh ? `麦克风错误：${err.message}` : `Mic error: ${err.message}`;
-    }
+      statusEl.textContent=zh?(beatBuffer?'正在跟伴奏录音，请戴耳机。':'正在录制干声，唱完后点击停止录制。'):'Recording. Use headphones with backing tracks.';
+    } catch {
+      if(id===epoch) {
+        releaseMic();
+        statusEl.textContent=zh?'无法录音，请检查麦克风权限或上传人声。':'Check microphone permissions or upload a vocal.';
+      }
+    } finally { if(id===epoch) recBtn.disabled=false; }
   });
 
-  // 导入干声文件
-  vocalUpload.addEventListener('change', async (e) => {
-    const zh = isZh();
-    const file = e.target.files?.[0];
-    if (!file) return;
-    stopPlayback();
-    statusEl.textContent = zh ? `正在加载人声 "${file.name}"…` : `Loading vocal "${file.name}"...`;
-    const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
-    vocalBuffer = await tmpCtx.decodeAudioData(await file.arrayBuffer());
-    tmpCtx.close();
-    if (vocalNameEl) vocalNameEl.textContent = file.name;
-    updateTrackButtons();
-    statusEl.textContent = zh
-      ? `已加载 "${file.name}"（${vocalBuffer.duration.toFixed(1)}秒），点击“预览混音”即可试听！`
-      : `Loaded "${file.name}" (${vocalBuffer.duration.toFixed(1)}s). Click Preview Mix!`;
-  });
-
-  // 导入伴奏文件（自动停掉旧预览，防止串轨）
-  beatUpload.addEventListener('change', async (e) => {
-    const zh = isZh();
-    const file = e.target.files?.[0];
-    if (!file) return;
-    stopPlayback();
-    statusEl.textContent = zh ? `正在加载伴奏 "${file.name}"…` : `Loading backing track "${file.name}"...`;
-    const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
-    beatBuffer = await tmpCtx.decodeAudioData(await file.arrayBuffer());
-    tmpCtx.close();
-    beatNameEl.textContent = file.name;
-    updateTrackButtons();
-    statusEl.textContent = vocalBuffer
-      ? (zh ? '伴奏已加载！如果不需要混入刚才录的人声，请先点音轨 1 的“清空”。' : 'Backing track loaded! Click "Clear" on Track 1 if you want to re-record your vocal.')
-      : (zh ? '伴奏已就绪！点“预览混音”单独试听，或点“录制人声”直接跟唱。' : 'Backing track ready! Click Preview Mix to listen or Record Vocal to sing over it.');
-  });
+  for(const input of [vocalUpload,beatUpload]) {
+    input.addEventListener('change',async()=>{
+      const file=input.files?.[0];
+      if(!file || isRec) return;
+      input.value='';
+      stopPlayback();
+      const id=epoch;
+      statusEl.textContent=isZh()?'正在读取音频…':'Loading audio…';
+      try {
+        const audio=await decode(file);
+        if(id!==epoch) return;
+        stopPlayback();
+        const vocal=input===vocalUpload;
+        if(vocal) { vocalBuffer=audio; customTake=true; }
+        else beatBuffer=audio;
+        (vocal?vocalNameEl:beatNameEl).textContent=file.name+' · '+audio.duration.toFixed(1)+'s';
+        updateTrackButtons();
+        statusEl.textContent=isZh()?'音轨已就绪。跟伴奏录音时请戴耳机。':'Ready. Use headphones when recording with a backing track.';
+      } catch {
+        if(id===epoch) statusEl.textContent=isZh()?'无法读取该文件，请尝试 WAV 或 MP3。':'Try a WAV or MP3 file.';
+      }
+    });
+  }
 
   // 离线无损渲染导出 WAV
   exportBtn.addEventListener('click', async () => {
@@ -623,7 +624,11 @@ export function initVolocoStudio() {
     statusEl.textContent = zh ? '正在离线无损渲染棚录 WAV 成品…' : 'Rendering studio mix to WAV...';
     const baseBuf = vocalBuffer || beatBuffer;
     const sr = baseBuf.sampleRate;
-    const duration = Math.max((vocalBuffer ? vocalBuffer.duration + 1.5 : 0), beatBuffer ? Math.min(beatBuffer.duration, (vocalBuffer ? vocalBuffer.duration + 2 : beatBuffer.duration)) : 0);
+    const duration = mixDuration(vocalBuffer,beatBuffer,state);
+    const preset = state.bypass ? 'dry' : state.preset;
+    exporting = true;
+    exportBtn.disabled=true;
+    try {
     const offline = new OfflineAudioContext(2, Math.ceil(duration * sr), sr);
 
     if (vocalBuffer) {
@@ -650,21 +655,34 @@ export function initVolocoStudio() {
     const wavBlob = encodeWav(rendered);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(wavBlob);
-    a.download = `vocofix-${state.preset}-mix.wav`;
+    a.download = `vocofix-${preset}-mix.wav`;
     a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     statusEl.textContent = zh ? '棚录无损 WAV 成品已导出下载！' : 'Exported studio WAV mix!';
+    } catch {
+      statusEl.textContent=zh?'导出失败，请尝试较短的音频。':'Export failed. Try shorter tracks.';
+    } finally { exporting=false; updateTrackButtons(); }
   });
 
+  window.addEventListener('pagehide',()=>{
+    epoch++;
+    stopPlayback();
+    if (isRec) {
+      try { mediaRec.stop(); } catch {}
+      releaseMic();
+    }
+    recBtn.disabled=false;
+  });
   applyPreset('pop');
   updateSimpleFxUI(null);
 
   return {
     async loadExternalVocal(blob, label = '') {
-      if (!blob) return;
+      if (!blob || customTake || isRec) return;
       try {
-        const tmpCtx = new (window.AudioContext || window.webkitAudioContext)();
-        vocalBuffer = await tmpCtx.decodeAudioData(await blob.arrayBuffer());
-        tmpCtx.close();
+        const audio=await decode(blob);
+        if(customTake || isRec) return;
+        vocalBuffer=audio;
         if (vocalNameEl) {
           vocalNameEl.textContent = label || (isZh() ? `最近一次分析 (${vocalBuffer.duration.toFixed(1)}秒)` : `Latest Analysis (${vocalBuffer.duration.toFixed(1)}s)`);
         }
@@ -672,15 +690,15 @@ export function initVolocoStudio() {
       } catch {}
     },
     stopAll() {
+      epoch++;
       stopPlayback();
-      if (isRec) {
-        isRec = false;
-        recBtn.textContent = isZh() ? '录制人声' : 'Record Vocal';
-        recBtn.classList.remove('pulse-ring');
-        try { recBeatSrc?.stop(); recBeatCtx?.close(); } catch {}
-        try { mediaRec?.stop(); } catch {}
-        try { recStream?.getTracks().forEach((t) => t.stop()); } catch {}
+      if(isRec) {
+        try { mediaRec.stop(); } catch {}
+        releaseMic();
       }
+      recBtn.disabled=false;
+      statusEl.textContent='';
+      updateTrackButtons();
     },
   };
 }
