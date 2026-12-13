@@ -1,5 +1,5 @@
 // VocoFix PWA Service Worker — Network-First + 离线全功能兜底缓存
-const CACHE_NAME = 'vocofix-app-v24';
+const CACHE_NAME = 'vocofix-app-v25';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -8,7 +8,7 @@ const CORE_ASSETS = [
   './apple-touch-icon.png?v=95',
   './icon-192.png',
   './icon-512.png',
-  './app.js?v=108',
+  './app.js?v=111',
   './take-pair.js?v=107',
   './i18n.js?v=108',
   './coach-engine.js?v=102',
