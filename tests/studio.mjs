@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {mixDuration,encodeWav} from '../public/voloco-studio.js';
+const wet={reverb:38,bypass:false};
+assert.equal(mixDuration({duration:4},{duration:27},wet),27);
+assert.equal(mixDuration({duration:9},{duration:3},wet),11.25);
+assert.equal(mixDuration({duration:9},null,{bypass:true}),9);
+assert.equal(mixDuration(null,{duration:18},wet),18);
+const wav=encodeWav({numberOfChannels:2,sampleRate:48000,length:2,getChannelData:i=>i?[1,0]:[-2,2]});
+const data=await wav.arrayBuffer();
+const view=new DataView(data);
+assert.equal(data.byteLength,52);
+assert.equal(Buffer.from(data).toString('ascii',0,4),'RIFF');
+assert.equal(Buffer.from(data).toString('ascii',8,12),'WAVE');
+assert.equal(view.getUint16(22,true),2);
+assert.equal(view.getUint32(24,true),48000);
+assert.equal(view.getUint16(34,true),16);
+assert.deepEqual([44,46,48,50].map(i=>view.getInt16(i,true)),[-32768,16383,32767,0]);
+console.log('Mix duration, WAV header, stereo interleaving and peak scaling passed');

@@ -8,10 +8,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=107';
-import { initVolocoStudio } from './voloco-studio.js?v=107';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=107';
-import { FULL_I18N } from './i18n.js?v=107';
+} from './suno-features.js?v=108';
+import { initVolocoStudio } from './voloco-studio.js?v=108';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=108';
+import { FULL_I18N } from './i18n.js?v=108';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -1076,6 +1076,10 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
 
 // ======================== 顶栏 4 Tab + 练声工具 5 大子模块切换 ========================
 function switchMode(mode) {
+  if (mode === 'studio' || location.hash === '#studio') {
+    const hash = mode === 'diag' ? '' : '#' + mode;
+    window.history.replaceState(null,'',location.pathname+location.search+hash);
+  }
   if (isRecording) stopRecording();
   if (tunerActive) stopTuner();
   if (volocoCtrl) volocoCtrl.stopAll();
@@ -1087,6 +1091,7 @@ function switchMode(mode) {
     warmups: document.getElementById('warmupsPanel'),
     tools: document.getElementById('toolsPanel'),
     history: document.getElementById('historyPanel'),
+    studio: document.getElementById('studioPanel'),
   };
   Object.entries(panels).forEach(([k, el]) => {
     if (!el) return;
@@ -1290,7 +1295,10 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 switchSubTool('pitch');
+document.getElementById('fxOpenStudio').onclick=()=>switchMode('studio');
+if (location.hash === '#studio') switchMode('studio');
 if (location.hash === '#warmups') switchMode('warmups');
+if (location.hash === '#history') switchMode('history');
 if (location.hash === '#tools') switchMode('tools');
 if (location.hash === '#piano') {
   switchMode('tools');
