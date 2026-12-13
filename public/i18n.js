@@ -48,7 +48,7 @@ export const FULL_I18N = {
     cta_btn: '解锁 7 天声音修复计划 →',
     // 专项练习
     warmups_title: '专项练习',
-    warmups_desc: '挑一个目标，用一两分钟练一句。',
+    warmups_desc: '选一句唱不顺的歌词，跟练三步，再唱一次。',
     btn_piano_scales: '钢琴练声曲',
     warmup_play_ref: '听参考音',
     warmup_start_btn: '开始跟练',
