@@ -1,7 +1,7 @@
 // VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎：
 // 1. 独立「键盘」：C1–C3 / C2–C4(默认) / C3–C5 / C4–C6 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
 // 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
-import { isZh } from './i18n.js?v=108';
+import { isZh } from './i18n.js?v=119';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
@@ -398,9 +398,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       if (isPlaying) {
         playToggleBtn.textContent = zh ? '暂停' : 'Pause';
       } else if (isPaused) {
-        playToggleBtn.textContent = zh ? '▶ 继续示范' : '▶ Resume';
+        playToggleBtn.textContent = zh ? '▶ 继续' : '▶ Resume';
       } else {
-        playToggleBtn.textContent = zh ? '▶ 播放示范' : '▶ Play Demo';
+        playToggleBtn.textContent = zh ? '▶ 播放' : '▶ Play';
       }
     }
     if (stopResetBtn) {

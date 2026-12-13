@@ -8,10 +8,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=115';
-import { initVolocoStudio } from './voloco-studio.js?v=118';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=108';
-import { FULL_I18N } from './i18n.js?v=108';
+} from './suno-features.js?v=119';
+import { initVolocoStudio } from './voloco-studio.js?v=119';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=119';
+import { FULL_I18N } from './i18n.js?v=119';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
