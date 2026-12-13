@@ -416,7 +416,6 @@
       .nav-btn{grid-column:span 2;justify-content:center}.nav-btn:nth-last-child(-n+2){grid-column:span 3}}
     #studioPanel {max-width:1060px;margin-inline:auto}
     .presetRack,.mixActions {display:grid;gap:10px;width:100%;grid-template-columns:repeat(5,minmax(0,1fr))}
-    .mixActions {grid-template-columns:repeat(4,minmax(0,1fr))}
     #studioPanel .fx-preset-btn,.mixActions>* {width:100%;text-align:center;font-size:14px;padding:13px 6px;cursor:pointer}
     .fx-preset-btn[aria-pressed=true]{background:#61efca!important;color:#09251d!important}
     #studioPanel input[type=range]{accent-color:#61efca;height:20px}
@@ -425,7 +424,7 @@
     #studioPanel button:disabled,#studioPanel label:has(input:disabled){opacity:.45;cursor:default}
     #fxStatus:empty{display:none}
     #fxAbBtn{cursor:pointer}
-    @media(max-width:720px){.presetRack,.mixActions{grid-template-columns:repeat(2,minmax(0,1fr))}.presetRack button:last-child{grid-column:1/-1}}
+    @media(max-width:720px){.presetRack,.mixActions{grid-template-columns:repeat(2,minmax(0,1fr))}.presetRack button:last-child,.mixActions #fxRecordBtn{grid-column:1/-1}}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -970,10 +969,6 @@
                     <div id="fxBeatName"  class="text-xs font-medium text-zinc-400 truncate mt-0.5">可选导入伴奏</div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <label class="px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 text-xs font-semibold cursor-pointer transition">
-                      <span data-i18n="fx_import_beat">+ 导入伴奏</span>
-                      <input id="fxBeatUpload" type="file" accept="audio/*" class="sr-only" />
-                    </label>
                     <button id="fxClearBeatBtn" type="button" data-i18n="tuner_clear" class="hidden px-2.5 py-1 rounded-lg bg-white/[0.07] hover:bg-white/[0.15] text-zinc-300 text-xs font-semibold transition cursor-pointer">清空</button>
                   </div>
                 </div>
@@ -987,6 +982,10 @@
               <label class="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.1] cursor-pointer transition">
                 <span data-i18n="fx_up_vocal">上传人声</span>
                 <input id="fxVocalUpload" type="file" accept="audio/*" class="sr-only" />
+              </label>
+              <label class="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.1] cursor-pointer transition">
+                <span data-i18n="fx_import_beat">+ 导入伴奏</span>
+                <input id="fxBeatUpload" type="file" accept="audio/*" class="sr-only" />
               </label>
               <button id="fxPlayBtn" type="button" data-i18n="fx_preview" disabled class="px-4 py-2.5 rounded-xl bg-white text-zinc-950 disabled:opacity-40 font-bold text-xs transition cursor-pointer">▶ 预览混音</button>
               <button id="fxExportBtn" type="button" data-i18n="fx_export" disabled class="sm:ml-auto px-4 py-2.5 rounded-xl bg-[#61EFCA]/15 hover:bg-[#61EFCA]/25 disabled:opacity-40 text-[#61EFCA] border border-[#61EFCA]/30 font-bold text-xs transition cursor-pointer">导出 WAV</button>
