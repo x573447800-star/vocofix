@@ -478,6 +478,37 @@
     #fxStatus:empty{display:none}
     #fxAbBtn{cursor:pointer}
     @media(max-width:720px){.presetRack,.mixActions{grid-template-columns:repeat(2,minmax(0,1fr))}.presetRack button:last-child,.mixActions #fxRecordBtn{grid-column:1/-1}}
+    .scale-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px 20px;font-size:14px}
+    .scale-range,.scale-keys,.scale-tempo,.scale-speed,.scale-actions,.scale-presets {display:flex;align-items:center;gap:8px}
+    .scale-range {grid-column:1/-1;justify-content:space-between}
+    .scale-keys {gap:16px}
+    .scale-controls select {padding:6px 8px;min-height:38px;border-radius:10px}
+    .scale-controls button {min-width:0;min-height:40px;padding:7px 14px;font-size:14px;border-radius:10px;white-space:nowrap}
+    .scale-presets {gap:4px;background:var(--bg-well);padding:3px;border-radius:12px}
+    .scale-presets button {flex:1;min-height:32px;padding:4px 16px;background:transparent;border-color:transparent;color:var(--text-sub)}
+    .scale-speed {min-width:0;flex:1;white-space:nowrap;color:var(--text-sub)}
+    #vocalScaleBpm {width:0;min-width:44px;accent-color:var(--mint)}
+    #vocalScaleBpmVal {width:7ch;font-size:13px}
+    .scale-tempo {gap:14px}
+    #pianoScaleBtn {min-width:92px}
+    #scalesPanel {container-type:inline-size}
+    @container (max-width:650px) {
+      .scale-controls {grid-template-columns:1fr;gap:10px;font-size:13px}
+      .scale-actions {display:grid;grid-template-columns:1.2fr .8fr 1.25fr}
+      .scale-actions button,.scale-presets button {padding-inline:4px;font-size:13px}
+      .scale-presets {flex:1;max-width:240px}
+      #pianoScaleBtn {min-width:0}
+    }
+    @container (max-width:470px) {
+      .scale-range {align-items:stretch;flex-direction:column}
+      .scale-presets {max-width:none}
+      .scale-keys {justify-content:space-between;gap:6px}
+      .scale-keys label {flex:1;gap:5px}
+      .scale-keys select {min-width:0;flex:1;padding-inline:4px}
+      .scale-tempo {gap:10px}
+      .scale-speed {gap:5px}
+    }
+    @media(max-width:540px){#scalesPanel {padding:14px}#scalesPanel > * + * {margin-top:12px}}
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -890,16 +921,9 @@
           用「咪」连着唱一遍，上下行保持同样的音量。
         </p>
 
-        <div id="pianoKeysContainer" class="overflow-x-auto rounded-2xl studio-well p-1.5"></div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono">
-          <span id="drillStatusLeft" class="text-[#61EFCA] font-bold">当前调 C3 · 最高音 G3</span>
-          <span id="drillStatusRight" class="text-zinc-400">1 / 8 组</span>
-        </div>
-
-        <div class="pt-4 border-t border-white/[0.08] space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
-            <div class="flex flex-wrap items-center gap-2.5">
+        <div class="scale-controls">
+          <div class="scale-range">
+            <div class="scale-keys">
               <label class="inline-flex items-center gap-2 text-zinc-400">
                 <span data-i18n="scale_start_lbl">起调</span>
                 <select id="vocalScaleStartKey" class="px-3 py-2 rounded-xl studio-well text-white font-mono text-xs sm:text-sm cursor-pointer"></select>
@@ -909,40 +933,44 @@
                 <select id="vocalScaleEndKey" class="px-3 py-2 rounded-xl studio-well text-white font-mono text-xs sm:text-sm cursor-pointer"></select>
               </label>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <button type="button" data-start="53" data-end="64" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_male">男声 F2–E3</button>
-              <button type="button" data-start="60" data-end="67" class="scale-preset-range sub-pill-active px-3.5 py-2 rounded-xl border border-white/[0.09] font-semibold transition cursor-pointer" data-i18n="scale_p_mid">标准 C3–G3</button>
-              <button type="button" data-start="67" data-end="76" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_female">女声 G3–E4</button>
+            <div class="scale-presets">
+              <button type="button" data-start="53" data-end="64" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_male" title="F2–E3">男声</button>
+              <button type="button" data-start="60" data-end="67" class="scale-preset-range sub-pill-active px-3.5 py-2 rounded-xl border border-white/[0.09] font-semibold transition cursor-pointer" data-i18n="scale_p_mid" title="C3–G3">标准</button>
+              <button type="button" data-start="67" data-end="76" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_female" title="G3–E4">女声</button>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-            <div class="flex-1 min-w-[200px] flex items-center gap-3">
+          <div class="scale-tempo">
+            <label class="scale-speed">
               <span data-i18n="scale_speed_lbl" class="text-zinc-400 shrink-0">速度</span>
               <input id="vocalScaleBpm" type="range" min="60" max="180" step="5" value="95" class="flex-1 cursor-pointer" />
               <span id="vocalScaleBpmVal" class="font-mono font-bold text-white w-16 text-right shrink-0">95 BPM</span>
-            </div>
+            </label>
             <label class="inline-flex items-center gap-2 text-zinc-300 cursor-pointer select-none shrink-0">
               <input id="drillSustainCheckbox" type="checkbox" checked class="w-4 h-4 accent-[#61EFCA] rounded cursor-pointer" />
-              <span data-i18n="scale_sustain_lbl">延音踏板</span>
+              <span data-i18n="scale_sustain_lbl">延音</span>
             </label>
           </div>
 
-          <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <div class="scale-actions">
             <button id="pianoScaleBtn" type="button" class="min-w-[148px] px-7 py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">
-              ▶ 播放示范
+              ▶ 播放
             </button>
             <button id="drillStopResetBtn" type="button" disabled class="min-w-[118px] px-6 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-45 border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
               ■ <span data-i18n="drill_stop_btn">停止</span>
             </button>
             <button id="drillRecordCheckBtn" type="button" data-i18n="drill_record_check" class="px-6 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
-              录音核对起调
+              核对起调
             </button>
           </div>
 
-          <p data-i18n="drill_footer_hint" class="text-center text-xs text-zinc-500">
-            每句之间留一拍换气。更换曲目或音域会停止播放。
-          </p>
+        </div>
+
+        <div id="pianoKeysContainer" class="overflow-x-auto rounded-2xl studio-well p-1.5"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono">
+          <span id="drillStatusLeft" class="text-[#61EFCA] font-bold">当前调 C3 · 最高音 G3</span>
+          <span id="drillStatusRight" class="text-zinc-400">1 / 8 组</span>
         </div>
       </section>
     </section>
@@ -1113,6 +1141,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=118"></script>
+  <script type="module" src="./app.js?v=119"></script>
 </body>
 </html>
