@@ -8,7 +8,7 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=108';
+} from './suno-features.js?v=115';
 import { initVolocoStudio } from './voloco-studio.js?v=108';
 import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=108';
 import { FULL_I18N } from './i18n.js?v=108';
@@ -1078,6 +1078,40 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
 const drawer = document.getElementById('mobileRail');
 const menuButton = document.getElementById('openNav');
 const navigation = document.getElementById('primaryNav');
+const railToggle = document.getElementById('toggleRail');
+function updateRail() {
+  const mini = document.documentElement.classList.contains('rail-mini');
+  const zh = currentLang === 'zh';
+  railToggle.title = zh ? (mini?'展开侧栏':'收起侧栏') : (mini?'Expand sidebar':'Collapse sidebar');
+  railToggle.setAttribute('aria-label',railToggle.title);
+  railToggle.setAttribute('aria-expanded',String(!mini));
+  navigation.querySelectorAll('.nav-btn').forEach(btn=>{
+    if(mini) btn.title=btn.textContent.trim();
+    else btn.removeAttribute('title');
+  });
+}
+document.documentElement.classList.toggle('rail-mini',localStorage.getItem('vc_mini')==='1');
+railToggle.onclick = () => {
+  const mini=document.documentElement.classList.toggle('rail-mini');
+  localStorage.setItem('vc_mini',mini?'1':'0');
+  updateRail();
+  window.dispatchEvent(new Event('resize'));
+};
+updateRail();
+document.getElementById('langToggleBtn').addEventListener('click',updateRail);
+document.getElementById('recentItems').addEventListener('click', e=>{
+  const btn=e.target.closest('button[data-record]');
+  if(!btn) return;
+  switchMode('history');
+  const play=Array.from(document.querySelectorAll('#historyList [data-play-id]')).find(el=>el.dataset.playId===btn.dataset.record);
+  const card=play?.closest('.history-dark-card');
+  if(card) {
+    card.classList.add('recent-focus');
+    card.tabIndex=-1;
+    card.focus({preventScroll:true});
+    card.scrollIntoView({block:'center'});
+  }
+});
 const compactLayout = window.matchMedia('(max-width:900px)');
 function positionNav() {
   if (drawer.open) drawer.close();

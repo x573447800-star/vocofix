@@ -184,7 +184,24 @@ export function renderHistoryList() {
   if (!container) return;
   const zh = isZh();
   const list = getDiagnosisHistory();
+  const recents=document.getElementById('recentItems');
+  document.querySelector('#recentNav summary').textContent=zh?'最近练习':'Recent practice';
+  recents.replaceChildren();
+  for (const item of list.slice(0,8)) {
+    const entry=document.createElement('button');
+    entry.type='button';
+    entry.dataset.record=item.id;
+    entry.textContent=item.title || item.topIssue;
+    entry.title=entry.textContent;
+    const time=document.createElement('small');
+    time.textContent=item.ts;
+    entry.append(time);
+    recents.append(entry);
+  }
   if (!list.length) {
+    const hint=document.createElement('p');
+    hint.textContent=zh?'暂无练习记录':'No recent practice';
+    recents.append(hint);
     container.innerHTML = `
       <div class="studio-card rounded-2xl p-8 text-center">
         <p class="text-sm text-zinc-400">${zh ? '还没有练习记录。' : 'No vocal checks yet.'}</p>

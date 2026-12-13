@@ -390,36 +390,54 @@
     #listenCheck {border-left:3px solid #61efca;padding-left:12px;color:var(--text-main)}
     .exercise-card .ex-tag {max-width:78%;line-height:1.6}
     @media(max-width:800px){#warmupsGrid {grid-template-columns:1fr}}
-    :root {--rail:clamp(228px,19vw,268px)}
+    :root {--rail:260px;--side:#171717;--side-text:#ededed;--side-muted:#aaa;--hover:#232323;--selected:#303030}
+    html.theme-light {--side:#f9f9f9;--side-text:#242424;--side-muted:#686868;--hover:#efefef;--selected:#e8e8e8}
     .studio-header > div {max-width:none;padding-inline:0 28px}
-    .studio-header > div > div {height:68px}
-    #brandHomeBtn {height:100%;width:var(--rail);padding-left:30px;background:var(--bg-card);border-right:1px solid var(--border-soft)}
-    #brandHomeBtn span {font-size:22px}
-    #brandHomeBtn svg {width:35px;height:30px}
-    #rail {position:fixed;left:0;top:68px;bottom:0;width:var(--rail);background:var(--bg-card);border-right:1px solid var(--border-soft);overflow:auto;z-index:30}
-    #railPattern {position:absolute;bottom:3%;left:0;width:100%;color:var(--mint);pointer-events:none}
-    .main-nav {display:flex;flex-direction:column;gap:8px;padding:28px 14px}
-    .main-nav .nav-btn {display:flex;align-items:center;text-align:left;position:relative;gap:14px;padding:15px 16px;color:var(--text-sub);font-size:17px;line-height:1.45;font-weight:500;border-radius:13px;transition:background .16s,color .16s}
-    .main-nav .nav-btn svg {width:23px;height:23px;flex:none}
-    .main-nav .nav-btn:hover {background:var(--bg-well);color:var(--text-main)}
-    .main-nav .nav-btn.top-tab-active {color:var(--mint-deep);background:color-mix(in srgb,var(--mint) 12%,transparent);font-weight:650}
-    html:not(.theme-light) .main-nav .top-tab-active {color:var(--mint)}
-    .main-nav .top-tab-active::before {content:"";position:absolute;left:0;height:24px;width:3px;background:currentColor;border-radius:4px}
-    .main-nav::after {content:"";height:1px;background:var(--border-soft);margin:10px 14px;order:1}
-    #tabHistoryBtn {order:2}
+    .studio-header > div > div {height:64px}
+    #brandHomeBtn {height:100%;width:var(--rail);padding-left:18px;background:var(--side);border-right:1px solid var(--border-soft)}
+    #brandHomeBtn span {font-size:20px}
+    #brandHomeBtn svg {width:29px;height:26px;color:var(--side-text)}
+    #brandHomeBtn rect {fill:currentColor}
+    #toggleRail {position:absolute;left:calc(var(--rail) - 48px);display:grid;place-items:center;width:36px;height:36px;color:var(--side-text);border-radius:9px;cursor:pointer}
+    #toggleRail:hover {background:var(--selected)}
+    #rail {position:fixed;inset:64px auto 0 0;width:var(--rail);background:var(--side);border-right:1px solid var(--border-soft);overflow:auto;z-index:30}
+    .main-nav {display:flex;flex-direction:column;gap:3px;padding:10px}
+    .main-nav .nav-btn {display:flex;align-items:center;text-align:left;gap:13px;padding:11px 12px;color:var(--side-text);font-size:17px;line-height:24px;font-weight:400;border-radius:11px;transition:background .12s}
+    .main-nav .nav-btn svg {width:23px;height:23px;stroke-width:1.7;flex:none}
+    .main-nav .nav-btn:hover,#recentItems button:hover,#recentNav summary:hover {background:var(--hover)}
+    .main-nav .nav-btn.top-tab-active {background:var(--selected);font-weight:550}
+    #recentNav {margin-top:22px;color:var(--side-text)}
+    #recentNav summary {list-style:none;cursor:pointer;color:var(--side-muted);padding:9px 12px;font-size:14px;border-radius:10px;display:flex;align-items:center;gap:9px}
+    #recentNav summary::-webkit-details-marker {display:none}
+    #recentNav summary:after {content:"";width:7px;height:7px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(-45deg)}
+    #recentNav[open] summary:after {transform:rotate(45deg) translateY(-2px)}
+    #recentItems button {width:100%;display:block;text-align:left;cursor:pointer;border-radius:10px;font-size:15px;padding:8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #recentItems small {display:block;color:var(--side-muted);font-size:12px;margin-top:2px}
+    #recentItems p {color:var(--side-muted);font-size:13px;padding:6px 12px}
+    .history-dark-card.recent-focus {outline:2px solid var(--mint);outline-offset:2px;scroll-margin-top:86px}
+    @media(min-width:901px){
+      html.rail-mini {--rail:68px}
+      .rail-mini #brandHomeBtn {visibility:hidden}
+      .rail-mini #toggleRail {left:16px}
+      .rail-mini #rail {overflow-x:hidden}
+      .rail-mini .nav-btn {justify-content:center;padding-inline:0}
+      .rail-mini .nav-btn span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+      .rail-mini #recentNav {display:none}
+      .rail-mini .nav-btn:hover:after,.rail-mini .nav-btn:focus-visible:after {content:attr(title);position:fixed;left:74px;font-size:13px;background:var(--side-text);color:var(--side);border-radius:7px;padding:4px 10px;pointer-events:none}
+    }
     #workArea {margin-left:var(--rail);min-width:0;flex:1;background:radial-gradient(ellipse 65% 360px at 50% 0%,rgba(70,218,186,.055),transparent)}
     #workArea main {max-width:1080px;padding:36px clamp(24px,4vw,60px) 48px}
     #heroTitle {font-size:clamp(28px,3.2vw,42px);line-height:1.35}
     #openNav {display:none}
-    #mobileRail {margin:0;height:100dvh;max-height:none;width:min(288px,88vw);background:var(--bg-card);color:var(--text-main);border:0;padding:0}
+    #mobileRail {margin:0;height:100dvh;max-height:none;width:min(288px,88vw);background:var(--side);color:var(--text-main);border:0;padding:0}
     #mobileRail::backdrop {background:#02060bc2;backdrop-filter:blur(4px)}
     body:has(#mobileRail[open]) {overflow:hidden}
-    #mobileRail form {display:flex;align-items:center;justify-content:space-between;padding:14px 20px 14px 30px;border-bottom:1px solid var(--border-soft)}
+    #mobileRail form {display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px 22px}
     #mobileRail form button,#openNav {width:38px;height:38px;align-items:center;justify-content:center;border-radius:10px;background:var(--bg-well);cursor:pointer}
-    @media(max-height:670px){#railPattern {display:none}}
+
     @media(max-width:1040px){#warmupsGrid {grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:900px){
-      #rail {display:none}
+      #rail,#toggleRail {display:none}
       #workArea {margin:0}
       #workArea main {padding:24px 16px 42px}
       #openNav {display:flex;flex:none}
@@ -466,6 +484,9 @@
           <span class="font-bold tracking-tight text-lg text-white">VocoFix</span>
         </button>
 
+        <button id="toggleRail" type="button" aria-controls="rail" aria-expanded="true" aria-label="收起侧栏">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 4v16"/></svg>
+        </button>
         <div class="flex items-center gap-2 sm:gap-3">
           <button id="headerCtaBtn" type="button" data-i18n="header_trial" class="px-3 py-1.5 rounded-full bg-[#61EFCA]/12 hover:bg-[#61EFCA]/22 border border-[#61EFCA]/30 text-[#61EFCA] text-xs font-semibold transition cursor-pointer whitespace-nowrap">
             免费试用 7 天
@@ -511,8 +532,11 @@
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
           <span data-i18n="nav_history">练习记录</span>
         </button>
+        <details id="recentNav" open>
+          <summary>最近练习</summary>
+          <div id="recentItems"></div>
+        </details>
       </nav>
-      <svg id="railPattern" viewBox="0 0 250 145" fill="none" stroke="currentColor" aria-hidden="true"><path opacity="0.090" d="M-8 70 C68 120 63 5 130 73 S206 144 258 42"/><path opacity="0.097" d="M-8 72 C68 115 63 12 130 73 S206 135 258 44"/><path opacity="0.104" d="M-8 74 C68 110 63 19 130 73 S206 126 258 46"/><path opacity="0.111" d="M-8 76 C68 105 63 26 130 73 S206 117 258 48"/><path opacity="0.118" d="M-8 78 C68 100 63 33 130 73 S206 108 258 50"/><path opacity="0.125" d="M-8 80 C68 95 63 40 130 73 S206 99 258 52"/><path opacity="0.132" d="M-8 82 C68 90 63 47 130 73 S206 90 258 54"/><path opacity="0.139" d="M-8 84 C68 85 63 54 130 73 S206 81 258 56"/><path opacity="0.146" d="M-8 86 C68 80 63 61 130 73 S206 72 258 58"/><path opacity="0.153" d="M-8 88 C68 75 63 68 130 73 S206 63 258 60"/><path opacity="0.160" d="M-8 90 C68 70 63 75 130 73 S206 54 258 62"/><path opacity="0.167" d="M-8 92 C68 65 63 82 130 73 S206 45 258 64"/><path opacity="0.174" d="M-8 94 C68 60 63 89 130 73 S206 36 258 66"/><path opacity="0.181" d="M-8 96 C68 55 63 96 130 73 S206 27 258 68"/><path opacity="0.188" d="M-8 98 C68 50 63 103 130 73 S206 18 258 70"/></svg>
   </aside>
   <dialog id="mobileRail" aria-label="VocoFix">
     <form method="dialog"><strong class="text-xl">VocoFix</strong><button aria-label="关闭菜单" class="text-2xl">×</button></form>
@@ -1105,6 +1129,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=114"></script>
+  <script type="module" src="./app.js?v=115"></script>
 </body>
 </html>
