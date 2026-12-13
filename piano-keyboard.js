@@ -1,5 +1,5 @@
 // VocalCheck — 库乐队风格交互式大钢琴键盘（零延迟 Web Audio 钢琴合成 + 滑奏 + 电脑键盘 + 5 度自动练声音阶）
-import { isZh } from './i18n.js?v=96';
+import { isZh } from './i18n.js?v=98';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
