@@ -1,6 +1,6 @@
 // VocoFix 2.0 — 声乐练习室核心交互引擎（丝绸声波 + HPS+YIN + 4维声乐诊断 + 61半音对照重算 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
-import { buildLocalCoachReport } from './coach-engine.js?v=100';
+import { buildLocalCoachReport } from './coach-engine.js?v=101';
 import {
   saveDiagnosisHistory,
   renderHistoryList,
@@ -8,10 +8,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=100';
-import { initVolocoStudio } from './voloco-studio.js?v=100';
-import { initPianoKeyboard } from './piano-keyboard.js?v=100';
-import { FULL_I18N } from './i18n.js?v=100';
+} from './suno-features.js?v=101';
+import { initVolocoStudio } from './voloco-studio.js?v=101';
+import { initPianoKeyboard } from './piano-keyboard.js?v=101';
+import { FULL_I18N } from './i18n.js?v=101';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -110,8 +110,11 @@ tunerPlayRefBtn?.addEventListener('click', () => {
   playReferenceTone(midiToFreq(targetMidi), 1.25);
 });
 
-function playReferenceTone(freq, durSec = 1.1) {
+async function playReferenceTone(freq, durSec = 1.1) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state !== 'running') {
+    try { await ctx.resume(); } catch {}
+  }
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
@@ -121,9 +124,9 @@ function playReferenceTone(freq, durSec = 1.1) {
   osc.frequency.value = freq;
   osc2.frequency.value = freq * 2;
   const g2 = ctx.createGain();
-  g2.gain.value = 0.14;
+  g2.gain.value = 0.16;
   g.gain.setValueAtTime(0.001, now);
-  g.gain.linearRampToValueAtTime(0.22, now + 0.03);
+  g.gain.linearRampToValueAtTime(0.38, now + 0.03);
   g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
   osc.connect(g);
   osc2.connect(g2).connect(g);
@@ -997,21 +1000,24 @@ els.sampleDemoBtn?.addEventListener('click', async () => {
 // ======================== 440Hz 音叉 ========================
 let refOscCtx = null;
 let refOsc = null;
-els.refToneBtn?.addEventListener('click', () => {
+els.refToneBtn?.addEventListener('click', async () => {
   if (refOsc) {
     refOsc.stop();
     refOscCtx.close();
     refOsc = null;
     refOscCtx = null;
-    els.refToneBtn.textContent = currentLang === 'zh' ? '440Hz 标准音 A4' : '440Hz A4';
+    els.refToneBtn.textContent = currentLang === 'zh' ? '440Hz 标准音 A4' : '440Hz A4 Fork';
     return;
   }
   refOscCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (refOscCtx.state !== 'running') {
+    try { await refOscCtx.resume(); } catch {}
+  }
   refOsc = refOscCtx.createOscillator();
   const gain = refOscCtx.createGain();
   refOsc.type = 'sine';
   refOsc.frequency.value = 440.0;
-  gain.gain.value = 0.15;
+  gain.gain.value = 0.28;
   refOsc.connect(gain).connect(refOscCtx.destination);
   refOsc.start();
   els.refToneBtn.textContent = currentLang === 'zh' ? '⏹ 停止 440Hz' : '⏹ Stop 440Hz';
