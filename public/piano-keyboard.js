@@ -1,5 +1,5 @@
 // VocalCheck — 库乐队风格交互式大钢琴键盘（零延迟 Web Audio 钢琴合成 + 滑奏 + 电脑键盘 + 5 度自动练声音阶）
-import { isZh } from './i18n.js?v=30';
+import { isZh } from './i18n.js?v=95';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
@@ -482,16 +482,16 @@ const VOCAL_EXERCISES = [
     scalesGrid.innerHTML = VOCAL_EXERCISES.map((ex) => {
       const playing = scaleRunning && activeExerciseId === ex.id;
       return `
-        <div class="rounded-2xl p-4 ${playing ? 'bg-[#FA233B]/12 border-[#FF5E7E]/45' : 'bg-white/[0.02] hover:bg-white/[0.04] border-white/[0.07]'} border transition flex flex-col justify-between gap-3">
+        <div class="rounded-2xl p-4 ${playing ? 'bg-[#61EFCA]/12 border-[#61EFCA]/45' : 'bg-white/[0.025] hover:bg-white/[0.05] border-white/[0.08]'} border transition flex flex-col justify-between gap-3">
           <div>
             <div class="mb-1.5">
               <span class="font-bold text-sm text-white">${zh ? ex.titleZh : ex.titleEn}</span>
             </div>
-            <div class="font-mono text-[11px] font-semibold text-[#FF9500] bg-[#FA233B]/10 border border-[#FF5E7E]/20 rounded-lg px-2.5 py-1 mb-1.5 inline-block">${ex.notation}</div>
+            <div class="font-mono text-[11px] font-semibold text-[#61EFCA] bg-[#61EFCA]/10 border border-[#61EFCA]/25 rounded-lg px-2.5 py-1 mb-1.5 inline-block">${ex.notation}</div>
             <p class="text-[11px] text-zinc-400 leading-relaxed">${zh ? ex.tipZh : ex.tipEn}</p>
           </div>
           <div class="flex items-center justify-end">
-            <button type="button" data-ex-id="${ex.id}" class="play-vocal-ex-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${playing ? 'bg-rose-500 text-white' : 'bg-white/[0.08] hover:bg-[#FA233B] text-zinc-100 hover:text-white'}">
+            <button type="button" data-ex-id="${ex.id}" class="play-vocal-ex-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${playing ? 'bg-rose-500 text-white' : 'bg-white/[0.08] hover:bg-[#61EFCA] text-zinc-100 hover:text-[#06211B]'}">
               ${playing ? (zh ? '⏹ 停止示范' : '⏹ Stop') : (zh ? '▶ 示范播放' : '▶ Play Demo')}
             </button>
           </div>

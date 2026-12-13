@@ -1,63 +1,123 @@
-// VocalCheck AI — Suno-Style 三栏声乐工作台核心交互逻辑
+// VocoFix 2.0 — 声乐练习室核心交互引擎（丝绸声波 + HPS+YIN + 4维声乐诊断 + 61半音对照重算 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
-import { buildLocalCoachReport } from './coach-engine.js?v=86';
+import { buildLocalCoachReport } from './coach-engine.js?v=95';
 import {
   saveDiagnosisHistory,
   renderHistoryList,
   classifyVoiceType,
   initWarmupsUI,
   initMetronome,
-} from './suno-features.js?v=85';
-import { initVolocoStudio } from './voloco-studio.js?v=80';
-import { initPianoKeyboard } from './piano-keyboard.js?v=90';
-import { FULL_I18N } from './i18n.js?v=94';
+} from './suno-features.js?v=95';
+import { initVolocoStudio } from './voloco-studio.js?v=95';
+import { initPianoKeyboard } from './piano-keyboard.js?v=95';
+import { FULL_I18N } from './i18n.js?v=95';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
 
-// 声明模块控制器引用（避免 TDZ）
 let volocoCtrl = null;
 let pianoCtrl = null;
+let lastReport = null;
+let lastMetrics = null;
+let lastPitchHistory = [];
+let lastAudioUrl = null;
+let liveRmsLevel = 0.08;
 
-// 自动识别浏览器语言（美国/海外默认 EN，中文系统默认中文），支持一键全站中英秒切
+// ======================== 语言 & 明暗主题 ========================
 let currentLang = localStorage.getItem('vc_lang') || ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
-
-// Apple 浅色 / 深色外观切换（默认深色，支持一键切换并持久化）
 let currentTheme = localStorage.getItem('vc_theme') || 'dark';
+
+function freqToMidi(freq) {
+  return 69 + 12 * Math.log2(freq / 440);
+}
+function midiToFreq(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+function midiToNoteName(midiFloat) {
+  const rounded = Math.round(midiFloat);
+  const name = NOTE_NAMES[((rounded % 12) + 12) % 12];
+  const octave = Math.floor(rounded / 12) - 1;
+  const cents = Math.round((midiFloat - rounded) * 100);
+  return { note: `${name}${octave}`, cents, rounded };
+}
+
 function applyThemeUI() {
   const isLight = currentTheme === 'light';
   document.documentElement.classList.toggle('theme-light', isLight);
   document.documentElement.classList.toggle('dark', !isLight);
   const metaTheme = document.getElementById('metaThemeColor');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#F5F5F7' : '#000000');
-  const sun = document.getElementById('themeIconSun');
-  const moon = document.getElementById('themeIconMoon');
-  if (sun && moon) {
-    // 深色下显示太阳（点它切浅色），浅色下显示弯月（点它切深色）
-    sun.classList.toggle('hidden', isLight);
-    moon.classList.toggle('hidden', !isLight);
-  }
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#F5F7FA' : '#0C1017');
+  document.getElementById('themeIconSun')?.classList.toggle('hidden', isLight);
+  document.getElementById('themeIconMoon')?.classList.toggle('hidden', !isLight);
+  if (lastPitchHistory.length && lastReport) drawReportDualChart(lastPitchHistory, lastReport.hotspots || []);
 }
 applyThemeUI();
+
 document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
   currentTheme = currentTheme === 'light' ? 'dark' : 'light';
   localStorage.setItem('vc_theme', currentTheme);
   applyThemeUI();
-  if (typeof drawPitchGraph === 'function') drawPitchGraph(pitchHistory);
+});
+
+// ======================== 61 半音对照音下拉框 ========================
+const goalSelect = document.getElementById('goalNoteSelect');
+const playGoalBtn = document.getElementById('playGoalBtn');
+
+function populateGoalSelect() {
+  if (!goalSelect) return;
+  const prev = goalSelect.value || 'auto';
+  const zh = currentLang === 'zh';
+  const opts = [`<option value="auto">${zh ? '旋律 · 就近比对' : 'Melody · Nearest Note'}</option>`];
+  for (let m = 36; m <= 96; m++) {
+    const label = midiToNoteName(m).note;
+    const hz = midiToFreq(m).toFixed(1);
+    opts.push(`<option value="${m}">${label} · ${hz} Hz</option>`);
+  }
+  goalSelect.innerHTML = opts.join('');
+  goalSelect.value = prev;
+  playGoalBtn?.classList.toggle('hidden', goalSelect.value === 'auto');
+}
+
+function playReferenceTone(freq, durSec = 1.1) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const osc2 = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc2.type = 'triangle';
+  osc.frequency.value = freq;
+  osc2.frequency.value = freq * 2;
+  const g2 = ctx.createGain();
+  g2.gain.value = 0.14;
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.22, now + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+  osc.connect(g);
+  osc2.connect(g2).connect(g);
+  g.connect(ctx.destination);
+  osc.start(now);
+  osc2.start(now);
+  osc.stop(now + durSec + 0.05);
+  osc2.stop(now + durSec + 0.05);
+  setTimeout(() => ctx.close().catch(() => {}), (durSec + 0.15) * 1000);
+}
+
+goalSelect?.addEventListener('change', () => {
+  const isAuto = goalSelect.value === 'auto';
+  playGoalBtn?.classList.toggle('hidden', isAuto);
+  if (lastPitchHistory.length) renderNoteAuditTable(lastPitchHistory);
+});
+
+playGoalBtn?.addEventListener('click', () => {
+  const m = Number(goalSelect?.value);
+  if (Number.isFinite(m)) playReferenceTone(midiToFreq(m), 1.2);
 });
 
 function applyReportLanguageUI() {
   const isZh = currentLang === 'zh';
-  document.documentElement.lang = isZh ? 'zh-CN' : 'en';
-  const pillZh = document.getElementById('langPillZh');
-  const pillEn = document.getElementById('langPillEn');
-  if (pillZh && pillEn) {
-    pillZh.className = isZh
-      ? 'px-2 py-0.5 rounded-full bg-white/[0.14] text-white shadow-sm transition'
-      : 'px-2 py-0.5 rounded-full text-zinc-500 hover:text-zinc-300 transition';
-    pillEn.className = !isZh
-      ? 'px-2 py-0.5 rounded-full bg-white/[0.14] text-white shadow-sm transition'
-      : 'px-2 py-0.5 rounded-full text-zinc-500 hover:text-zinc-300 transition';
-  }
+  const langLabel = document.getElementById('langLabel');
+  if (langLabel) langLabel.textContent = isZh ? 'EN' : '中文';
 
   const dict = FULL_I18N[currentLang] || FULL_I18N.en;
   document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -68,38 +128,24 @@ function applyReportLanguageUI() {
   const hero = document.getElementById('heroTitle');
   if (hero) {
     hero.innerHTML = isZh
-      ? '30 秒听出你<span class="voice-gradient">高音挤卡</span>与漏气的真实原因。'
-      : 'Find why your <span class="voice-gradient">voice</span> strains in 30 seconds.';
-  }
-
-  const recText = document.getElementById('recordBtnText');
-  if (recText && !document.getElementById('recordBtn')?.classList.contains('pulse-ring')) {
-    recText.textContent = isZh ? '开始 30 秒声学诊断' : 'Run 30s Acoustic Check';
-  }
-  const sampleBtn = document.getElementById('sampleBtn');
-  if (sampleBtn) sampleBtn.textContent = isZh ? '⚡ 试听演示案例' : '⚡ Try Demo Clip';
-
-  const abBtn = document.getElementById('fxAbBtn');
-  if (abBtn) {
-    const isRaw = abBtn.textContent.includes('RAW') || abBtn.textContent.includes('干声');
-    abBtn.textContent = isZh ? (isRaw ? '原始干声 (关闭特效)' : '棚录特效已开启') : (isRaw ? 'RAW DRY (Bypass)' : 'FX ON (Studio)');
+      ? '唱一段，<span class="mint-gradient-text">看见你的声音</span>'
+      : 'Sing a Phrase, <span class="mint-gradient-text">See Your Voice</span>';
   }
 
   const map = {
-    reportTitleLabel: isZh ? '声乐教练诊断报告' : 'Coach Diagnostic Report',
+    reportTitleLabel: isZh ? '完整声音诊断报告' : 'Complete Vocal Diagnostic Report',
     reportUnitLabel: isZh ? '/ 100 分' : '/ 100',
     lblPitch: isZh ? '音准' : 'Pitch',
     lblThroat: isZh ? '喉位放松' : 'Throat',
     lblBreath: isZh ? '气息支撑' : 'Breath',
     lblBlend: isZh ? '换声衔接' : 'Blend',
-    reportDrillHeading: isZh ? '专属 2 分钟急救练声处方' : 'Your Instant 2-Minute Fix',
+    reportDrillHeading: isZh ? '下一步怎么练 · 专属 2 分钟急救处方' : 'Next Step · Your 2-Minute Fix Drill',
   };
   Object.entries(map).forEach(([id, txt]) => {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
   });
 
-  // 同步声部下拉框选项与弹窗输入框提示语
   const vr = document.getElementById('voiceRangeSelect');
   if (vr && vr.options.length === 3) {
     vr.options[0].textContent = isZh ? '男声 (75–450Hz)' : 'Male (75–450Hz)';
@@ -111,10 +157,16 @@ function applyReportLanguageUI() {
   const goalIn = document.getElementById('leadGoal');
   if (goalIn) goalIn.placeholder = isZh ? '你最想解决的声音问题（如高音挤卡）' : 'Your #1 vocal goal (e.g. easier high notes)';
 
-  // 联动刷新 2 分钟速效修复卡片、历史列表与钢琴按钮语言
+  populateGoalSelect();
   initWarmupsUI();
   renderHistoryList();
   if (pianoCtrl) pianoCtrl.syncLang();
+  if (hasRenderedReport && lastMetrics) {
+    const refreshed = buildLocalCoachReport(lastMetrics, currentLang);
+    renderReport(refreshed, null, '__demo__', lastPitchHistory, false);
+  } else if (lastPitchHistory.length) {
+    renderNoteAuditTable(lastPitchHistory);
+  }
 }
 
 document.getElementById('langToggleBtn')?.addEventListener('click', () => {
@@ -123,32 +175,41 @@ document.getElementById('langToggleBtn')?.addEventListener('click', () => {
   applyReportLanguageUI();
 });
 
+// ======================== DOM 引用 ========================
 const els = {
   recordBtn: document.getElementById('recordBtn'),
   recordBtnText: document.getElementById('recordBtnText'),
-  recordDot: document.getElementById('recordDot'),
   fileInput: document.getElementById('fileInput'),
+  sampleDemoBtn: document.getElementById('sampleDemoBtn'),
   refToneBtn: document.getElementById('refToneBtn'),
-  sampleBtn: document.getElementById('sampleBtn'),
   statusText: document.getElementById('statusText'),
+  statusDot: document.getElementById('statusDot'),
   liveNote: document.getElementById('liveNote'),
   liveCents: document.getElementById('liveCents'),
   timerDisplay: document.getElementById('timerDisplay'),
-  canvas: document.getElementById('pitchCanvas'),
-  canvasOverlay: document.getElementById('canvasOverlay'),
+  silkCanvas: document.getElementById('silkWaveCanvas'),
+  livePitchOverlay: document.getElementById('livePitchOverlay'),
   reportSection: document.getElementById('reportSection'),
+  reportAudioWrap: document.getElementById('reportAudioWrap'),
+  reportAudioPlayer: document.getElementById('reportAudioPlayer'),
+  reportDualCanvas: document.getElementById('reportDualCanvas'),
   engineBadge: document.getElementById('engineBadge'),
   overallScore: document.getElementById('overallScore'),
   vocalRange: document.getElementById('vocalRange'),
   avgCents: document.getElementById('avgCents'),
+  statVoicedRatio: document.getElementById('statVoicedRatio'),
+  statPeakDb: document.getElementById('statPeakDb'),
   scorePitch: document.getElementById('scorePitch'),
   scoreThroat: document.getElementById('scoreThroat'),
   scoreBreath: document.getElementById('scoreBreath'),
   scoreBlend: document.getElementById('scoreBlend'),
   coachSummary: document.getElementById('coachSummary'),
   issuesGrid: document.getElementById('issuesGrid'),
+  noteAuditTable: document.getElementById('noteAuditTable'),
+  auditSubtitle: document.getElementById('auditSubtitle'),
   drillName: document.getElementById('drillName'),
   drillSteps: document.getElementById('drillSteps'),
+  jumpDrillBtn: document.getElementById('jumpDrillBtn'),
   unlockPlanBtn: document.getElementById('unlockPlanBtn'),
   headerCtaBtn: document.getElementById('headerCtaBtn'),
   waitlistModal: document.getElementById('waitlistModal'),
@@ -157,50 +218,79 @@ const els = {
   leadEmail: document.getElementById('leadEmail'),
   leadGoal: document.getElementById('leadGoal'),
   waitlistFeedback: document.getElementById('waitlistFeedback'),
-  tabDiagBtn: document.getElementById('tabDiagBtn'),
-  tabTunerBtn: document.getElementById('tabTunerBtn'),
-  diagPanel: document.getElementById('diagPanel'),
-  tunerPanel: document.getElementById('tunerPanel'),
+  // Tuner
+  voiceRangeSelect: document.getElementById('voiceRangeSelect'),
   tunerToggleBtn: document.getElementById('tunerToggleBtn'),
   tunerClearBtn: document.getElementById('tunerClearBtn'),
-  tunerStatus: document.getElementById('tunerStatus'),
   tunerBigNote: document.getElementById('tunerBigNote'),
   tunerFreq: document.getElementById('tunerFreq'),
   tunerCents: document.getElementById('tunerCents'),
   tunerStatusBadge: document.getElementById('tunerStatusBadge'),
   tunerNeedle: document.getElementById('tunerNeedle'),
+  tunerStatus: document.getElementById('tunerStatus'),
   tunerCount: document.getElementById('tunerCount'),
   tunerRange: document.getElementById('tunerRange'),
   tunerNoteList: document.getElementById('tunerNoteList'),
-  voiceRangeSelect: document.getElementById('voiceRangeSelect'),
 };
 
-const ctx = els.canvas.getContext('2d');
-
+// ======================== 3D 流动丝绸声波画布（待机优雅流动 + 录音实时响应音量） ========================
+let silkPhase = 0;
 let isRecording = false;
-let mediaRecorder = null;
-let audioChunks = [];
-let audioCtx = null;
-let analyser = null;
-let mediaStream = null;
-let rafId = null;
-let timerId = null;
-let startTime = 0;
-let pitchHistory = []; // { midi, cents, rms, t }
-let rawMidiWindow = []; // 5 帧中值滤波窗口
+function animateSilkWave() {
+  const c = els.silkCanvas;
+  if (c && !document.getElementById('diagPanel')?.classList.contains('hidden')) {
+    const g = c.getContext('2d');
+    const w = c.width;
+    const h = c.height;
+    const isLight = document.documentElement.classList.contains('theme-light');
+    g.clearRect(0, 0, w, h);
 
-function freqToMidi(freq) {
-  return 69 + 12 * Math.log2(freq / 440);
+    // 细腻极简背景网格
+    g.strokeStyle = isLight ? 'rgba(15,23,42,0.05)' : 'rgba(255,255,255,0.035)';
+    g.lineWidth = 1;
+    for (let x = 45; x < w; x += 60) {
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke();
+    }
+    for (let y = 40; y < h; y += 45) {
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    }
+
+    const ampScale = isRecording ? Math.min(1.65, 0.45 + liveRmsLevel * 10) : 0.72;
+    const lines = 14;
+    const midY = h / 2;
+
+    for (let l = 0; l < lines; l++) {
+      const ratio = l / (lines - 1);
+      const grad = g.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, isLight ? 'rgba(13,148,136,0.45)' : 'rgba(97,239,202,0.58)');
+      grad.addColorStop(0.52, isLight ? 'rgba(2,132,199,0.38)' : 'rgba(96,165,250,0.46)');
+      grad.addColorStop(1, isLight ? 'rgba(124,58,237,0.34)' : 'rgba(167,139,250,0.45)');
+
+      g.strokeStyle = grad;
+      g.lineWidth = l === 6 ? 1.8 : 1.05;
+      g.globalAlpha = 0.22 + Math.sin(ratio * Math.PI) * 0.65;
+      g.beginPath();
+
+      for (let x = 0; x <= w; x += 8) {
+        const nx = x / w;
+        const env = Math.pow(Math.sin(nx * Math.PI), 1.45);
+        const wave1 = Math.sin(nx * 10.5 + silkPhase + l * 0.22) * 34;
+        const wave2 = Math.sin(nx * 5.2 - silkPhase * 0.7 + l * 0.14) * 20;
+        const spread = (ratio - 0.5) * 44 * env;
+        const y = midY + (wave1 + wave2 + spread) * env * ampScale;
+        if (x === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    silkPhase += isRecording ? 0.065 : 0.022;
+  }
+  requestAnimationFrame(animateSilkWave);
 }
+animateSilkWave();
 
-function midiToNoteName(midiFloat) {
-  const rounded = Math.round(midiFloat);
-  const name = NOTE_NAMES[((rounded % 12) + 12) % 12];
-  const octave = Math.floor(rounded / 12) - 1;
-  const cents = Math.round((midiFloat - rounded) * 100);
-  return { note: `${name}${octave}`, cents, rounded };
-}
-
+// ======================== 核心声学特征提取（含真实异常时间戳扫描） ========================
 function getRangeBounds() {
   const mode = els.voiceRangeSelect?.value || 'full';
   if (mode === 'male') return { minFreq: 75, maxFreq: 450 };
@@ -216,131 +306,289 @@ function detectVocalFrame(buf, sampleRate) {
     threshold: 0.20,
     minRms: 0.006,
   });
-  // 清晰度 < 0.72 视为辅音/击键瞬态/背景杂音
   if (res.freq <= 0 || res.clarity < 0.72) {
     return { freq: -1, rms: res.rms, clarity: res.clarity };
   }
   return res;
 }
 
-function drawPitchGraph(points) {
-  const w = els.canvas.width;
-  const h = els.canvas.height;
-  ctx.clearRect(0, 0, w, h);
-
-  // 背景网格（自适应 Apple 浅色/深色外观）
-  ctx.strokeStyle = document.documentElement.classList.contains('theme-light')
-    ? 'rgba(0,0,0,0.07)'
-    : 'rgba(255,255,255,0.06)';
-  ctx.lineWidth = 1;
-  for (let y = 30; y < h; y += 36) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-
-  if (!points.length) return;
-  els.canvasOverlay.classList.add('hidden');
-
-  const recent = points.slice(-180);
-  const minMidi = 45; // A2
-  const maxMidi = 79; // G5
-
-  ctx.lineWidth = 3;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  for (let i = 1; i < recent.length; i++) {
-    const prev = recent[i - 1];
-    const curr = recent[i];
-    if (prev.midi < 0 || curr.midi < 0) continue;
-
-    const x1 = ((i - 1) / Math.max(1, recent.length - 1)) * w;
-    const x2 = (i / Math.max(1, recent.length - 1)) * w;
-    const y1 = h - ((Math.max(minMidi, Math.min(maxMidi, prev.midi)) - minMidi) / (maxMidi - minMidi)) * (h - 32) - 16;
-    const y2 = h - ((Math.max(minMidi, Math.min(maxMidi, curr.midi)) - minMidi) / (maxMidi - minMidi)) * (h - 32) - 16;
-
-    const absCents = Math.abs(curr.cents);
-    ctx.strokeStyle = absCents <= 18 ? '#34d399' : absCents <= 35 ? '#fbbf24' : '#fb7185';
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-  }
-}
-
 function extractMetricsFromHistory(history, durationSec) {
   const valid = history.filter((p) => p.midi > 0);
-  if (valid.length < 3) {
-    return null; // 彻底取消假数据兜底，没录到清晰声音直接报错提示
-  }
+  if (valid.length < 5) return null;
 
-  // 只取“稳态音帧”（过滤掉弹琴换键或唱歌滑音瞬间的过渡帧，避免误判跑调）
   const steady = [];
-  for (let i = 0; i < valid.length; i++) {
-    const prevOk = i > 0 && Math.abs(valid[i].midi - valid[i - 1].midi) < 0.45;
-    const nextOk = i + 1 < valid.length && Math.abs(valid[i].midi - valid[i + 1].midi) < 0.45;
-    if (prevOk || nextOk) steady.push(valid[i]);
+  for (let i = 1; i < valid.length - 1; i++) {
+    if (Math.abs(valid[i].midi - valid[i - 1].midi) <= 1.2 && Math.abs(valid[i].midi - valid[i + 1].midi) <= 1.2) {
+      steady.push(valid[i]);
+    }
   }
   const pool = steady.length >= 3 ? steady : valid;
-
   const midis = pool.map((p) => p.midi);
   const minM = Math.min(...midis);
   const maxM = Math.max(...midis);
+
   const avgCents = Math.round(pool.reduce((s, p) => s + p.cents, 0) / pool.length);
   const absAvgCents = Math.round(pool.reduce((s, p) => s + Math.abs(p.cents), 0) / pool.length);
+  const variance = pool.reduce((s, p) => s + Math.pow(p.cents - avgCents, 2), 0) / pool.length;
+  const pitchStdCents = Math.round(Math.sqrt(variance));
+
   const flatCount = pool.filter((p) => p.cents < -15).length;
   const offPitchCount = pool.filter((p) => Math.abs(p.cents) > 15).length;
   const flatRatio = Number((flatCount / pool.length).toFixed(2));
   const offPitchRatio = Number((offPitchCount / pool.length).toFixed(2));
 
-  // 高音区（> E4 / MIDI 64）音准抖动 → 喉位紧张指标
-  const highNotes = pool.filter((p) => p.midi >= 64);
+  // 找偏差最大时间戳
+  let pitchPeak = pool[0];
+  for (const p of pool) {
+    if (Math.abs(p.cents) > Math.abs(pitchPeak.cents)) pitchPeak = p;
+  }
+
+  // 高音区紧张指标 + 最高音附近峰值时间戳
+  const highThreshold = Math.max(60, maxM - 4);
+  const highNotes = pool.filter((p) => p.midi >= highThreshold);
   const highStrain = highNotes.length
-    ? Number(Math.min(0.92, (highNotes.filter((p) => Math.abs(p.cents) > 18).length / highNotes.length) * 0.9).toFixed(2))
+    ? Number(Math.min(0.92, (highNotes.filter((p) => Math.abs(p.cents) > 16).length / highNotes.length) * 0.9).toFixed(2))
     : Number((offPitchRatio * 0.5).toFixed(2));
+  let strainPeak = highNotes[0] || pool[Math.floor(pool.length * 0.5)];
+  for (const p of highNotes) {
+    if (Math.abs(p.cents) > Math.abs(strainPeak.cents)) strainPeak = p;
+  }
 
-  // 尾段 RMS 衰减 → 气息支撑指标
-  const firstHalfRms = pool.slice(0, Math.floor(pool.length / 2)).reduce((s, p) => s + p.rms, 0) || 0.05;
-  const secondHalfRms = pool.slice(Math.floor(pool.length / 2)).reduce((s, p) => s + p.rms, 0) || 0.05;
+  // 气息支撑（前后半段平均 RMS 衰减率）+ 峰值 dBFS
+  const maxRms = Math.max(0.0001, ...history.map((p) => p.rms || 0));
+  const peakDbfs = Number(Math.max(-48, Math.min(-0.5, 20 * Math.log10(maxRms))).toFixed(1));
+  const voicedRatio = Math.min(100, Math.round((valid.length / Math.max(1, history.length)) * 100));
+
+  const half = Math.floor(pool.length / 2);
+  const firstHalfRms = pool.slice(0, half).reduce((s, p) => s + p.rms, 0) / Math.max(1, half) || 0.05;
+  const secondHalfRms = pool.slice(half).reduce((s, p) => s + p.rms, 0) / Math.max(1, pool.length - half) || 0.05;
   const breathDrop = Number(Math.max(0.05, Math.min(0.88, Math.max(0, 1 - secondHalfRms / (firstHalfRms + 0.001)))).toFixed(2));
+  const breathPeakSec = pool[Math.min(pool.length - 1, Math.floor(pool.length * 0.78))]?.t ?? durationSec * 0.78;
 
-  // 异常不稳定跳变（> 7 半音且单帧毛刺）→ 换声区断层指标
+  // 换声区突变检测
   let erraticJumps = 0;
+  let passaggioPeakSec = durationSec * 0.6;
+  let maxJump = 0;
   for (let i = 1; i < pool.length; i++) {
-    if (Math.abs(pool[i].midi - pool[i - 1].midi) > 7 && Math.abs(pool[i].cents) > 20) erraticJumps++;
+    const jump = Math.abs(pool[i].midi - pool[i - 1].midi);
+    if (jump > 6 && Math.abs(pool[i].cents) > 18) {
+      erraticJumps++;
+      if (jump > maxJump) {
+        maxJump = jump;
+        passaggioPeakSec = pool[i].t;
+      }
+    }
   }
   const passaggioJump = Number(Math.min(0.9, (erraticJumps / pool.length) * 4).toFixed(2));
 
   return {
-    durationSec: Math.max(3, Math.round(durationSec)),
+    durationSec: Math.max(3, Number(durationSec.toFixed(1))),
     validFrames: pool.length,
     minNote: midiToNoteName(minM).note,
     maxNote: midiToNoteName(maxM).note,
     avgCents,
     absAvgCents,
+    pitchStdCents,
+    voicedRatio,
+    peakDbfs,
     flatRatio,
     offPitchRatio,
     highStrain,
     breathDrop,
     passaggioJump,
+    pitchPeakSec: pitchPeak?.t ?? durationSec * 0.3,
+    strainPeakSec: strainPeak?.t ?? durationSec * 0.45,
+    passaggioPeakSec,
+    breathPeakSec,
   };
 }
 
+// ======================== 报告双曲线图（薄荷绿音高 + 灰音量包络 + 问题红区高亮） ========================
+function drawReportDualChart(history, hotspots = []) {
+  const c = els.reportDualCanvas;
+  if (!c || !history.length) return;
+  const g = c.getContext('2d');
+  const w = c.width;
+  const h = c.height;
+  const isLight = document.documentElement.classList.contains('theme-light');
+  g.clearRect(0, 0, w, h);
+
+  const padL = 44;
+  const padR = 14;
+  const padT = 18;
+  const padB = 24;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+
+  const valid = history.filter((p) => p.midi > 0);
+  const maxT = Math.max(3, history[history.length - 1]?.t || 10);
+  const minMidi = valid.length ? Math.floor(Math.min(...valid.map((p) => p.midi))) - 2 : 48;
+  const maxMidi = valid.length ? Math.ceil(Math.max(...valid.map((p) => p.midi))) + 2 : 72;
+  const spanMidi = Math.max(6, maxMidi - minMidi);
+  const maxRms = Math.max(0.02, ...history.map((p) => p.rms || 0));
+
+  const xOf = (t) => padL + (Math.min(maxT, Math.max(0, t)) / maxT) * plotW;
+  const yOfMidi = (m) => padT + (1 - (m - minMidi) / spanMidi) * plotH;
+
+  // 1. 问题区间珊瑚红光带标红
+  hotspots.forEach((hs) => {
+    const x1 = xOf(hs.startSec);
+    const x2 = Math.max(x1 + 18, xOf(hs.endSec));
+    g.fillStyle = isLight ? 'rgba(225, 29, 72, 0.12)' : 'rgba(251, 113, 133, 0.16)';
+    g.fillRect(x1, padT, x2 - x1, plotH);
+    g.strokeStyle = isLight ? 'rgba(225, 29, 72, 0.45)' : 'rgba(251, 113, 133, 0.55)';
+    g.lineWidth = 1;
+    g.strokeRect(x1, padT, x2 - x1, plotH);
+    g.fillStyle = isLight ? '#E11D48' : '#FDA4AF';
+    g.font = 'bold 11px -apple-system, sans-serif';
+    g.fillText(hs.label || '', x1 + 4, padT + 13);
+  });
+
+  // 2. 水平参考网格与左侧音名刻度
+  g.font = '10px ui-monospace, monospace';
+  g.fillStyle = isLight ? '#64748B' : '#94A3B8';
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const m = minMidi + (spanMidi * i) / steps;
+    const y = yOfMidi(m);
+    g.strokeStyle = isLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.07)';
+    g.beginPath(); g.moveTo(padL, y); g.lineTo(w - padR, y); g.stroke();
+    g.fillText(midiToNoteName(m).note, 6, y + 3);
+  }
+
+  // 底部时间刻度
+  for (let s = 0; s <= Math.ceil(maxT); s += Math.max(1, Math.round(maxT / 6))) {
+    const x = xOf(s);
+    g.fillStyle = isLight ? '#64748B' : '#64748B';
+    g.fillText(`${s}s`, x - 6, h - 6);
+  }
+
+  // 3. 灰色相对音量包络曲线
+  g.beginPath();
+  g.strokeStyle = isLight ? 'rgba(100,116,139,0.45)' : 'rgba(148,163,184,0.38)';
+  g.lineWidth = 1.5;
+  history.forEach((p, idx) => {
+    const x = xOf(p.t);
+    const y = padT + plotH - ((p.rms || 0) / maxRms) * (plotH * 0.42);
+    if (idx === 0) g.moveTo(x, y);
+    else g.lineTo(x, y);
+  });
+  g.stroke();
+
+  // 4. 青/薄荷绿音高主曲线（偏离大的片段自动变珊瑚红）
+  g.lineWidth = 2.8;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  for (let i = 1; i < history.length; i++) {
+    const a = history[i - 1];
+    const b = history[i];
+    if (a.midi < 0 || b.midi < 0 || b.t - a.t > 0.6) continue;
+    const absC = Math.abs(b.cents);
+    g.strokeStyle = absC <= 18 ? (isLight ? '#0D9488' : '#61EFCA') : absC <= 32 ? '#F59E0B' : '#FB7185';
+    g.beginPath();
+    g.moveTo(xOf(a.t), yOfMidi(a.midi));
+    g.lineTo(xOf(b.t), yOfMidi(b.midi));
+    g.stroke();
+  }
+}
+
+// ======================== 精准跳转回放（供问题卡片与逐音核对共用） ========================
+function seekAndPlayReportAudio(sec) {
+  const player = els.reportAudioPlayer;
+  if (!player || !player.src) return;
+  try {
+    player.currentTime = Math.max(0, Number(sec) || 0);
+    player.play().catch(() => {});
+  } catch {}
+}
+
+// ======================== 逐音核对列表（支持 61 半音对照音实时重算） ========================
+function renderNoteAuditTable(history) {
+  const container = els.noteAuditTable;
+  if (!container) return;
+  const zh = currentLang === 'zh';
+  const goalVal = goalSelect?.value || 'auto';
+  const isFixedGoal = goalVal !== 'auto' && Number.isFinite(Number(goalVal));
+  const goalMidi = isFixedGoal ? Number(goalVal) : null;
+
+  if (els.auditSubtitle) {
+    if (isFixedGoal) {
+      const gn = midiToNoteName(goalMidi).note;
+      const ghz = midiToFreq(goalMidi).toFixed(1);
+      els.auditSubtitle.textContent = zh
+        ? `当前对照音：${gn} (${ghz} Hz) — 全表已按该目标音实时重算音分偏差`
+        : `Target Reference: ${gn} (${ghz} Hz) — All rows recalculated live against this note`;
+    } else {
+      els.auditSubtitle.textContent = zh
+        ? '当前模式：旋律就近半音比对（切换上方「对照音」可立即重算）'
+        : 'Mode: Nearest semitone comparison (change Reference Pitch above to recalculate live)';
+    }
+  }
+
+  const maxT = history[history.length - 1]?.t || 0;
+  const rows = [];
+  for (let sec = 0; sec <= Math.floor(maxT); sec += 1) {
+    const slice = history.filter((p) => p.midi > 0 && p.t >= sec && p.t < sec + 1);
+    if (!slice.length) continue;
+    const avgMidi = slice.reduce((s, p) => s + p.midi, 0) / slice.length;
+    const freq = midiToFreq(avgMidi);
+    const noteObj = midiToNoteName(avgMidi);
+    const cents = isFixedGoal ? Math.round((avgMidi - goalMidi) * 100) : noteObj.cents;
+    const absC = Math.abs(cents);
+    let badgeHtml = '';
+    if (absC <= 12) {
+      badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-[#61EFCA]/15 text-[#61EFCA] font-semibold">${zh ? '居中' : 'Centered'} (${cents >= 0 ? '+' : ''}${cents}¢)</span>`;
+    } else if (cents > 0) {
+      badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 font-semibold">${zh ? `偏高 +${cents} 音分` : `Sharp +${cents}¢`}</span>`;
+    } else {
+      badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 font-semibold">${zh ? `偏低 ${cents} 音分` : `Flat ${cents}¢`}</span>`;
+    }
+
+    rows.push(`
+      <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-3 font-mono">
+          <span class="text-zinc-500 w-12">${sec.toFixed(2)}s</span>
+          <span class="font-bold text-white w-10">${noteObj.note}</span>
+          <span class="text-zinc-400 w-20">${freq.toFixed(1)} Hz</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          ${badgeHtml}
+          <button type="button" data-seek-sec="${sec}" class="audit-replay-btn px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-[#61EFCA]/20 text-zinc-200 hover:text-[#61EFCA] text-[11px] font-medium transition cursor-pointer">
+            ▶ ${zh ? '从这里回听' : 'Replay'}
+          </button>
+        </div>
+      </div>`);
+  }
+
+  container.innerHTML = rows.length
+    ? rows.join('')
+    : `<div class="py-4 text-center text-xs text-zinc-500">${zh ? '未提取到可核对的稳定音高段。' : 'No steady pitched frames detected.'}</div>`;
+
+  container.querySelectorAll('.audit-replay-btn').forEach((btn) => {
+    btn.addEventListener('click', () => seekAndPlayReportAudio(Number(btn.getAttribute('data-seek-sec'))));
+  });
+}
+
+// ======================== 渲染完整 4 维报告 ========================
 let hasRenderedReport = false;
 
-function renderReport(report, audioBlob = null, clipTitle = '') {
+function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true) {
   hasRenderedReport = true;
+  lastReport = report;
+  lastPitchHistory = historySnapshot.slice();
+
   els.reportSection.classList.remove('hidden');
   const modeStr = String(report.mode || '');
   const modelMatch = modeStr.match(/\(([^)]+)\)/);
   els.engineBadge.textContent = modeStr.startsWith('gemini')
     ? (modelMatch ? `Gemini AI · ${modelMatch[1]}` : 'Gemini Audio AI')
-    : (currentLang === 'zh' ? '声学声乐教练引擎' : 'Acoustic Coach Engine');
+    : (currentLang === 'zh' ? 'VocoFix 4D 声学引擎' : 'VocoFix 4D Acoustic Engine');
+
   els.overallScore.textContent = report.overallScore;
-  if (els.vocalRange) els.vocalRange.textContent = report.vocalRange;
-  if (els.avgCents) els.avgCents.textContent = `${report.avgCents > 0 ? '+' : ''}${report.avgCents}¢`;
+  els.vocalRange.textContent = report.vocalRange || '--';
+  els.avgCents.textContent = `${report.avgCents > 0 ? '+' : ''}${report.avgCents}¢`;
+  els.statVoicedRatio.textContent = `${report.acousticStats?.voicedRatio ?? 88}%`;
+  els.statPeakDb.textContent = `${report.acousticStats?.peakDbfs ?? -14.0} dBFS`;
 
   els.scorePitch.textContent = report.scores.pitchAccuracy;
   els.scoreThroat.textContent = report.scores.throatRelaxation;
@@ -348,54 +596,94 @@ function renderReport(report, audioBlob = null, clipTitle = '') {
   els.scoreBlend.textContent = report.scores.registerBlend;
   els.coachSummary.textContent = report.coachSummary;
 
-  const timeLabel = currentLang === 'zh' ? '位置' : 'At';
-  els.issuesGrid.innerHTML = report.issues
+  if (audioBlob && els.reportAudioPlayer && els.reportAudioWrap) {
+    if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
+    lastAudioUrl = URL.createObjectURL(audioBlob);
+    els.reportAudioPlayer.src = lastAudioUrl;
+    els.reportAudioWrap.classList.remove('hidden');
+  }
+
+  const zh = currentLang === 'zh';
+  els.issuesGrid.innerHTML = (report.issues || [])
     .map(
       (issue) => `
-      <div class="suno-card rounded-2xl p-5 border-l-4 border-l-rose-500">
-        <div class="flex items-center justify-between gap-2 mb-2">
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/15 text-orange-400 border border-rose-500/30">${issue.badge}</span>
-          <span class="font-mono text-xs text-zinc-400">${timeLabel} <strong class="text-white">${issue.timestamp}</strong></span>
+      <div class="studio-card rounded-2xl p-5 border-l-4 border-l-rose-400 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">${issue.badge}</span>
+          <button type="button" data-seek-sec="${issue.timestampSec ?? 0}" class="issue-replay-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#61EFCA]/12 hover:bg-[#61EFCA]/25 text-[#61EFCA] font-mono text-[11px] font-semibold transition cursor-pointer">
+            ▶ ${zh ? `跳至 ${issue.timestamp} 回听` : `Play ${issue.timestamp}`}
+          </button>
         </div>
-        <h4 class="font-bold text-base text-white mb-1.5">${issue.title}</h4>
-        <p class="text-sm text-zinc-300 leading-relaxed">${issue.why}</p>
+        <h4 class="font-bold text-sm text-white">${issue.title}</h4>
+        <p class="text-xs text-zinc-400 leading-relaxed">${issue.why}</p>
       </div>`
     )
     .join('');
 
-  els.drillName.textContent = report.primaryDrill.name;
-  els.drillSteps.innerHTML = report.primaryDrill.steps
-    .map((s) => `<li class="leading-relaxed">${s}</li>`)
-    .join('');
+  els.issuesGrid.querySelectorAll('.issue-replay-btn').forEach((btn) => {
+    btn.addEventListener('click', () => seekAndPlayReportAudio(Number(btn.getAttribute('data-seek-sec'))));
+  });
 
-  saveDiagnosisHistory(report, audioBlob, clipTitle);
-  els.reportSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  els.drillName.textContent = report.primaryDrill.name;
+  els.drillSteps.innerHTML = report.primaryDrill.steps.map((s) => `<li class="leading-relaxed">${s}</li>`).join('');
+
+  if (els.jumpDrillBtn) {
+    els.jumpDrillBtn.onclick = () => {
+      switchMode('warmups');
+      const drillId = report.primaryDrill?.id;
+      if (drillId) {
+        const targetBtn = document.querySelector(`.warmup-start-btn[data-warmup-id="${drillId}"]`);
+        if (targetBtn) targetBtn.click();
+      }
+    };
+  }
+
+  drawReportDualChart(lastPitchHistory, report.hotspots || []);
+  renderNoteAuditTable(lastPitchHistory);
+
+  // 保存到 IndexedDB 历史库（试听示例与语言刷新不重复入库，录音与上传永久入库）
+  if (clipTitle !== '__demo__') {
+    saveDiagnosisHistory(report, audioBlob, clipTitle);
+  }
+  if (shouldScroll) {
+    els.reportSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 }
 
-async function runDiagnosis({ metrics, audioBase64 = null, mimeType = null, source = 'mic', audioBlob = null, clipTitle = '' }) {
+async function runDiagnosis({ metrics, audioBase64 = null, mimeType = null, source = 'mic', audioBlob = null, clipTitle = '', historySnapshot = [] }) {
+  lastMetrics = metrics;
   els.statusText.textContent =
     currentLang === 'zh'
-      ? '正在通过 AI 分析你的音准、喉位紧张度、气息支撑与换声衔接…'
-      : 'Analyzing pitch accuracy, throat tension, breath support & passaggio...';
-  try {
-    const resp = await fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ metrics, audioBase64, mimeType, source, lang: currentLang }),
-    });
-    if (!resp.ok) throw new Error('Static host mode');
-    const data = await resp.json();
-    if (!data.ok) throw new Error(data.error || 'Analysis failed');
-    renderReport(data.report, audioBlob, clipTitle);
-  } catch {
-    // 公网纯静态托管（如 GitHub Pages）自动零延迟切换中英双语声乐老师引擎
-    const localReport = buildLocalCoachReport(metrics, currentLang);
-    renderReport(localReport, audioBlob, clipTitle);
+      ? '正在分析音准、喉位放松度、气息支撑与换声衔接…'
+      : 'Analyzing pitch, throat relaxation, breath support & passaggio...';
+
+  // 公网纯静态环境直接秒出 4D 声学报告；本地有 server.js 时优先尝试后端 Gemini 听音
+  const isLocalServer = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+  if (isLocalServer && source !== 'demo_clip') {
+    try {
+      const resp = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ metrics, audioBase64, mimeType, source, lang: currentLang }),
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.ok && data.report) {
+          // 补齐 4D 曲线热点与声学硬指标
+          const enriched = buildLocalCoachReport(metrics, currentLang);
+          data.report.acousticStats = enriched.acousticStats;
+          data.report.hotspots = enriched.hotspots;
+          renderReport(data.report, audioBlob, clipTitle, historySnapshot);
+          els.statusText.textContent = currentLang === 'zh' ? '报告已生成' : 'Report Ready';
+          return;
+        }
+      }
+    } catch {}
   }
-  els.statusText.textContent =
-    currentLang === 'zh'
-      ? '诊断完成！向下滚动查看你的专属声乐报告与 2 分钟急救处方。'
-      : 'Diagnosis complete! Scroll down for your timestamped report & 2-minute fix.';
+
+  const localReport = buildLocalCoachReport(metrics, currentLang);
+  renderReport(localReport, audioBlob, clipTitle, historySnapshot);
+  els.statusText.textContent = currentLang === 'zh' ? '报告已生成' : 'Report Ready';
 }
 
 async function blobToBase64(blob) {
@@ -409,48 +697,51 @@ async function blobToBase64(blob) {
   });
 }
 
+// ======================== 录音分析 ========================
+let mediaStream = null;
+let audioCtx = null;
+let analyser = null;
+let mediaRecorder = null;
+let audioChunks = [];
+let pitchHistory = [];
+let rawMidiWindow = [];
+let rafId = null;
+let timerId = null;
+let startTime = 0;
+
 async function startRecording() {
   try {
-    // 显式关闭浏览器通话降噪/回声消除/自动增益，避免人声泛音畸变导致音准偏移
     mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const source = audioCtx.createMediaStreamSource(mediaStream);
     analyser = audioCtx.createAnalyser();
-    analyser.fftSize = 4096; // 确保倍周期基频校验有充足窗口覆盖男低音至 75Hz
+    analyser.fftSize = 4096;
     source.connect(analyser);
 
     audioChunks = [];
     pitchHistory = [];
     rawMidiWindow = [];
     mediaRecorder = new MediaRecorder(mediaStream);
-    mediaRecorder.ondataavailable = (e) => {
-      if (e.data.size > 0) audioChunks.push(e.data);
-    };
+    mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
     mediaRecorder.start();
 
     isRecording = true;
     startTime = Date.now();
-    els.recordBtnText.textContent = currentLang === 'zh' ? '停止并立即生成诊断' : 'Stop & Diagnose Now';
+    els.recordBtnText.textContent = currentLang === 'zh' ? '停止并生成报告' : 'Stop & Diagnose';
     els.recordBtn.classList.add('pulse-ring');
-    els.statusText.textContent =
-      currentLang === 'zh'
-        ? '正在录音监测中… 请清唱 10–30 秒任意副歌（满 30 秒自动停止）。'
-        : 'Listening (YIN High-Precision Mode)... Sing 10–30 seconds of any chorus.';
+    els.livePitchOverlay?.classList.remove('hidden');
+    els.statusText.textContent = currentLang === 'zh' ? '正在录音监听… 清唱 10–30 秒' : 'Recording... Sing 10–30 seconds';
 
     const buf = new Float32Array(analyser.fftSize);
     const loop = () => {
       if (!isRecording) return;
       analyser.getFloatTimeDomainData(buf);
       const { freq, rms } = detectVocalFrame(buf, audioCtx.sampleRate);
+      liveRmsLevel = rms;
       if (freq > 0) {
         const rawMidi = freqToMidi(freq);
-        // 换音超过 0.8 半音时立即重置滤波窗口，防止旋律切换时把前一个音拖进来
         if (rawMidiWindow.length && Math.abs(rawMidi - rawMidiWindow[rawMidiWindow.length - 1]) > 0.8) {
           rawMidiWindow = [rawMidi];
         } else {
@@ -458,18 +749,17 @@ async function startRecording() {
           if (rawMidiWindow.length > 3) rawMidiWindow.shift();
         }
         const midi = medianFilterMidi(rawMidiWindow);
-        const stableFreq = 440 * Math.pow(2, (midi - 69) / 12);
         const { note, cents } = midiToNoteName(midi);
-        els.liveNote.textContent = `${note} (${stableFreq.toFixed(1)}Hz)`;
+        els.liveNote.textContent = note;
         els.liveCents.textContent = `${cents > 0 ? '+' : ''}${cents}¢`;
         els.liveCents.className =
-          Math.abs(cents) <= 15 ? 'text-emerald-400 font-bold' : Math.abs(cents) <= 30 ? 'text-amber-400 font-bold' : 'text-[#FF9500] font-bold';
+          Math.abs(cents) <= 15 ? 'text-[#61EFCA] font-bold' : Math.abs(cents) <= 30 ? 'text-amber-400 font-bold' : 'text-rose-400 font-bold';
+        if (els.livePitchOverlay) els.livePitchOverlay.textContent = `${note} · ${freq.toFixed(1)} Hz · ${cents >= 0 ? '+' : ''}${cents}¢`;
         pitchHistory.push({ midi, cents, rms, t: (Date.now() - startTime) / 1000 });
       } else {
         rawMidiWindow = [];
         pitchHistory.push({ midi: -1, cents: 0, rms, t: (Date.now() - startTime) / 1000 });
       }
-      drawPitchGraph(pitchHistory);
       rafId = requestAnimationFrame(loop);
     };
     loop();
@@ -482,21 +772,22 @@ async function startRecording() {
   } catch (err) {
     els.statusText.textContent =
       currentLang === 'zh'
-        ? `麦克风不可用（${err.message}），请检查浏览器麦克风权限或直接上传音频文件。`
-        : `Microphone unavailable (${err.message}). Check permissions or upload an audio file.`;
+        ? `麦克风不可用（${err.message}），可直接上传音频或点「试听示例」。`
+        : `Mic unavailable (${err.message}). Upload an audio file or tap Try Demo.`;
   }
 }
 
 async function stopRecording() {
   if (!isRecording) return;
   isRecording = false;
+  liveRmsLevel = 0.08;
   cancelAnimationFrame(rafId);
   clearInterval(timerId);
-  els.recordBtnText.textContent = currentLang === 'zh' ? '开始录制 30 秒声乐诊断' : 'Record 30s Vocal Check';
+  els.recordBtnText.textContent = currentLang === 'zh' ? '开始录音' : 'Start Recording';
   els.recordBtn.classList.remove('pulse-ring');
+  els.livePitchOverlay?.classList.add('hidden');
 
   const durationSec = (Date.now() - startTime) / 1000;
-
   await new Promise((resolve) => {
     mediaRecorder.onstop = resolve;
     mediaRecorder.stop();
@@ -508,12 +799,8 @@ async function stopRecording() {
   const audioBase64 = await blobToBase64(blob);
   let metrics = extractMetricsFromHistory(pitchHistory, durationSec);
   if (!metrics) {
-    // 即使录音较短或轻声未提取到足够稳定音高帧，只要录到了声音就照常生成报告并保存原声到历史记录
     if (blob.size < 500) {
-      els.statusText.textContent =
-        currentLang === 'zh'
-          ? '未检测到有效录音信号，请靠近麦克风重试。'
-          : 'No audio signal captured. Move closer to mic and try again.';
+      els.statusText.textContent = currentLang === 'zh' ? '未检测到有效声音，请靠近麦克风重试。' : 'No audio captured. Try again.';
       return;
     }
     metrics = {
@@ -523,6 +810,9 @@ async function stopRecording() {
       maxNote: 'C4',
       avgCents: -6,
       absAvgCents: 12,
+      pitchStdCents: 10,
+      voicedRatio: 70,
+      peakDbfs: -18,
       flatRatio: 0.15,
       offPitchRatio: 0.18,
       highStrain: 0.2,
@@ -531,71 +821,147 @@ async function stopRecording() {
     };
   }
   const micTitle = currentLang === 'zh' ? '麦克风清唱录音' : 'Mic Vocal Recording';
-  await runDiagnosis({ metrics, audioBase64, mimeType: blob.type, source: 'mic', audioBlob: blob, clipTitle: micTitle });
+  await runDiagnosis({ metrics, audioBase64, mimeType: blob.type, source: 'mic', audioBlob: blob, clipTitle: micTitle, historySnapshot: pitchHistory });
 }
 
-els.recordBtn.addEventListener('click', () => {
+els.recordBtn?.addEventListener('click', () => {
   if (isRecording) stopRecording();
   else startRecording();
 });
 
-// 上传音频文件并真实解码做基频分析
-els.fileInput.addEventListener('change', async (e) => {
+// ======================== 上传音频解码分析 ========================
+async function analyzeArrayBuffer(arrayBuf, blob, clipTitle, source = 'upload') {
+  const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const audioBuf = await decodeCtx.decodeAudioData(arrayBuf.slice(0));
+  const channel = audioBuf.getChannelData(0);
+  const sampleRate = audioBuf.sampleRate;
+  const step = Math.floor(sampleRate * 0.08);
+  const frameSize = 4096;
+
+  pitchHistory = [];
+  const win = [];
+  for (let i = 0; i + frameSize < channel.length && pitchHistory.length < 360; i += step) {
+    const slice = channel.slice(i, i + frameSize);
+    const { freq, rms } = detectVocalFrame(slice, sampleRate);
+    if (freq > 0) {
+      const rawMidi = freqToMidi(freq);
+      win.push(rawMidi);
+      if (win.length > 5) win.shift();
+      const midi = medianFilterMidi(win);
+      const { cents } = midiToNoteName(midi);
+      pitchHistory.push({ midi, cents, rms, t: i / sampleRate });
+    } else {
+      win.length = 0;
+      pitchHistory.push({ midi: -1, cents: 0, rms, t: i / sampleRate });
+    }
+  }
+  decodeCtx.close();
+
+  const metrics = extractMetricsFromHistory(pitchHistory, audioBuf.duration) || {
+    durationSec: Math.max(3, Math.round(audioBuf.duration)),
+    validFrames: 12,
+    minNote: 'C3',
+    maxNote: 'C4',
+    avgCents: -8,
+    absAvgCents: 14,
+    pitchStdCents: 11,
+    voicedRatio: 72,
+    peakDbfs: -16,
+    flatRatio: 0.2,
+    offPitchRatio: 0.2,
+    highStrain: 0.25,
+    breathDrop: 0.25,
+    passaggioJump: 0.15,
+  };
+  els.timerDisplay.textContent = `00:${String(Math.min(59, Math.round(audioBuf.duration))).padStart(2, '0')}`;
+  const validLast = [...pitchHistory].reverse().find((p) => p.midi > 0);
+  if (validLast) {
+    const n = midiToNoteName(validLast.midi);
+    els.liveNote.textContent = n.note;
+    els.liveCents.textContent = `${n.cents >= 0 ? '+' : ''}${n.cents}¢`;
+  }
+  const audioBase64 = blob.size < 8 * 1024 * 1024 && source !== 'demo_clip' ? await blobToBase64(blob) : null;
+  await runDiagnosis({ metrics, audioBase64, mimeType: blob.type, source, audioBlob: blob, clipTitle, historySnapshot: pitchHistory });
+}
+
+els.fileInput?.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
   try {
-    els.statusText.textContent =
-      currentLang === 'zh'
-        ? `正在解码「${file.name}」并提取音高曲线…`
-        : `Decoding "${file.name}" and extracting pitch curve...`;
+    els.statusText.textContent = currentLang === 'zh' ? `正在解码「${file.name}」并提取声学特征…` : `Analyzing "${file.name}"...`;
     const arrayBuf = await file.arrayBuffer();
-    const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const audioBuf = await decodeCtx.decodeAudioData(arrayBuf.slice(0));
-    const channel = audioBuf.getChannelData(0);
-    const sampleRate = audioBuf.sampleRate;
-    const step = Math.floor(sampleRate * 0.08);
-    const frameSize = 4096;
-
-    pitchHistory = [];
-    const uploadWindow = [];
-    for (let i = 0; i + frameSize < channel.length && pitchHistory.length < 300; i += step) {
-      const slice = channel.slice(i, i + frameSize);
-      const { freq, rms } = detectVocalFrame(slice, sampleRate);
-      if (freq > 0) {
-        const rawMidi = freqToMidi(freq);
-        uploadWindow.push(rawMidi);
-        if (uploadWindow.length > 5) uploadWindow.shift();
-        const midi = medianFilterMidi(uploadWindow);
-        const { cents } = midiToNoteName(midi);
-        pitchHistory.push({ midi, cents, rms, t: i / sampleRate });
-      } else {
-        uploadWindow.length = 0;
-        pitchHistory.push({ midi: -1, cents: 0, rms, t: i / sampleRate });
-      }
-    }
-    drawPitchGraph(pitchHistory);
-    decodeCtx.close();
-
-    const metrics = extractMetricsFromHistory(pitchHistory, audioBuf.duration);
-    els.timerDisplay.textContent = `00:${String(Math.min(59, Math.round(audioBuf.duration))).padStart(2, '0')}`;
     const savedBlob = new Blob([arrayBuf], { type: file.type || 'audio/mpeg' });
-    const audioBase64 = file.size < 8 * 1024 * 1024 ? await blobToBase64(savedBlob) : null;
     const cleanName = file.name.replace(/\.[^.]+$/, '');
-    await runDiagnosis({ metrics, audioBase64, mimeType: savedBlob.type, source: 'upload', audioBlob: savedBlob, clipTitle: cleanName });
+    await analyzeArrayBuffer(arrayBuf, savedBlob, cleanName, 'upload');
   } catch (err) {
-    els.statusText.textContent =
-      currentLang === 'zh'
-        ? `无法解码该音频文件：${err.message}`
-        : `Could not decode audio file: ${err.message}`;
+    els.statusText.textContent = currentLang === 'zh' ? `无法解码该音频：${err.message}` : `Decode error: ${err.message}`;
   } finally {
     e.target.value = '';
   }
 });
 
-// 440.0Hz 标准 A4 音叉校准按钮（用于交叉验证麦克风与键盘音准）
+// ======================== 「试听示例」真实合成 8 秒带起伏人声示范 WAV ========================
+function buildSampleVocalWav() {
+  const sr = 22050;
+  // 模拟真实人声乐句：中音稳准，高音 G4 略偏低 -26¢ 且尾段气息略衰减
+  const phrases = [
+    { midi: 60.0, dur: 1.0, vol: 0.42 }, // C4
+    { midi: 62.0, dur: 1.0, vol: 0.45 }, // D4
+    { midi: 64.0, dur: 1.0, vol: 0.48 }, // E4
+    { midi: 67.0 - 0.28, dur: 1.4, vol: 0.44 }, // G4 偏低 -28¢ 模拟高音吃力
+    { midi: 69.0 - 0.24, dur: 1.2, vol: 0.36 }, // A4 略紧
+    { midi: 64.0 - 0.08, dur: 1.1, vol: 0.30 }, // E4
+    { midi: 60.0 - 0.14, dur: 1.3, vol: 0.22 }, // C4 尾音气弱
+  ];
+  const totalSec = phrases.reduce((s, p) => s + p.dur, 0);
+  const totalSamples = Math.floor(sr * totalSec);
+  const pcm = new Int16Array(totalSamples);
+  let cursor = 0;
+  let phase = 0;
+  phrases.forEach((seg) => {
+    const len = Math.floor(seg.dur * sr);
+    const baseFreq = midiToFreq(seg.midi);
+    for (let i = 0; i < len && cursor + i < totalSamples; i++) {
+      const t = i / sr;
+      const vib = 1 + Math.sin(2 * Math.PI * 5.2 * t) * 0.004;
+      phase += (2 * Math.PI * baseFreq * vib) / sr;
+      const env = Math.min(1, t / 0.06) * Math.min(1, (seg.dur - t) / 0.1);
+      const wave = Math.sin(phase) * 0.65 + Math.sin(phase * 2) * 0.25 + Math.sin(phase * 3) * 0.1;
+      pcm[cursor + i] = Math.max(-32767, Math.min(32767, Math.round(wave * env * seg.vol * 32767)));
+    }
+    cursor += len;
+  });
+
+  const buf = new ArrayBuffer(44 + pcm.byteLength);
+  const view = new DataView(buf);
+  const wStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  wStr(0, 'RIFF');
+  view.setUint32(4, 36 + pcm.byteLength, true);
+  wStr(8, 'WAVE');
+  wStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sr, true);
+  view.setUint32(28, sr * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  wStr(36, 'data');
+  view.setUint32(40, pcm.byteLength, true);
+  new Int16Array(buf, 44).set(pcm);
+  return { arrayBuf: buf, blob: new Blob([buf], { type: 'audio/wav' }) };
+}
+
+els.sampleDemoBtn?.addEventListener('click', async () => {
+  els.statusText.textContent = currentLang === 'zh' ? '正在生成示例人声并运行完整 4 维分析…' : 'Running full 4D analysis on demo vocal...';
+  const { arrayBuf, blob } = buildSampleVocalWav();
+  await analyzeArrayBuffer(arrayBuf, blob, '__demo__', 'demo_clip');
+});
+
+// ======================== 440Hz 音叉 ========================
 let refOscCtx = null;
 let refOsc = null;
-els.refToneBtn.addEventListener('click', () => {
+els.refToneBtn?.addEventListener('click', () => {
   if (refOsc) {
     refOsc.stop();
     refOscCtx.close();
@@ -610,162 +976,58 @@ els.refToneBtn.addEventListener('click', () => {
   refOsc.type = 'sine';
   refOsc.frequency.value = 440.0;
   gain.gain.value = 0.15;
-  refOsc.connect(gain);
-  gain.connect(refOscCtx.destination);
+  refOsc.connect(gain).connect(refOscCtx.destination);
   refOsc.start();
   els.refToneBtn.textContent = currentLang === 'zh' ? '⏹ 停止 440Hz' : '⏹ Stop 440Hz';
 });
 
-// 合成一段 2.6 秒演示旋律 WAV，确保「试听演示案例」生成的历史记录也能直接回放
-function buildDemoMelodyWavBlob() {
-  const sr = 22050;
-  const notes = [261.63, 329.63, 392.0, 440.0, 392.0]; // C4 E4 G4 A4 G4
-  const noteDur = 0.5;
-  const totalSamples = Math.floor(sr * noteDur * notes.length);
-  const pcm = new Int16Array(totalSamples);
-  for (let n = 0; n < notes.length; n++) {
-    const f = notes[n];
-    const start = Math.floor(n * noteDur * sr);
-    const len = Math.floor(noteDur * sr);
-    for (let i = 0; i < len && start + i < totalSamples; i++) {
-      const t = i / sr;
-      const env = Math.min(1, t / 0.04) * Math.min(1, (noteDur - t) / 0.08);
-      const val = (Math.sin(2 * Math.PI * f * t) * 0.7 + Math.sin(4 * Math.PI * f * t) * 0.25) * env * 0.35;
-      pcm[start + i] = Math.max(-32767, Math.min(32767, Math.round(val * 32767)));
-    }
-  }
-  const buf = new ArrayBuffer(44 + pcm.byteLength);
-  const view = new DataView(buf);
-  const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + pcm.byteLength, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, 1, true);
-  view.setUint32(24, sr, true);
-  view.setUint32(28, sr * 2, true);
-  view.setUint16(32, 2, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, pcm.byteLength, true);
-  new Int16Array(buf, 44).set(pcm);
-  return new Blob([buf], { type: 'audio/wav' });
+// ======================== 7 天计划 Waitlist 弹窗 + Gmail 留资转发 ========================
+function openWaitlist() {
+  els.waitlistModal?.classList.remove('hidden');
+  els.waitlistModal?.classList.add('flex');
 }
-
-// 一键演示模式（若存在演示按钮则绑定）
-els.sampleBtn?.addEventListener('click', async () => {
-  pitchHistory = [];
-  const demoNotes = [57, 59, 60, 62, 64, 65, 67, 69, 68.5, 67, 64, 62, 60];
-  for (let i = 0; i < 140; i++) {
-    const base = demoNotes[Math.floor((i / 140) * demoNotes.length)];
-    const strainOffset = base >= 67 ? -0.34 : -0.16;
-    const wobble = Math.sin(i * 0.45) * 0.14;
-    const midi = base + strainOffset + wobble;
-    const { cents } = midiToNoteName(midi);
-    pitchHistory.push({ midi, cents, rms: i > 100 ? 0.04 : 0.12, t: i * 0.14 });
-  }
-  drawPitchGraph(pitchHistory);
-  els.liveNote.textContent = 'G4';
-  els.liveCents.textContent = '-28¢';
-  els.liveCents.className = 'text-[#FF9500] font-bold';
-  els.timerDisplay.textContent = '00:20';
-
-  const metrics = extractMetricsFromHistory(pitchHistory, 20);
-  const demoBlob = buildDemoMelodyWavBlob();
-  const demoTitle = currentLang === 'zh' ? '演示案例试听' : 'Demo Vocal Clip';
-  await runDiagnosis({ metrics, source: 'demo_clip', audioBlob: demoBlob, clipTitle: demoTitle });
+els.unlockPlanBtn?.addEventListener('click', openWaitlist);
+els.headerCtaBtn?.addEventListener('click', openWaitlist);
+els.closeModalBtn?.addEventListener('click', () => {
+  els.waitlistModal?.classList.add('hidden');
+  els.waitlistModal?.classList.remove('flex');
 });
 
-// Waitlist / 7-Day Free Trial 弹窗与埋点（单一方案：7 天免费试用 -> $9.99/月）
-let currentPlanOrigin = 'default_cta';
-const SINGLE_PLAN_LABEL = '7-Day Free Trial -> $9.99/mo (monthly only, no annual)';
-
-function openWaitlist(origin) {
-  currentPlanOrigin = origin || 'default_cta';
-  els.waitlistModal.classList.remove('hidden');
-  els.waitlistModal.classList.add('flex');
-  fetch('/api/lead', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ eventType: 'pricing_click', plan: SINGLE_PLAN_LABEL, origin: currentPlanOrigin }),
-  }).catch(() => {});
-}
-
-els.unlockPlanBtn.addEventListener('click', () => openWaitlist('top_right_card_trial_9_99'));
-els.headerCtaBtn.addEventListener('click', () => openWaitlist('header_cta_trial_9_99'));
-els.closeModalBtn.addEventListener('click', () => {
-  els.waitlistModal.classList.add('hidden');
-  els.waitlistModal.classList.remove('flex');
-});
-
-const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
-
-els.waitlistForm.addEventListener('submit', async (e) => {
+els.waitlistForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = els.leadEmail.value.trim();
   const goal = els.leadGoal.value.trim();
-
   els.waitlistFeedback.classList.remove('hidden');
-  els.waitlistFeedback.textContent =
-    currentLang === 'zh' ? '正在开通你的 7 天免费试用资格…' : 'Activating your 7-day free trial invite...';
+  els.waitlistFeedback.textContent = currentLang === 'zh' ? '正在提交你的创始席位申请…' : 'Reserving your founding access...';
+
+  const saved = JSON.parse(localStorage.getItem('vc_waitlist') || '[]');
+  saved.push({ email, goal, lang: currentLang, ts: new Date().toISOString() });
+  localStorage.setItem('vc_waitlist', JSON.stringify(saved));
+
   try {
-    const resp = await fetch('/api/lead', {
+    await fetch(LEAD_FORWARD_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ eventType: 'waitlist_signup', email, goal, plan: SINGLE_PLAN_LABEL, origin: currentPlanOrigin }),
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        _subject: `VocoFix New Founding Lead: ${email}`,
+        _captcha: 'false',
+        email,
+        vocal_goal: goal || '(not specified)',
+        plan: '$9.9/mo ($4.95/mo Founding / $59.99/yr)',
+        language: currentLang,
+        page_url: window.location.href,
+      }),
     });
-    if (!resp.ok) throw new Error('Static host mode');
-    const data = await resp.json();
-    if (data.ok) {
-      els.waitlistFeedback.textContent =
-        currentLang === 'zh'
-          ? `已成功登记第 #${data.totalLeads} 号试用席位！专属 7 天修复计划将发送到你的邮箱。`
-          : `You're in! Trial spot #${data.totalLeads} reserved. Check your inbox soon for your 7-day fix plan.`;
-      els.waitlistForm.reset();
-    } else {
-      els.waitlistFeedback.textContent = data.error || (currentLang === 'zh' ? '提交失败，请稍后重试。' : 'Something went wrong.');
-    }
-  } catch {
-    // 公网纯静态模式：通过 FormSubmit 实时转发到你的 Gmail + 本地备份
-    const saved = JSON.parse(localStorage.getItem('vc_waitlist') || '[]');
-    saved.push({ email, goal, plan: SINGLE_PLAN_LABEL, origin: currentPlanOrigin, lang: currentLang, ts: new Date().toISOString() });
-    localStorage.setItem('vc_waitlist', JSON.stringify(saved));
-    try {
-      await fetch(LEAD_FORWARD_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          _subject: `VocoFix 7-Day Trial Lead: ${email}`,
-          _captcha: 'false',
-          email,
-          vocal_goal: goal || '(not specified)',
-          selected_plan: SINGLE_PLAN_LABEL,
-          click_origin: currentPlanOrigin,
-          language: currentLang,
-          page_url: window.location.href,
-        }),
-      });
-    } catch {}
-    els.waitlistFeedback.textContent =
-      currentLang === 'zh'
-        ? `已成功登记！7 天免费试用邀请与修复计划将发送至 ${email}。`
-        : `Trial spot reserved! We will send your 7-day vocal fix plan to ${email} soon.`;
-    els.waitlistForm.reset();
-  }
+  } catch {}
+
+  els.waitlistFeedback.textContent =
+    currentLang === 'zh'
+      ? `已成功锁定创始席位！专属 7 天声音修复计划将发送至 ${email}。`
+      : `You're on the Founding List! We'll send your 7-day vocal fix plan to ${email} soon.`;
+  els.waitlistForm.reset();
 });
 
-// ======================== Free-Sing Pitch Detector 模式 ========================
-let tunerActive = false;
-let tunerAudioCtx = null;
-let tunerAnalyser = null;
-let tunerStream = null;
-let tunerRafId = null;
-let tunerWindow = [];
-let detectedNotes = []; // { note, midi, freq, cents }
-let pendingNote = null; // { rounded, startTs, centsList, freqs }
-
+// ======================== 顶栏 4 Tab + 练声工具 5 合 1 子切换 ========================
 function switchMode(mode) {
   if (isRecording) stopRecording();
   if (tunerActive) stopTuner();
@@ -774,156 +1036,126 @@ function switchMode(mode) {
   if (pianoCtrl) pianoCtrl.stopAll();
 
   const panels = {
-    diag: els.diagPanel,
-    tuner: els.tunerPanel,
-    fx: document.getElementById('fxPanel'),
-    piano: document.getElementById('pianoPanel'),
-    range: document.getElementById('rangePanel'),
+    diag: document.getElementById('diagPanel'),
     warmups: document.getElementById('warmupsPanel'),
+    tools: document.getElementById('toolsPanel'),
     history: document.getElementById('historyPanel'),
   };
-
-  Object.entries(panels).forEach(([key, panel]) => {
-    if (!panel) return;
-    if (key === mode) panel.classList.remove('hidden');
-    else panel.classList.add('hidden');
+  Object.entries(panels).forEach(([k, el]) => {
+    if (!el) return;
+    el.classList.toggle('hidden', k !== mode);
   });
 
-  const heroBanner = document.getElementById('heroBanner');
-  if (heroBanner) heroBanner.classList.toggle('hidden', mode !== 'diag');
-
-  // 声乐教练 6 大黄金口诀仅在「30秒声乐诊断」首页右侧栏下方显示
-  const coachCuesCard = document.getElementById('coachCuesCard');
-  if (coachCuesCard) coachCuesCard.classList.toggle('hidden', mode !== 'diag');
-
-  // 练声工具与人声特效工作室切换为纯净全宽模式（隐藏右侧栏）；其他页面恢复默认右侧栏
-  const mainCol = document.getElementById('mainColumn');
-  const rightCol = document.getElementById('rightColumn');
-  if (mainCol && rightCol) {
-    const isFullWidth = mode === 'piano' || mode === 'fx' || mode === 'history';
-    rightCol.classList.toggle('hidden', isFullWidth);
-    mainCol.classList.toggle('xl:col-span-12', isFullWidth);
-    mainCol.classList.toggle('xl:col-span-8', !isFullWidth);
-  }
-
-  if (mode !== 'diag') els.reportSection.classList.add('hidden');
-  else if (hasRenderedReport) els.reportSection.classList.remove('hidden');
   if (mode === 'history') renderHistoryList();
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    const isCurrent = btn.getAttribute('data-view') === mode;
-    if (isCurrent) {
-      btn.classList.add('nav-active');
-      btn.classList.remove('text-zinc-400');
-      btn.classList.add('text-white');
-    } else {
-      btn.classList.remove('nav-active', 'text-white');
-      btn.classList.add('text-zinc-400');
-    }
+    btn.classList.toggle('top-tab-active', btn.getAttribute('data-view') === mode);
+  });
+}
+
+function switchSubTool(sub) {
+  if (tunerActive) stopTuner();
+  if (rangeActive) stopRangeTest();
+  if (volocoCtrl) volocoCtrl.stopAll();
+  if (pianoCtrl) pianoCtrl.stopAll();
+
+  const subs = {
+    piano: document.getElementById('pianoPanel'),
+    tuner: document.getElementById('tunerPanel'),
+    range: document.getElementById('rangePanel'),
+    fx: document.getElementById('fxPanel'),
+    metro: document.getElementById('metroPanel'),
+  };
+  Object.entries(subs).forEach(([k, el]) => {
+    if (!el) return;
+    el.classList.toggle('hidden', k !== sub);
+  });
+
+  document.querySelectorAll('.subtool-btn').forEach((btn) => {
+    const active = btn.getAttribute('data-subtool') === sub;
+    btn.classList.toggle('sub-pill-active', active);
+    btn.classList.toggle('bg-white/[0.03]', !active);
+    btn.classList.toggle('text-zinc-300', !active);
   });
 }
 
 document.querySelectorAll('.nav-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const view = btn.getAttribute('data-view');
-    if (view) switchMode(view);
-  });
+  btn.addEventListener('click', () => switchMode(btn.getAttribute('data-view')));
+});
+document.getElementById('brandHomeBtn')?.addEventListener('click', () => switchMode('diag'));
+document.querySelectorAll('.subtool-btn').forEach((btn) => {
+  btn.addEventListener('click', () => switchSubTool(btn.getAttribute('data-subtool')));
 });
 
-// 唯一 $9.99 定价卡片已置顶右侧栏，不再使用左侧边栏促销按钮
-
-// ======================== 30s Vocal Range Test（新增音域测试） ========================
+// ======================== 音域声部测试（450ms 稳态门控） ========================
 let rangeActive = false;
 let rangeCtx = null;
 let rangeStream = null;
-let rangeAnalyser = null;
 let rangeRaf = null;
 let rangeMinMidi = Infinity;
 let rangeMaxMidi = -Infinity;
+let rangeStableMidi = null;
+let rangeStableStartMs = 0;
 
 const rangeBtn = document.getElementById('rangeTestBtn');
 const rangeLowEl = document.getElementById('rangeLowNote');
 const rangeHighEl = document.getElementById('rangeHighNote');
 const rangeOctEl = document.getElementById('rangeOctaves');
-const rangeCardEl = document.getElementById('rangeResultCard');
+const rangeHintEl = document.getElementById('rangeLiveHint');
+const rangeResultCard = document.getElementById('rangeResultCard');
 const rangeTypeEl = document.getElementById('rangeVoiceType');
 const rangeDescEl = document.getElementById('rangeVoiceDesc');
-const rangeHintEl = document.getElementById('rangeLiveHint');
 
 async function startRangeTest() {
   try {
-    rangeStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    rangeStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     rangeCtx = new (window.AudioContext || window.webkitAudioContext)();
     const src = rangeCtx.createMediaStreamSource(rangeStream);
-    rangeAnalyser = rangeCtx.createAnalyser();
-    rangeAnalyser.fftSize = 4096;
-    src.connect(rangeAnalyser);
+    const an = rangeCtx.createAnalyser();
+    an.fftSize = 4096;
+    src.connect(an);
 
-    rangeActive = true;
     rangeMinMidi = Infinity;
     rangeMaxMidi = -Infinity;
+    rangeStableMidi = null;
+    rangeStableStartMs = 0;
+    rangeActive = true;
     rangeLowEl.textContent = '--';
     rangeHighEl.textContent = '--';
     rangeOctEl.textContent = '--';
-    rangeCardEl.classList.add('hidden');
-    rangeBtn.textContent = currentLang === 'zh' ? '⏹ 结束并匹配声部' : '⏹ Finish & Match Voice Type';
-    rangeBtn.classList.add('pulse-ring');
-    rangeHintEl.textContent = currentLang === 'zh'
-      ? '正在监测… 最低音稳住唱半秒，再滑唱到最高音稳住半秒。'
-      : 'Listening... Hold your lowest note for 0.5s, then glide up to your highest note.';
+    rangeResultCard.classList.add('hidden');
+    rangeBtn.textContent = currentLang === 'zh' ? '⏹ 停止并生成声部报告' : '⏹ Stop & Show Voice Type';
+    rangeHintEl.textContent = currentLang === 'zh' ? '正在聆听… 最低音和最高音各稳住唱半秒。' : 'Listening... Hold lowest & highest note for 0.5s.';
 
-    const buf = new Float32Array(rangeAnalyser.fftSize);
-    let streakMidi = -1;
-    let streakStartMs = 0;
-
-    const tick = () => {
+    const buf = new Float32Array(an.fftSize);
+    const loop = () => {
       if (!rangeActive) return;
-      rangeAnalyser.getFloatTimeDomainData(buf);
-      const res = detectPitchYIN(buf, rangeCtx.sampleRate, {
-        minFreq: 82,   // 过滤 82Hz (E2) 以下电脑风扇/气泡音低频底噪
-        maxFreq: 1050,
-        threshold: 0.16,
-        minRms: 0.015, // 过滤微弱喉音气泡与环境低频共振
-      });
-      const { freq, clarity } = res;
-
-      // 用真实毫秒时长 (>= 450ms) 替代帧数计数，彻底解决 MacBook Pro 120Hz 高刷屏下 8 帧=66ms 误触发
-      if (freq > 0 && clarity >= 0.86) {
-        const midi = Math.round(freqToMidi(freq));
+      an.getFloatTimeDomainData(buf);
+      const { freq, rms, clarity } = detectPitchYIN(buf, rangeCtx.sampleRate, { minFreq: 82, maxFreq: 1000, threshold: 0.16, minRms: 0.015 });
+      if (freq >= 82 && rms >= 0.015 && clarity >= 0.78) {
+        const rounded = Math.round(freqToMidi(freq));
         const now = Date.now();
-        rangeHintEl.textContent = currentLang === 'zh'
-          ? `当前检测到：${midiToNoteName(midi).note} (${freq.toFixed(1)} Hz)`
-          : `Detecting: ${midiToNoteName(midi).note} (${freq.toFixed(1)} Hz)`;
-
-        if (streakMidi >= 0 && Math.abs(midi - streakMidi) <= 1) {
-          if (now - streakStartMs >= 450) {
-            if (midi < rangeMinMidi) {
-              rangeMinMidi = midi;
-              rangeLowEl.textContent = midiToNoteName(rangeMinMidi).note;
-            }
-            if (midi > rangeMaxMidi) {
-              rangeMaxMidi = midi;
-              rangeHighEl.textContent = midiToNoteName(rangeMaxMidi).note;
-            }
-            if (rangeMinMidi < Infinity && rangeMaxMidi > -Infinity) {
-              rangeOctEl.textContent = `${((rangeMaxMidi - rangeMinMidi) / 12).toFixed(1)} ${currentLang === 'zh' ? '个八度' : 'Oct'}`;
-            }
+        if (rangeStableMidi !== null && Math.abs(rounded - rangeStableMidi) <= 1) {
+          if (now - rangeStableStartMs >= 450) {
+            if (rounded < rangeMinMidi) rangeMinMidi = rounded;
+            if (rounded > rangeMaxMidi) rangeMaxMidi = rounded;
+            rangeLowEl.textContent = midiToNoteName(rangeMinMidi).note;
+            rangeHighEl.textContent = midiToNoteName(rangeMaxMidi).note;
+            rangeOctEl.textContent = `${((rangeMaxMidi - rangeMinMidi) / 12).toFixed(1)} Oct`;
           }
         } else {
-          streakMidi = midi;
-          streakStartMs = now;
+          rangeStableMidi = rounded;
+          rangeStableStartMs = now;
         }
       } else {
-        streakMidi = -1;
-        streakStartMs = 0;
+        rangeStableMidi = null;
+        rangeStableStartMs = 0;
       }
-      rangeRaf = requestAnimationFrame(tick);
+      rangeRaf = requestAnimationFrame(loop);
     };
-    tick();
+    loop();
   } catch (err) {
-    rangeHintEl.textContent = currentLang === 'zh' ? `麦克风错误：${err.message}` : `Microphone error: ${err.message}`;
+    rangeHintEl.textContent = currentLang === 'zh' ? `麦克风错误：${err.message}` : `Mic error: ${err.message}`;
   }
 }
 
@@ -933,17 +1165,13 @@ function stopRangeTest() {
   cancelAnimationFrame(rangeRaf);
   if (rangeStream) rangeStream.getTracks().forEach((t) => t.stop());
   if (rangeCtx) rangeCtx.close();
-  rangeBtn.textContent = currentLang === 'zh' ? '🎤 开始测试音域' : '🎤 Start Range Test';
-  rangeBtn.classList.remove('pulse-ring');
-
-  if (rangeMinMidi < Infinity && rangeMaxMidi > -Infinity && rangeMaxMidi >= rangeMinMidi) {
+  rangeBtn.textContent = currentLang === 'zh' ? '重新测试音域' : 'Test Range Again';
+  if (Number.isFinite(rangeMinMidi) && Number.isFinite(rangeMaxMidi)) {
     const match = classifyVoiceType(rangeMinMidi, rangeMaxMidi);
     rangeTypeEl.textContent = `${match.type} (${midiToNoteName(rangeMinMidi).note} – ${midiToNoteName(rangeMaxMidi).note})`;
     rangeDescEl.textContent = match.desc;
-    rangeCardEl.classList.remove('hidden');
+    rangeResultCard.classList.remove('hidden');
     rangeHintEl.textContent = currentLang === 'zh' ? '音域测试完成！' : 'Range test complete!';
-  } else {
-    rangeHintEl.textContent = currentLang === 'zh' ? '未检测到稳定长音，请靠近麦克风稍微唱响一点。' : 'No steady notes detected — try singing slightly louder.';
   }
 }
 
@@ -952,188 +1180,100 @@ rangeBtn?.addEventListener('click', () => {
   else startRangeTest();
 });
 
-// 初始化 Suno 扩展模块（2 分钟互动练声房 + 节拍器 + 历史库 + Vocal FX Studio）
-initWarmupsUI();
-initMetronome();
-renderHistoryList();
-volocoCtrl = initVolocoStudio();
-pianoCtrl = initPianoKeyboard();
-applyReportLanguageUI();
+// ======================== 自由实时音高检测器 ========================
+let tunerActive = false;
+let tunerAudioCtx = null;
+let tunerAnalyser = null;
+let tunerStream = null;
+let tunerRafId = null;
+let tunerWindow = [];
+let detectedNotes = [];
+let pendingNote = null;
 
 function renderDetectedNotes() {
   els.tunerCount.textContent = String(detectedNotes.length);
   if (!detectedNotes.length) {
     els.tunerRange.textContent = '--';
-    els.tunerNoteList.innerHTML = '<span class="text-xs text-zinc-500">Sing one or more notes and they will appear here automatically...</span>';
+    els.tunerNoteList.innerHTML = `<span class="text-xs text-zinc-500">${currentLang === 'zh' ? '唱出一个或多个音符后会自动记录在这里…' : 'Sing one or more notes and they will appear here...'}</span>`;
     return;
   }
   const midis = detectedNotes.map((n) => n.midi);
-  const minN = midiToNoteName(Math.min(...midis)).note;
-  const maxN = midiToNoteName(Math.max(...midis)).note;
-  els.tunerRange.textContent = `${minN} – ${maxN}`;
-
+  els.tunerRange.textContent = `${midiToNoteName(Math.min(...midis)).note} – ${midiToNoteName(Math.max(...midis)).note}`;
   els.tunerNoteList.innerHTML = detectedNotes
     .map((n) => {
-      const absC = Math.abs(n.cents);
-      const cls =
-        absC <= 15
-          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-          : absC <= 30
-            ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-            : 'bg-rose-500/15 text-orange-400 border-rose-500/30';
-      return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-mono text-xs ${cls}">
-        <strong class="text-sm text-white">${n.note}</strong>
-        <span>${n.freq.toFixed(1)}Hz</span>
-        <span class="opacity-80">${n.cents >= 0 ? '+' : ''}${n.cents}¢</span>
-      </span>`;
+      const cls = Math.abs(n.cents) <= 15
+        ? 'bg-[#61EFCA]/15 text-[#61EFCA] border-[#61EFCA]/30'
+        : Math.abs(n.cents) <= 30
+        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+        : 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      return `<span class="px-2.5 py-1 rounded-lg border text-xs font-mono font-semibold ${cls}">${n.note} <span class="opacity-75">${n.cents >= 0 ? '+' : ''}${n.cents}¢</span></span>`;
     })
     .join('');
 }
 
-function commitPendingNote() {
-  if (!pendingNote) return;
-  const heldMs = Date.now() - pendingNote.startTs;
-  // 稳定发声 >= 160ms 才记录为一个正式唱出的音，过滤换音瞬态
-  if (heldMs >= 160 && pendingNote.centsList.length >= 3) {
-    const avgCents = Math.round(pendingNote.centsList.reduce((a, b) => a + b, 0) / pendingNote.centsList.length);
-    const avgFreq = pendingNote.freqs.reduce((a, b) => a + b, 0) / pendingNote.freqs.length;
-    const { note } = midiToNoteName(pendingNote.rounded);
-    const last = detectedNotes[detectedNotes.length - 1];
-    // 允许相同音中间停顿后再次记录，或不同音直接追加
-    if (!last || last.note !== note || pendingNote.afterSilence) {
-      detectedNotes.push({ note, midi: pendingNote.rounded, freq: avgFreq, cents: avgCents });
-      if (detectedNotes.length > 36) detectedNotes.shift();
-      renderDetectedNotes();
-    }
-  }
-  pendingNote = null;
-}
-
 async function startTuner() {
   try {
-    tunerStream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-    });
+    tunerStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     tunerAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = tunerAudioCtx.createMediaStreamSource(tunerStream);
+    const source = tunerAudioCtx.createMediaStreamSource(tunerStream);
     tunerAnalyser = tunerAudioCtx.createAnalyser();
     tunerAnalyser.fftSize = 4096;
-    src.connect(tunerAnalyser);
+    source.connect(tunerAnalyser);
 
     tunerActive = true;
     tunerWindow = [];
     pendingNote = null;
-    let hadSilence = true;
-    let prevRms = 0;
-    let onsetSkipFrames = 0;
-    let lastRawMidi = -1;
-
-    els.tunerToggleBtn.textContent = currentLang === 'zh' ? '停止监听' : 'Stop Listening';
-    els.tunerToggleBtn.className = 'px-8 py-3.5 rounded-full bg-[#ff4d6d] hover:bg-[#ff3358] text-white font-semibold text-sm transition pulse-ring shadow-lg';
-    els.tunerStatus.textContent = currentLang === 'zh'
-      ? '实时监听中 —— 任意唱一个音或一段旋律即可看到精确音高。'
-      : 'Listening live — sing any single note or phrase to see exact pitch.';
+    els.tunerToggleBtn.textContent = currentLang === 'zh' ? '⏹ 停止监听' : '⏹ Stop Listening';
+    els.tunerStatus.textContent = currentLang === 'zh' ? '正在实时监听… 任意唱一个音或旋律。' : 'Listening live... Sing any note.';
 
     const buf = new Float32Array(tunerAnalyser.fftSize);
     const tick = () => {
       if (!tunerActive) return;
       tunerAnalyser.getFloatTimeDomainData(buf);
-      const { freq, rms } = detectVocalFrame(buf, tunerAudioCtx.sampleRate);
-
-      // 击键瞬态屏蔽（Onset Masking）：音量骤增说明刚按下琴键，跳过前 2 帧敲击瞬态噪音
-      if (prevRms > 0 && rms > prevRms * 1.85 && rms > 0.02) {
-        onsetSkipFrames = 2;
-        tunerWindow = [];
-        lastRawMidi = -1;
-      }
-      prevRms = rms;
-
-      if (onsetSkipFrames > 0) {
-        onsetSkipFrames--;
-        tunerRafId = requestAnimationFrame(tick);
-        return;
-      }
-
+      const { freq } = detectVocalFrame(buf, tunerAudioCtx.sampleRate);
       if (freq > 0) {
         const rawMidi = freqToMidi(freq);
-        // 双帧一致性门控：换音时必须连续 2 帧落点差 < 0.5 半音才更新显示，彻底消灭瞬态单帧乱跳
-        if (lastRawMidi > 0 && Math.abs(rawMidi - lastRawMidi) > 0.55) {
-          lastRawMidi = rawMidi;
-          tunerRafId = requestAnimationFrame(tick);
-          return;
-        }
-        lastRawMidi = rawMidi;
-
-        if (tunerWindow.length && Math.abs(rawMidi - tunerWindow[tunerWindow.length - 1]) > 0.8) {
-          tunerWindow = [rawMidi];
-        } else {
-          tunerWindow.push(rawMidi);
-          if (tunerWindow.length > 3) tunerWindow.shift();
-        }
+        if (tunerWindow.length && Math.abs(rawMidi - tunerWindow[tunerWindow.length - 1]) > 0.8) tunerWindow = [rawMidi];
+        else { tunerWindow.push(rawMidi); if (tunerWindow.length > 3) tunerWindow.shift(); }
         const midi = medianFilterMidi(tunerWindow);
-        const stableFreq = 440 * Math.pow(2, (midi - 69) / 12);
+        const stableFreq = midiToFreq(midi);
         const { note, cents, rounded } = midiToNoteName(midi);
-
         els.tunerBigNote.textContent = note;
         els.tunerFreq.textContent = `${stableFreq.toFixed(1)} Hz`;
         els.tunerCents.textContent = `${cents >= 0 ? '+' : ''}${cents}¢`;
-
-        const absC = Math.abs(cents);
-        if (absC <= 12) {
-          els.tunerCents.className = 'text-emerald-400 font-bold';
-          els.tunerStatusBadge.textContent = currentLang === 'zh' ? '音准精准 ✓' : 'In Tune';
-          els.tunerStatusBadge.className = 'text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300';
-          els.tunerNeedle.className = 'absolute top-0 bottom-0 w-3 rounded-full bg-emerald-400 shadow transition-all duration-75';
-        } else if (cents < 0) {
-          els.tunerCents.className = 'text-[#FF9500] font-bold';
-          els.tunerStatusBadge.textContent = currentLang === 'zh' ? '偏低 ↓' : 'Flat ↓';
-          els.tunerStatusBadge.className = 'text-xs px-2 py-0.5 rounded bg-rose-500/20 text-orange-400';
-          els.tunerNeedle.className = 'absolute top-0 bottom-0 w-3 rounded-full bg-rose-400 shadow transition-all duration-75';
-        } else {
-          els.tunerCents.className = 'text-amber-400 font-bold';
-          els.tunerStatusBadge.textContent = currentLang === 'zh' ? '偏高 ↑' : 'Sharp ↑';
-          els.tunerStatusBadge.className = 'text-xs px-2 py-0.5 rounded bg-amber-500/20 text-amber-300';
-          els.tunerNeedle.className = 'absolute top-0 bottom-0 w-3 rounded-full bg-amber-400 shadow transition-all duration-75';
-        }
-
-        const pct = Math.max(4, Math.min(96, 50 + cents));
+        const pct = Math.max(4, Math.min(96, 50 + (cents / 50) * 46));
         els.tunerNeedle.style.left = `${pct}%`;
 
-        // 连续音符稳定记录逻辑
-        if (!pendingNote || pendingNote.rounded !== rounded) {
-          commitPendingNote();
-          pendingNote = { rounded, startTs: Date.now(), centsList: [cents], freqs: [stableFreq], afterSilence: hadSilence };
+        const zh = currentLang === 'zh';
+        if (Math.abs(cents) <= 15) {
+          els.tunerCents.className = 'text-[#61EFCA] font-bold';
+          els.tunerStatusBadge.textContent = zh ? '音准居中' : 'In Tune';
+        } else if (cents < -15) {
+          els.tunerCents.className = 'text-rose-400 font-bold';
+          els.tunerStatusBadge.textContent = zh ? '偏低 ↓' : 'Flat ↓';
         } else {
-          pendingNote.centsList.push(cents);
-          pendingNote.freqs.push(stableFreq);
-          if (Date.now() - pendingNote.startTs >= 260 && !pendingNote.committed) {
-            const avgCents = Math.round(pendingNote.centsList.reduce((a, b) => a + b, 0) / pendingNote.centsList.length);
-            const avgFreq = pendingNote.freqs.reduce((a, b) => a + b, 0) / pendingNote.freqs.length;
-            const last = detectedNotes[detectedNotes.length - 1];
-            if (!last || last.note !== note || pendingNote.afterSilence) {
-              detectedNotes.push({ note, midi: rounded, freq: avgFreq, cents: avgCents });
-              if (detectedNotes.length > 36) detectedNotes.shift();
-              renderDetectedNotes();
-            }
-            pendingNote.committed = true;
-          }
+          els.tunerCents.className = 'text-amber-400 font-bold';
+          els.tunerStatusBadge.textContent = zh ? '偏高 ↑' : 'Sharp ↑';
         }
-        hadSilence = false;
+
+        const now = Date.now();
+        if (!pendingNote || pendingNote.rounded !== rounded) {
+          pendingNote = { rounded, note, cents, startTs: now, committed: false };
+        } else if (!pendingNote.committed && now - pendingNote.startTs >= 240) {
+          detectedNotes.push({ note, midi: rounded, cents });
+          if (detectedNotes.length > 36) detectedNotes.shift();
+          renderDetectedNotes();
+          pendingNote.committed = true;
+        }
       } else {
-        if (pendingNote && !pendingNote.committed) commitPendingNote();
-        pendingNote = null;
         tunerWindow = [];
-        hadSilence = true;
+        pendingNote = null;
       }
       tunerRafId = requestAnimationFrame(tick);
     };
     tick();
   } catch (err) {
-    els.tunerStatus.textContent = currentLang === 'zh' ? `麦克风错误：${err.message}` : `Microphone error: ${err.message}`;
+    els.tunerStatus.textContent = currentLang === 'zh' ? `麦克风错误：${err.message}` : `Mic error: ${err.message}`;
   }
 }
 
@@ -1141,99 +1281,56 @@ function stopTuner() {
   if (!tunerActive) return;
   tunerActive = false;
   cancelAnimationFrame(tunerRafId);
-  if (pendingNote && !pendingNote.committed) commitPendingNote();
   if (tunerStream) tunerStream.getTracks().forEach((t) => t.stop());
   if (tunerAudioCtx) tunerAudioCtx.close();
   els.tunerToggleBtn.textContent = currentLang === 'zh' ? '开始实时监听' : 'Start Listening';
-  els.tunerToggleBtn.className = 'px-8 py-3.5 rounded-full bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-sm transition shadow-lg';
-  els.tunerStatus.textContent = currentLang === 'zh' ? '已暂停，点击“开始实时监听”继续测试。' : 'Paused. Click Start Listening to test more notes.';
+  els.tunerStatus.textContent = currentLang === 'zh' ? '已暂停，点击开始继续监听。' : 'Paused. Tap Start to continue.';
 }
 
-els.tunerToggleBtn.addEventListener('click', () => {
-  if (tunerActive) stopTuner();
-  else startTuner();
-});
-
-els.tunerClearBtn.addEventListener('click', () => {
+els.tunerToggleBtn?.addEventListener('click', () => (tunerActive ? stopTuner() : startTuner()));
+els.tunerClearBtn?.addEventListener('click', () => {
   detectedNotes = [];
   els.tunerBigNote.textContent = '--';
   els.tunerFreq.textContent = '0.0 Hz';
   els.tunerCents.textContent = '0¢';
-  els.tunerStatusBadge.textContent = currentLang === 'zh' ? '待机中' : 'Waiting';
   els.tunerNeedle.style.left = '50%';
   renderDetectedNotes();
 });
 
-// ======================== PWA 原生级 App 注册、快捷入口与桌面安装引导 ========================
+// ======================== 初始化全部子模块 ========================
+initWarmupsUI();
+initMetronome();
+renderHistoryList();
+volocoCtrl = initVolocoStudio();
+pianoCtrl = initPianoKeyboard();
+applyReportLanguageUI();
+
+// ======================== PWA 注册与一键桌面安装 ========================
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
-
-// 支持长按 App 图标快捷入口直达（如 #piano / #diag）
-if (location.hash === '#piano') switchMode('piano');
+if (location.hash === '#piano') {
+  switchMode('tools');
+  switchSubTool('piano');
+}
 
 let deferredInstallPrompt = null;
 const installAppBtn = document.getElementById('installAppBtn');
 const installModal = document.getElementById('installModal');
 const installGuideBody = document.getElementById('installGuideBody');
-const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
-const installModalOkBtn = document.getElementById('installModalOkBtn');
 
-const isStandaloneApp =
-  window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isStandaloneApp && installAppBtn) {
-  installAppBtn.classList.add('hidden');
-}
+const isStandaloneApp = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isStandaloneApp && installAppBtn) installAppBtn.classList.add('hidden');
 
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-});
-
-window.addEventListener('appinstalled', () => {
-  deferredInstallPrompt = null;
-  if (installAppBtn) installAppBtn.classList.add('hidden');
-});
-
-function openInstallGuideModal() {
-  if (!installModal || !installGuideBody) return;
-  const zh = currentLang === 'zh';
-  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if (isIOS) {
-    installGuideBody.innerHTML = zh
-      ? `<p>只需 2 步，把 <strong>VocoFix</strong> 变成 iPhone 桌面全屏 App（无地址栏、断网也能练声）：</p>
-         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
-           <div><strong>第 1 步：</strong>点击 Safari 底部中间的 <strong>「分享」</strong> 图标（方框带向上箭头）。</div>
-           <div><strong>第 2 步：</strong>向下轻滑，点击 <strong>「添加到主屏幕」</strong> → 点右上角 <strong>「添加」</strong>。</div>
-         </div>`
-      : `<p>Add <strong>VocoFix</strong> to your iPhone Home Screen in 2 taps for full-screen offline mode:</p>
-         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
-           <div><strong>Step 1:</strong> Tap the <strong>Share</strong> icon at the bottom of Safari.</div>
-           <div><strong>Step 2:</strong> Scroll down and tap <strong>Add to Home Screen</strong> → <strong>Add</strong>.</div>
-         </div>`;
-  } else {
-    installGuideBody.innerHTML = zh
-      ? `<p>只需 1 步，把 <strong>VocoFix</strong> 安装成手机/电脑独立全屏 App（无浏览器边框、支持离线）：</p>
-         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
-           <div><strong>Chrome / Edge：</strong>点击浏览器地址栏右侧的 <strong>「安装」</strong> 图标，或右上角菜单 → <strong>「安装 VocoFix / 添加到主屏幕」</strong>。</div>
-           <div><strong>Safari（Mac）：</strong>顶部菜单栏点 <strong>文件 → 添加到程序坞</strong>。</div>
-         </div>`
-      : `<p>Install <strong>VocoFix</strong> as a standalone full-screen app with offline support:</p>
-         <div class="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 space-y-2">
-           <div><strong>Chrome / Android:</strong> Click the <strong>Install</strong> icon in the address bar or browser menu → <strong>Add to Home Screen</strong>.</div>
-           <div><strong>Safari (Mac):</strong> Menu bar → <strong>File → Add to Dock</strong>.</div>
-         </div>`;
-  }
-  installModal.classList.remove('hidden');
-  installModal.classList.add('flex');
-}
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
+window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; installAppBtn?.classList.add('hidden'); });
 
 const closeInstallModal = () => {
   installModal?.classList.add('hidden');
   installModal?.classList.remove('flex');
 };
-closeInstallModalBtn?.addEventListener('click', closeInstallModal);
-installModalOkBtn?.addEventListener('click', closeInstallModal);
+document.getElementById('closeInstallModalBtn')?.addEventListener('click', closeInstallModal);
+document.getElementById('installModalOkBtn')?.addEventListener('click', closeInstallModal);
 
 installAppBtn?.addEventListener('click', async () => {
   if (deferredInstallPrompt) {
@@ -1242,5 +1339,13 @@ installAppBtn?.addEventListener('click', async () => {
     deferredInstallPrompt = null;
     return;
   }
-  openInstallGuideModal();
+  const zh = currentLang === 'zh';
+  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (installGuideBody) {
+    installGuideBody.innerHTML = isIOS
+      ? (zh ? '<p>点 Safari 底部<strong>「分享」</strong> → <strong>「添加到主屏幕」</strong>即可变成全屏独立 App。</p>' : '<p>Tap Safari <strong>Share</strong> → <strong>Add to Home Screen</strong> for full-screen app mode.</p>')
+      : (zh ? '<p>点浏览器地址栏右侧<strong>「安装」</strong>图标（或 Mac Safari <strong>文件 → 添加到程序坞</strong>）即可安装成独立 App。</p>' : '<p>Click the <strong>Install</strong> icon in the address bar (or Mac Safari <strong>File → Add to Dock</strong>).</p>');
+  }
+  installModal?.classList.remove('hidden');
+  installModal?.classList.add('flex');
 });
