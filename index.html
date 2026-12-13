@@ -248,7 +248,7 @@
       .exercise-card .ex-meta { margin-top: 18px; }
     }
 
-    /* 1:1 参考站「音高与音域」精密刻度音准表盘 */
+    /* 1:1 参考站「音高检测」精密刻度音准表盘 */
     .pitch-scale {
       position: relative;
       height: 28px;
@@ -509,6 +509,10 @@
       .scale-speed {gap:5px}
     }
     @media(max-width:540px){#scalesPanel {padding:14px}#scalesPanel > * + * {margin-top:12px}}
+    @media(max-width:540px) {
+      #toolsPanel div:has(> .subtool-btn) {display:grid;grid-template-columns: .85fr 1fr 1.2fr 1fr;gap:5px}
+      #toolsPanel .subtool-btn {padding:10px 2px;font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -806,14 +810,14 @@
           <p data-i18n="tools_desc" class="text-xs sm:text-sm text-zinc-400">使用耳机，减少参考音对麦克风的干扰。</p>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-          <button type="button" data-subtool="pitch" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_pitch">音高与音域</button>
-          <button type="button" data-subtool="keyboard" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_keyboard">键盘</button>
+          <button type="button" data-subtool="keyboard" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_keyboard">键盘</button>
+          <button type="button" data-subtool="scales" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
+          <button type="button" data-subtool="pitch" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_pitch">音高检测</button>
           <button type="button" data-subtool="metro" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_metro">节拍器</button>
-          <button type="button" data-subtool="scales" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-i18n="sub_scales">练声曲</button>
         </div>
       </div>
 
-      <!-- SUB 1: 音高与音域 (1:1 复刻参考站精密刻度表盘 + 目标音听音 + 录音测音准/开始检测双大钮) -->
+      <!-- SUB 1: 音高检测 (1:1 复刻参考站精密刻度表盘 + 目标音听音 + 录音测音准/开始检测双大钮) -->
       <section id="pitchPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-5 text-center">
         <div class="flex flex-wrap items-center justify-center gap-2.5 text-sm">
           <label for="tunerTargetSelect" data-i18n="tuner_target_lbl" class="text-zinc-400 font-medium">目标音</label>
@@ -1141,6 +1145,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=119"></script>
+  <script type="module" src="./app.js?v=120"></script>
 </body>
 </html>

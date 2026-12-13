@@ -4,7 +4,7 @@ import {createPair} from './take-pair.js?v=107';
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 节拍器（40–210 BPM）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=119';
+import { isZh } from './i18n.js?v=120';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';

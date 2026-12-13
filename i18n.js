@@ -62,12 +62,12 @@ export const FULL_I18N = {
     // 练声工具（5 大子模块）
     tools_title: '练声工具',
     tools_desc: '使用耳机，减少参考音对麦克风的干扰。',
-    sub_pitch: '音高与音域',
+    sub_pitch: '音高检测',
     sub_keyboard: '键盘',
     sub_metro: '节拍器',
     sub_fx: '人声效果',
     sub_scales: '练声曲',
-    // 音高与音域
+    // 音高检测
     tuner_target_lbl: '目标音',
     tuner_flat: '偏低 −50',
     tuner_sharp: '+50 偏高',
@@ -183,7 +183,7 @@ export const FULL_I18N = {
     // Tools
     tools_title: 'Vocal Tools',
     tools_desc: 'Wear headphones to reduce reference tone bleed into your mic.',
-    sub_pitch: 'Pitch & Range',
+    sub_pitch: 'Pitch Detection',
     sub_keyboard: 'Keyboard',
     sub_metro: 'Metronome',
     sub_fx: 'Vocal FX',
