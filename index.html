@@ -9,8 +9,8 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
-  <meta id="metaThemeColor" name="theme-color" content="#101010" />
-  <link rel="manifest" href="./manifest.json?v=121" />
+  <meta id="metaThemeColor" name="theme-color" content="#100e20" />
+  <link rel="manifest" href="./manifest.json?v=123" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="30-second vocal diagnosis with 4D coaching scores, red-flagged timestamp playback, note-by-note pitch audit, custom Rossini vocal scales & studio FX." />
   <meta property="og:type" content="website" />
@@ -22,8 +22,8 @@
   <meta name="twitter:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta name="twitter:description" content="Instant 4D vocal diagnosis, live pitch curve, note-by-note audit & customizable vocal scales in your browser." />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
-  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=121" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=121" />
+  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=123" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=123" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -386,7 +386,7 @@
     #brandHomeBtn {height:100%;width:var(--rail);padding-left:18px;background:var(--side);border-right:1px solid var(--border-soft)}
     #brandHomeBtn span {font-size:20px}
     #brandHomeBtn svg {width:29px;height:26px;color:var(--side-text)}
-    #brandHomeBtn rect {fill:currentColor}
+
     #toggleRail {position:absolute;left:calc(var(--rail) - 48px);display:grid;place-items:center;width:36px;height:36px;color:var(--side-text);border-radius:9px;cursor:pointer}
     #toggleRail:hover {background:var(--selected)}
     #rail {position:fixed;inset:64px auto 0 0;width:var(--rail);background:var(--side);border-right:1px solid var(--border-soft);overflow:auto;z-index:30}
@@ -503,7 +503,7 @@
       #toolsPanel .subtool-btn {padding:10px 2px;font-size:clamp(12px,3.5vw,14px);white-space:nowrap}
     }
   </style>
-  <link rel="stylesheet" href="./studio.css?v=122" />
+  <link rel="stylesheet" href="./studio.css?v=123" />
 </head>
 <body class="min-h-screen flex flex-col">
 
@@ -513,8 +513,14 @@
       <div class="h-14 flex items-center justify-between gap-2">
         <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 cursor-pointer">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
-  <rect class="mark-base" width="64" height="64" rx="16" fill="#000"/>
-  <path class="mark-line" d="M14 28V36M23 20V44M32 13V51M41 23V41M50 28V36" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="17" fill="#17132e"/>
+  <g fill="none" stroke-width="6" stroke-linecap="round">
+    <path d="M14 27V37" stroke="#42DFEB"/>
+    <path d="M23 20V44" stroke="#669BFF"/>
+    <path d="M32 13V51" stroke="#AF84FF"/>
+    <path d="M41 22V42" stroke="#FF6EAF"/>
+    <path d="M50 27V37" stroke="#FFAD61"/>
+  </g>
 </svg>
           <span class="font-bold tracking-tight text-lg text-white">VocoFix</span>
         </button>
@@ -1047,7 +1053,11 @@
           </div>
     </section>
     <section id="historyPanel" class="hidden space-y-4">
-      <div>
+      <div class="record-head">
+        <svg aria-hidden="true" viewBox="0 0 500 144" preserveAspectRatio="none" fill="none" stroke="url(#recordHue)" stroke-width="1.5">
+          <defs><linearGradient id="recordHue"><stop stop-color="#47ddea"/><stop offset=".42" stop-color="#957bff"/><stop offset=".79" stop-color="#ff68b5"/><stop offset="1" stop-color="#ffad61"/></linearGradient></defs>
+          <path d="M-10 74 C60 126 103 5 178 70 S281 152 345 70 S445 -50 515 68" opacity="0.32"/><path d="M-10 76 C60 121 103 11 178 70 S281 144 345 70 S445 -40 515 68" opacity="0.35"/><path d="M-10 78 C60 116 103 17 178 70 S281 136 345 70 S445 -30 515 68" opacity="0.38"/><path d="M-10 80 C60 111 103 23 178 70 S281 128 345 70 S445 -20 515 68" opacity="0.40"/><path d="M-10 82 C60 106 103 29 178 70 S281 120 345 70 S445 -10 515 68" opacity="0.43"/><path d="M-10 84 C60 101 103 35 178 70 S281 112 345 70 S445 0 515 68" opacity="0.46"/><path d="M-10 86 C60 96 103 41 178 70 S281 104 345 70 S445 10 515 68" opacity="0.49"/><path d="M-10 88 C60 91 103 47 178 70 S281 96 345 70 S445 20 515 68" opacity="0.52"/><path d="M-10 90 C60 86 103 53 178 70 S281 88 345 70 S445 30 515 68" opacity="0.54"/><path d="M-10 92 C60 81 103 59 178 70 S281 80 345 70 S445 40 515 68" opacity="0.57"/><path d="M-10 94 C60 76 103 65 178 70 S281 72 345 70 S445 50 515 68" opacity="0.60"/><path d="M-10 96 C60 71 103 71 178 70 S281 64 345 70 S445 60 515 68" opacity="0.63"/><path d="M-10 98 C60 66 103 77 178 70 S281 56 345 70 S445 70 515 68" opacity="0.66"/><path d="M-10 100 C60 61 103 83 178 70 S281 48 345 70 S445 80 515 68" opacity="0.68"/><path d="M-10 102 C60 56 103 89 178 70 S281 40 345 70 S445 90 515 68" opacity="0.71"/><path d="M-10 104 C60 51 103 95 178 70 S281 32 345 70 S445 100 515 68" opacity="0.74"/><path d="M-10 106 C60 46 103 101 178 70 S281 24 345 70 S445 110 515 68" opacity="0.77"/>
+        </svg>
         <h2 data-i18n="history_title" class="text-xl font-bold text-white">我的练习记录</h2>
         <p data-i18n="history_desc" class="text-xs text-zinc-400 mt-1">最近 30 次分析保存在此浏览器中。</p>
       </div>
@@ -1119,7 +1129,7 @@
     <div class="studio-card rounded-3xl max-w-sm w-full p-7 relative">
       <button id="closeInstallModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
       <div class="flex items-center gap-3 mb-4">
-        <img src="./apple-touch-icon.png?v=121" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
+        <img src="./apple-touch-icon.png?v=123" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
         <div>
           <div class="font-semibold text-base text-white">VocoFix App</div>
           <div data-i18n="install_modal_sub" class="text-xs text-zinc-400">全屏无地址栏 · 支持断网练声</div>
@@ -1132,6 +1142,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=121"></script>
+  <script type="module" src="./app.js?v=123"></script>
 </body>
 </html>
