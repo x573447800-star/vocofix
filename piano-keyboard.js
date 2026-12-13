@@ -1,7 +1,7 @@
 // VocoFix — 练声工具双钢琴引擎（100% 复刻参考站极简模块形状）：
 // 1. 独立「键盘」：4 档音域快捷切换（C1–C3 / C2–C4 / C3–C5 / C4–C6）+ 25 键零延迟大钢琴
 // 2. 「钢琴练声曲」：4 格切换（五度 / 八度 / 八度高音 / 十二度）+ 实时简谱追光高亮条 + 25 键同步亮绿 + 起调/终调与男/标准/女预设 + 速度/延音 + 暂停(断点续播)/停止(归零)
-import { isZh } from './i18n.js?v=100';
+import { isZh } from './i18n.js?v=101';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
@@ -61,8 +61,11 @@ function ensureAudioCtx() {
   return sharedAudioCtx;
 }
 
-function synthPianoNote(midi, holdSec = 1.4) {
+async function synthPianoNote(midi, holdSec = 1.4) {
   const ctx = ensureAudioCtx();
+  if (ctx.state !== 'running') {
+    try { await ctx.resume(); } catch {}
+  }
   const now = ctx.currentTime;
   const freq = midiToFreq(midi);
 
@@ -73,8 +76,8 @@ function synthPianoNote(midi, holdSec = 1.4) {
   filter.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 2.2), now + holdSec * 0.72);
 
   masterGain.gain.setValueAtTime(0.0001, now);
-  masterGain.gain.linearRampToValueAtTime(0.3, now + 0.008);
-  masterGain.gain.exponentialRampToValueAtTime(0.13, now + 0.16);
+  masterGain.gain.linearRampToValueAtTime(0.48, now + 0.008);
+  masterGain.gain.exponentialRampToValueAtTime(0.22, now + 0.16);
   masterGain.gain.exponentialRampToValueAtTime(0.0008, now + holdSec);
 
   [

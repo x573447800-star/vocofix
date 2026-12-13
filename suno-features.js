@@ -3,7 +3,7 @@
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 节拍器（40–210 BPM + 4 拍强弱视觉指示）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=100';
+import { isZh } from './i18n.js?v=101';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -547,9 +547,10 @@ let warmupRunning = false;
 let warmupItem = null;
 let warmupRemaining = 0;
 
-function playGuideTone(freq = 329.63) {
+async function playGuideTone(freq = 329.63) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state !== 'running') await ctx.resume();
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
@@ -559,9 +560,9 @@ function playGuideTone(freq = 329.63) {
     osc2.type = 'triangle';
     osc.frequency.value = freq;
     osc2.frequency.value = freq * 2;
-    g2.gain.value = 0.14;
+    g2.gain.value = 0.16;
     g.gain.setValueAtTime(0.001, now);
-    g.gain.linearRampToValueAtTime(0.22, now + 0.04);
+    g.gain.linearRampToValueAtTime(0.38, now + 0.04);
     g.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
     osc.connect(g);
     osc2.connect(g2).connect(g);
@@ -738,15 +739,17 @@ export function initMetronome() {
     });
   };
 
-  const playClick = () => {
+  const playClick = async () => {
     if (!metroCtx) metroCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (metroCtx.state === 'suspended') metroCtx.resume();
+    if (metroCtx.state !== 'running') {
+      try { await metroCtx.resume(); } catch {}
+    }
     const osc = metroCtx.createOscillator();
     const gain = metroCtx.createGain();
     const idx = beat % 4;
     osc.frequency.value = idx === 0 ? 1120 : 780;
-    gain.gain.setValueAtTime(idx === 0 ? 0.22 : 0.14, metroCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.045);
+    gain.gain.setValueAtTime(idx === 0 ? 0.36 : 0.24, metroCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.05);
     osc.connect(gain);
     gain.connect(metroCtx.destination);
     osc.start();
