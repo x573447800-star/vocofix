@@ -428,17 +428,21 @@
         </div>
       </div>
 
-      <nav class="flex items-center justify-between sm:justify-start sm:gap-10 text-sm border-t border-white/[0.05]">
-        <button id="tabDiagBtn" data-view="diag" class="nav-btn top-tab top-tab-active py-3 whitespace-nowrap cursor-pointer">
+      <nav class="flex items-center justify-between sm:justify-start sm:gap-9 text-xs sm:text-sm border-t border-white/[0.05]">
+        <button id="tabDiagBtn" data-view="diag" class="nav-btn top-tab top-tab-active inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
           <span data-i18n="nav_diag">声音分析</span>
         </button>
-        <button id="tabToolsBtn" data-view="tools" class="nav-btn top-tab py-3 whitespace-nowrap cursor-pointer">
+        <button id="tabToolsBtn" data-view="tools" class="nav-btn top-tab inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v8M12 5v8M16 5v8"/><path d="M9.5 19v-6M14.5 19v-6"/></svg>
           <span data-i18n="nav_tools">练声工具</span>
         </button>
-        <button id="tabWarmupsBtn" data-view="warmups" class="nav-btn top-tab py-3 whitespace-nowrap cursor-pointer">
+        <button id="tabWarmupsBtn" data-view="warmups" class="nav-btn top-tab inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
           <span data-i18n="nav_warmups">专项练习</span>
         </button>
-        <button id="tabHistoryBtn" data-view="history" class="nav-btn top-tab py-3 whitespace-nowrap cursor-pointer">
+        <button id="tabHistoryBtn" data-view="history" class="nav-btn top-tab inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
           <span data-i18n="nav_history">练习记录</span>
         </button>
       </nav>
@@ -1027,6 +1031,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=105"></script>
+  <script type="module" src="./app.js?v=106"></script>
 </body>
 </html>
