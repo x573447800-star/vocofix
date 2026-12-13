@@ -212,6 +212,7 @@ function applyReportLanguageUI() {
 document.getElementById('langToggleBtn')?.addEventListener('click', () => {
   currentLang = currentLang === 'zh' ? 'en' : 'zh';
   localStorage.setItem('vc_lang', currentLang);
+  updateInstallLabel();
   applyReportLanguageUI();
 });
 
@@ -1398,32 +1399,69 @@ const installModal = document.getElementById('installModal');
 const installGuideBody = document.getElementById('installGuideBody');
 
 const isStandaloneApp = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isStandaloneApp && installAppBtn) installAppBtn.classList.add('hidden');
-
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstallPrompt = e; });
-window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; installAppBtn?.classList.add('hidden'); });
-
-const closeInstallModal = () => {
-  installModal?.classList.add('hidden');
-  installModal?.classList.remove('flex');
+function updateInstallLabel() {
+  document.getElementById('installLabel').textContent = currentLang === 'zh' ? '安装' : 'Install';
+}
+updateInstallLabel();
+installAppBtn.hidden = isStandaloneApp;
+const address = document.getElementById('installAddress');
+const copyUrl = document.getElementById('copyInstallUrl');
+address.value = new URL('./?v=' + document.documentElement.dataset.build, location.href).href;
+copyUrl.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(address.value);
+    copyUrl.textContent = currentLang === 'zh' ? '已复制网址' : 'Link copied';
+  } catch {
+    address.focus();
+    address.select();
+    copyUrl.textContent = currentLang === 'zh' ? '网址已选中，请手动复制' : 'Link selected — copy manually';
+  }
 };
-document.getElementById('closeInstallModalBtn')?.addEventListener('click', closeInstallModal);
-document.getElementById('installModalOkBtn')?.addEventListener('click', closeInstallModal);
-
-installAppBtn?.addEventListener('click', async () => {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    try { await deferredInstallPrompt.userChoice; } catch {}
+function closeInstallModal() {
+  installModal.classList.add('hidden');
+  installModal.classList.remove('flex');
+}
+document.getElementById('closeInstallModalBtn').onclick = closeInstallModal;
+document.getElementById('installModalOkBtn').onclick = closeInstallModal;
+installModal.addEventListener('keydown', e => { if (e.key === 'Escape') closeInstallModal(); });
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  installAppBtn.hidden = true;
+  closeInstallModal();
+});
+installAppBtn.addEventListener('click', async () => {
+  const promptEvent = deferredInstallPrompt;
+  if (promptEvent) {
     deferredInstallPrompt = null;
-    return;
+    try {
+      await promptEvent.prompt();
+      await promptEvent.userChoice;
+      return;
+    } catch { /* Offer manual installation if the browser rejects the prompt. */ }
   }
   const zh = currentLang === 'zh';
-  const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-  if (installGuideBody) {
-    installGuideBody.innerHTML = isIOS
-      ? (zh ? '<p>点 Safari 底部<strong>「分享」</strong> → <strong>「添加到主屏幕」</strong>即可变成全屏独立 App。</p>' : '<p>Tap Safari <strong>Share</strong> → <strong>Add to Home Screen</strong> for full-screen app mode.</p>')
-      : (zh ? '<p>点浏览器地址栏右侧<strong>「安装」</strong>图标（或 Mac Safari <strong>文件 → 添加到程序坞</strong>）即可安装成独立 App。</p>' : '<p>Click the <strong>Install</strong> icon in the address bar (or Mac Safari <strong>File → Add to Dock</strong>).</p>');
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  const mac = /Mac/i.test(ua);
+  const tips = [zh ? '在 ChatGPT 等内置浏览器中，请先复制下方网址，粘贴到外部浏览器打开。' : 'In ChatGPT or another in-app browser, copy the link below and open it in a separate browser.'];
+  if (ios) tips.push(zh ? 'Safari → 分享 → 添加到主屏幕 → 添加。如有「作为网页 App 打开」，请开启。' : 'Safari → Share → Add to Home Screen → Add. Enable Open as Web App if available.');
+  else if (android) tips.push(zh ? '在 Chrome 右上角点 ⋮ → 添加到主屏幕 → 安装。' : 'Chrome → ⋮ → Add to Home screen → Install.');
+  else {
+    if (mac) tips.push(zh ? 'Mac Safari（macOS 14 或更新版本）→ 文件 → 添加到程序坞 → 添加。' : 'Mac Safari (macOS 14+) → File → Add to Dock → Add.');
+    tips.push(zh ? 'Chrome → 右上角 ⋮ → 投放、保存和分享 → 将网页安装为应用。' : 'Chrome → ⋮ → Cast, save, and share → Install page as app.');
   }
-  installModal?.classList.remove('hidden');
-  installModal?.classList.add('flex');
+  installGuideBody.replaceChildren(...tips.map(text => {
+    const p = document.createElement('p');
+    p.textContent = text;
+    return p;
+  }));
+  copyUrl.textContent = zh ? '复制安装网址' : 'Copy installation link';
+  installModal.classList.remove('hidden');
+  installModal.classList.add('flex');
+  copyUrl.focus();
 });

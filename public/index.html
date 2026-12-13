@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="126" lang="zh-CN" class="dark">
+<html data-build="127" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#100e20" />
-  <link rel="manifest" href="./manifest.json?v=126" />
+  <link rel="manifest" href="./manifest.json?v=127" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="30-second vocal diagnosis with 4D coaching scores, red-flagged timestamp playback, note-by-note pitch audit, custom Rossini vocal scales & studio FX." />
   <meta property="og:type" content="website" />
@@ -22,9 +22,9 @@
   <meta name="twitter:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta name="twitter:description" content="Instant 4D vocal diagnosis, live pitch curve, note-by-note audit & customizable vocal scales in your browser." />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
-  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=126" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=126" />
-  <link rel="stylesheet" href="./layout.css?v=126" />
+  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=127" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=127" />
+  <link rel="stylesheet" href="./layout.css?v=127" />
   <style>
     :root {
       color-scheme: dark;
@@ -504,7 +504,17 @@
     }
   </style>
   <link rel="stylesheet" href="./studio.css?v=123" />
-</head>
+<style>
+    #installAppBtn[hidden]{display:none!important}
+    #installModal{z-index:9999}
+    #installModal .studio-card{max-height:90dvh;overflow:auto}
+    #installGuideBody{font-size:14px;color:var(--text-main)}
+    #installAddress,#copyInstallUrl{display:block;margin-top:12px;width:100%;padding:10px;border:1px solid var(--border-soft);border-radius:12px;color:var(--text-main);background:transparent;font-size:13px}
+    #copyInstallUrl{cursor:pointer;font-weight:600;background:#8966fb24}
+    @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
+    @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
+    @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
+  </style></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -532,9 +542,9 @@
           <button id="headerCtaBtn" type="button" data-i18n="header_trial" class="px-3 py-1.5 rounded-full bg-[#61EFCA]/12 hover:bg-[#61EFCA]/22 border border-[#61EFCA]/30 text-[#61EFCA] text-xs font-semibold transition cursor-pointer whitespace-nowrap">
             免费试用 7 天
           </button>
-          <button id="installAppBtn" type="button" title="安装到手机/电脑桌面 App" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 transition cursor-pointer">
+          <button id="installAppBtn" type="button" title="安装到手机/电脑桌面 App" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span data-i18n="install_short">App</span>
+            <span id="installLabel">安装</span>
           </button>
           <button id="langToggleBtn" type="button" aria-label="Switch Language" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-zinc-200 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -1068,7 +1078,7 @@
       <span data-i18n="privacy_note">隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。</span>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v126 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v127 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1125,17 +1135,19 @@
   </div>
 
   <!-- Install App Guide Modal -->
-  <div id="installModal" class="fixed inset-0 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4 z-50">
+  <div id="installModal" role="dialog" aria-modal="true" aria-label="VocoFix App" class="fixed inset-0 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4 z-50">
     <div class="studio-card rounded-3xl max-w-sm w-full p-7 relative">
       <button id="closeInstallModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
       <div class="flex items-center gap-3 mb-4">
-        <img src="./apple-touch-icon.png?v=126" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
+        <img src="./apple-touch-icon.png?v=127" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
         <div>
           <div class="font-semibold text-base text-white">VocoFix App</div>
           <div data-i18n="install_modal_sub" class="text-xs text-zinc-400">全屏无地址栏 · 支持断网练声</div>
         </div>
       </div>
       <div id="installGuideBody" class="space-y-3 text-xs text-zinc-300 leading-relaxed"></div>
+      <input id="installAddress" readonly aria-label="VocoFix URL" />
+      <button type="button" id="copyInstallUrl"></button>
       <button id="installModalOkBtn" type="button" data-i18n="install_modal_ok" class="mt-5 w-full py-2.5 rounded-full mint-cta font-bold text-xs transition cursor-pointer">
         知道了
       </button>
@@ -1143,6 +1155,6 @@
   </div>
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#6435be;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=126"></script>
+  <script type="module" src="./app.js?v=127"></script>
 </body>
 </html>
