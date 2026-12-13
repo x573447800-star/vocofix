@@ -116,27 +116,6 @@
       box-shadow: 0 10px 24px -10px rgba(13, 148, 136, 0.45);
     }
 
-    .top-tab {
-      position: relative;
-      color: var(--text-sub);
-      transition: color 160ms ease;
-    }
-    .top-tab:hover { color: var(--text-main); }
-    .top-tab-active {
-      color: var(--mint) !important;
-      font-weight: 600;
-    }
-    .top-tab-active::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -1px;
-      height: 2.5px;
-      border-radius: 999px;
-      background: var(--mint);
-    }
-
     .sub-pill-active {
       background: rgba(97, 239, 202, 0.14) !important;
       color: #61EFCA !important;
@@ -411,18 +390,51 @@
     #listenCheck {border-left:3px solid #61efca;padding-left:12px;color:var(--text-main)}
     .exercise-card .ex-tag {max-width:78%;line-height:1.6}
     @media(max-width:800px){#warmupsGrid {grid-template-columns:1fr}}
-    .main-nav {display:flex;align-items:center;flex-wrap:wrap;gap:0 clamp(18px,3vw,36px)}
-    .main-nav .nav-btn {font-size:17px;line-height:1.4;gap:8px;padding-block:14px}
-    .main-nav .nav-btn svg {width:22px;height:22px;flex:none}
-    @media(max-width:800px){
-      .main-nav {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
-      .main-nav .nav-btn {grid-column:span 2;justify-content:center;font-size:15px;gap:6px;padding-block:12px}
-      .main-nav .nav-btn:nth-last-child(-n+2){grid-column:span 3}
-      .main-nav .nav-btn svg {width:20px;height:20px}
+    :root {--rail:clamp(228px,19vw,268px)}
+    .studio-header > div {max-width:none;padding-inline:0 28px}
+    .studio-header > div > div {height:68px}
+    #brandHomeBtn {height:100%;width:var(--rail);padding-left:30px;background:var(--bg-card);border-right:1px solid var(--border-soft)}
+    #brandHomeBtn span {font-size:22px}
+    #brandHomeBtn svg {width:35px;height:30px}
+    #rail {position:fixed;left:0;top:68px;bottom:0;width:var(--rail);background:var(--bg-card);border-right:1px solid var(--border-soft);overflow:auto;z-index:30}
+    #railPattern {position:absolute;bottom:3%;left:0;width:100%;color:var(--mint);pointer-events:none}
+    .main-nav {display:flex;flex-direction:column;gap:8px;padding:28px 14px}
+    .main-nav .nav-btn {display:flex;align-items:center;text-align:left;position:relative;gap:14px;padding:15px 16px;color:var(--text-sub);font-size:17px;line-height:1.45;font-weight:500;border-radius:13px;transition:background .16s,color .16s}
+    .main-nav .nav-btn svg {width:23px;height:23px;flex:none}
+    .main-nav .nav-btn:hover {background:var(--bg-well);color:var(--text-main)}
+    .main-nav .nav-btn.top-tab-active {color:var(--mint-deep);background:color-mix(in srgb,var(--mint) 12%,transparent);font-weight:650}
+    html:not(.theme-light) .main-nav .top-tab-active {color:var(--mint)}
+    .main-nav .top-tab-active::before {content:"";position:absolute;left:0;height:24px;width:3px;background:currentColor;border-radius:4px}
+    .main-nav::after {content:"";height:1px;background:var(--border-soft);margin:10px 14px;order:1}
+    #tabHistoryBtn {order:2}
+    #workArea {margin-left:var(--rail);min-width:0;flex:1;background:radial-gradient(ellipse 65% 360px at 50% 0%,rgba(70,218,186,.055),transparent)}
+    #workArea main {max-width:1080px;padding:36px clamp(24px,4vw,60px) 48px}
+    #heroTitle {font-size:clamp(28px,3.2vw,42px);line-height:1.35}
+    #openNav {display:none}
+    #mobileRail {margin:0;height:100dvh;max-height:none;width:min(288px,88vw);background:var(--bg-card);color:var(--text-main);border:0;padding:0}
+    #mobileRail::backdrop {background:#02060bc2;backdrop-filter:blur(4px)}
+    body:has(#mobileRail[open]) {overflow:hidden}
+    #mobileRail form {display:flex;align-items:center;justify-content:space-between;padding:14px 20px 14px 30px;border-bottom:1px solid var(--border-soft)}
+    #mobileRail form button,#openNav {width:38px;height:38px;align-items:center;justify-content:center;border-radius:10px;background:var(--bg-well);cursor:pointer}
+    @media(max-height:670px){#railPattern {display:none}}
+    @media(max-width:1040px){#warmupsGrid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:900px){
+      #rail {display:none}
+      #workArea {margin:0}
+      #workArea main {padding:24px 16px 42px}
+      #openNav {display:flex;flex:none}
+      .studio-header > div {padding:0 12px}
+      .studio-header > div > div {height:60px;gap:8px}
+      #brandHomeBtn {width:auto;margin-right:auto;gap:5px;background:none;border:none;padding:0}
+      #brandHomeBtn span {font-size:18px}
+      #brandHomeBtn svg {width:25px}
     }
-    @media(max-width:359px){
-      .main-nav .nav-btn {flex-direction:column;gap:4px;padding-block:8px}
+    @media(max-width:620px){
+      #warmupsGrid {grid-template-columns:1fr}
+      .studio-header > div > div > div {gap:4px}
+      #headerCtaBtn,#langToggleBtn {padding-inline:7px}
     }
+    @media(max-width:389px){#brandHomeBtn svg,#langToggleBtn svg {display:none}.studio-header > div {padding:0 6px}}
     #studioPanel {max-width:1060px;margin-inline:auto}
     .presetRack,.mixActions {display:grid;gap:10px;width:100%;grid-template-columns:repeat(5,minmax(0,1fr))}
     #studioPanel .fx-preset-btn,.mixActions>* {width:100%;text-align:center;font-size:14px;padding:13px 6px;cursor:pointer}
@@ -442,6 +454,7 @@
   <header class="studio-header sticky top-0 z-40">
     <div class="max-w-4xl mx-auto px-4 sm:px-6">
       <div class="h-14 flex items-center justify-between gap-2">
+        <button id="openNav" aria-label="打开菜单" aria-haspopup="dialog" aria-controls="mobileRail" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
         <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 cursor-pointer">
           <svg viewBox="0 0 36 28" class="w-8 h-6 shrink-0" fill="none">
             <rect x="2" y="10" width="3.5" height="8" rx="1.75" fill="#61EFCA" opacity="0.72"/>
@@ -472,8 +485,13 @@
         </div>
       </div>
 
-      <nav class="main-nav border-t border-white/[0.05]">
-        <button id="tabDiagBtn" data-view="diag" class="nav-btn top-tab top-tab-active inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
+
+    </div>
+  </header>
+
+  <aside id="rail">
+      <nav class="main-nav" id="primaryNav" aria-label="VocoFix">
+        <button id="tabDiagBtn" aria-current="page" data-view="diag" class="nav-btn top-tab top-tab-active inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
           <span data-i18n="nav_diag">声音分析</span>
         </button>
@@ -494,9 +512,12 @@
           <span data-i18n="nav_history">练习记录</span>
         </button>
       </nav>
-    </div>
-  </header>
-
+      <svg id="railPattern" viewBox="0 0 250 145" fill="none" stroke="currentColor" aria-hidden="true"><path opacity="0.090" d="M-8 70 C68 120 63 5 130 73 S206 144 258 42"/><path opacity="0.097" d="M-8 72 C68 115 63 12 130 73 S206 135 258 44"/><path opacity="0.104" d="M-8 74 C68 110 63 19 130 73 S206 126 258 46"/><path opacity="0.111" d="M-8 76 C68 105 63 26 130 73 S206 117 258 48"/><path opacity="0.118" d="M-8 78 C68 100 63 33 130 73 S206 108 258 50"/><path opacity="0.125" d="M-8 80 C68 95 63 40 130 73 S206 99 258 52"/><path opacity="0.132" d="M-8 82 C68 90 63 47 130 73 S206 90 258 54"/><path opacity="0.139" d="M-8 84 C68 85 63 54 130 73 S206 81 258 56"/><path opacity="0.146" d="M-8 86 C68 80 63 61 130 73 S206 72 258 58"/><path opacity="0.153" d="M-8 88 C68 75 63 68 130 73 S206 63 258 60"/><path opacity="0.160" d="M-8 90 C68 70 63 75 130 73 S206 54 258 62"/><path opacity="0.167" d="M-8 92 C68 65 63 82 130 73 S206 45 258 64"/><path opacity="0.174" d="M-8 94 C68 60 63 89 130 73 S206 36 258 66"/><path opacity="0.181" d="M-8 96 C68 55 63 96 130 73 S206 27 258 68"/><path opacity="0.188" d="M-8 98 C68 50 63 103 130 73 S206 18 258 70"/></svg>
+  </aside>
+  <dialog id="mobileRail" aria-label="VocoFix">
+    <form method="dialog"><strong class="text-xl">VocoFix</strong><button aria-label="关闭菜单" class="text-2xl">×</button></form>
+  </dialog>
+  <div id="workArea">
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 pt-7 pb-16 space-y-6">
 
     <!-- ==================== TAB 1: 声音分析 ==================== -->
@@ -1014,6 +1035,7 @@
       </div>
     </footer>
   </main>
+  </div>
 
   <!-- 专项练习居中跟练倒计时弹窗 (1:1 复刻参考站极简 <dialog> 视觉) -->
   <div id="warmupGuideModal" class="fixed inset-0 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4 z-50">
@@ -1083,6 +1105,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=111"></script>
+  <script type="module" src="./app.js?v=114"></script>
 </body>
 </html>

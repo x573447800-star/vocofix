@@ -1075,8 +1075,30 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
 });
 
 // ======================== 顶栏 4 Tab + 练声工具 5 大子模块切换 ========================
+const drawer = document.getElementById('mobileRail');
+const menuButton = document.getElementById('openNav');
+const navigation = document.getElementById('primaryNav');
+const compactLayout = window.matchMedia('(max-width:900px)');
+function positionNav() {
+  if (drawer.open) drawer.close();
+  if (compactLayout.matches) drawer.append(navigation);
+  else document.getElementById('rail').prepend(navigation);
+}
+positionNav();
+compactLayout.addEventListener('change',positionNav);
+menuButton.onclick = () => {
+  drawer.showModal();
+  menuButton.setAttribute('aria-expanded','true');
+};
+drawer.onclose = () => menuButton.setAttribute('aria-expanded','false');
+drawer.onclick = e => {
+  if(e.target===drawer && e.clientX >= drawer.getBoundingClientRect().right) drawer.close();
+};
+
 function switchMode(mode) {
-  if (mode === 'studio' || location.hash === '#studio') {
+  if (drawer.open) drawer.close();
+  window.scrollTo(0,0);
+  if (mode !== 'diag' || location.hash) {
     const hash = mode === 'diag' ? '' : '#' + mode;
     window.history.replaceState(null,'',location.pathname+location.search+hash);
   }
@@ -1101,7 +1123,10 @@ function switchMode(mode) {
   if (mode === 'history') renderHistoryList();
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    btn.classList.toggle('top-tab-active', btn.getAttribute('data-view') === mode);
+    const active = btn.dataset.view === mode;
+    btn.classList.toggle('top-tab-active', active);
+    if(active) btn.setAttribute('aria-current','page');
+    else btn.removeAttribute('aria-current');
   });
 }
 
