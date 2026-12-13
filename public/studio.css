@@ -1,19 +1,26 @@
-/* Neutral surfaces, with color reserved for performance and recording feedback. */
+/* VocoFix • spectrum */
 :root,html.dark {
-  --bg-page:#101010; --bg-header:#101010f5; --bg-card:#191919; --bg-card-2:#212121;
-  --bg-well:#111; --border-soft:#ffffff1c; --text-main:#fafafa; --text-sub:#b6b6b6;
-  --text-dim:#999; --solid:#fff; --inverse:#101010; --quiet:#ffffff0c;
-  --side:#171717; --side-text:#f5f5f5; --nav-ink:#b7b7b7; --nav-active:#fff; --nav-tint:#ffffff14;
-  --mint:#f5f5f5; --mint-deep:#eee; --mint-ink:#101010;
+  --bg-page:#100e20; --bg-header:#100e20ef; --bg-card:#1d1933; --bg-card-2:#27203e;
+  --bg-well:#141128; --border-soft:#c5b3ff24; --text-main:#faf7ff; --text-sub:#beb8d7;
+  --text-dim:#aaa2c4; --solid:#9166f0; --inverse:#fff; --quiet:#bc9fff12;
+  --side:#151228; --side-text:#f0ecff; --side-muted:#afa9c8; --nav-ink:#c1bbd8;
+  --hover:#241f3a; --selected:#31294d; --nav-active:#fff; --nav-tint:#ad8aff24;
+  --mint:#b69aff; --mint-deep:#af90ff; --mint-ink:#180e31;
+  --tone1:#51dced; --tone2:#85acff; --tone3:#ba98ff; --tone4:#ff85bf; --tone5:#ffb675;
+  --bloom:#854cff21; --rose:#ec508d12;
 }
 html.theme-light {
-  --bg-page:#fff; --bg-header:#fffffff5; --bg-card:#fff; --bg-card-2:#f6f6f6;
-  --bg-well:#f7f7f7; --border-soft:#0000001a; --text-main:#141414; --text-sub:#575757;
-  --text-dim:#707070; --solid:#111; --inverse:#fff; --quiet:#00000009;
-  --side:#f8f8f8; --side-text:#171717; --nav-ink:#525252; --nav-active:#111; --nav-tint:#0000000b;
-  --mint:#161616; --mint-deep:#222; --mint-ink:#fff;
+  --bg-page:#faf8ff; --bg-header:#faf8ffef; --bg-card:#fff; --bg-card-2:#f5f1ff;
+  --bg-well:#f5f3fc; --border-soft:#50389220; --text-main:#201838; --text-sub:#655c7f;
+  --text-dim:#71658a; --solid:#7642db; --inverse:#fff; --quiet:#8056e810;
+  --side:#f3effd; --side-text:#2c2348; --side-muted:#6f6585; --nav-ink:#584e74;
+  --hover:#eae4fc; --selected:#e4dafb; --nav-active:#321e5c; --nav-tint:#8556de19;
+  --mint:#6841c9; --mint-deep:#5830b6; --mint-ink:#fff;
+  --tone1:#007b8e; --tone2:#305ecd; --tone3:#7040d4; --tone4:#c32979; --tone5:#a94d10;
+  --bloom:#9f80ff20; --rose:#ff7eaf18;
 }
-#workArea {background:none}
+:root {--action:linear-gradient(115deg,#6242d5,#913bd0 64%,#b93087)}
+#workArea {background:radial-gradient(ellipse 70% 470px at 12% 0%,var(--bloom),transparent),radial-gradient(ellipse 58% 410px at 100% 0%,var(--rose),transparent)}
 #workArea main {max-width:1024px;padding-top:clamp(22px,4vw,54px)}
 body .studio-header {border:0;backdrop-filter:none}
 html body .studio-card,html body .exercise-card {
@@ -22,11 +29,10 @@ html body .studio-card,html body .exercise-card {
 body .studio-well {border-radius:12px;box-shadow:none}
 #brandHomeBtn svg {width:34px;height:34px}
 #brandHomeBtn span {font-size:21px;font-weight:650;letter-spacing:-.7px}
-#brandHomeBtn .mark-line {stroke:var(--inverse)}
-#brandHomeBtn .mark-base {fill:var(--solid)}
+
 #brandHomeBtn {gap:10px}
 html body :is(#headerCtaBtn,.mint-cta,.suno-cta,.sub-pill-active,#fxPlayBtn,#hearBoth:enabled,.fx-preset-btn[aria-pressed=true],#lessonSteps .current b) {
-  background:var(--solid)!important;color:var(--inverse)!important;border-color:transparent!important;box-shadow:none!important
+  background:var(--action)!important;color:var(--inverse)!important;border-color:transparent!important;box-shadow:none!important
 }
 html body :is(.mint-cta,#headerCtaBtn,#fxPlayBtn):hover {opacity:.86}
 html body button.mint-cta,html body #diagPanel label:has(#fileInput),.mixActions>* {border-radius:12px}
@@ -44,10 +50,10 @@ html body input[type=range],html body input[type=checkbox] {accent-color:var(--s
 #workArea :is(button,label):focus-visible, #workArea summary:focus-visible {outline:2px solid var(--text-sub);outline-offset:3px}
 #workArea footer {margin-top:32px;gap:12px;font-size:12px;color:var(--text-dim)}
 #heroTitle {font-weight:650;letter-spacing:-.04em;font-size:clamp(25px,3vw,38px)}
-html #heroTitle .mint-gradient-text {background:none;-webkit-text-fill-color:currentColor;color:inherit}
+html #heroTitle .mint-gradient-text {background:linear-gradient(105deg,var(--tone2),var(--tone3) 46%,var(--tone4));background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
 #heroSub,#toolsPanel [data-i18n=tools_desc],#warmupsPanel [data-i18n=warmups_desc],#studioPanel [data-i18n=studio_intro] {font-size:14px;line-height:1.75;max-width:580px;margin:8px auto 0;text-wrap:balance}
 #diagPanel>div:has(#recordBtn) {max-width:780px;margin:30px auto 0}
-#diagPanel>div:has(#recordBtn)>.studio-well {background:transparent;border:none}
+#diagPanel>div:has(#recordBtn)>.studio-well {background:radial-gradient(ellipse at center,var(--bloom),transparent 70%),var(--bg-well);border:none}
 #timerDisplay,#metroBpmLabel,#warmupModalTime {font-family:inherit;font-weight:550;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
 #diagPanel>details,#diagPanel>div:has(#unlockPlanBtn) {max-width:780px;margin-inline:auto;background:transparent!important;box-shadow:none;border:none;border-radius:0;border-top:1px solid var(--border-soft);padding:20px 0}
 #diagPanel>div:has(#unlockPlanBtn) [data-i18n=cta_badge] {display:none}
@@ -58,7 +64,7 @@ html #toolsPanel .subtool-btn:not(.sub-pill-active) {background:transparent!impo
 #toolsPanel .subtool-btn {border-radius:10px;min-height:39px}
 #toolsPanel .subtool-btn:hover:not(.sub-pill-active) {text-decoration:underline;text-underline-offset:4px}
 html #toolsPanel .scale-presets button:not(.sub-pill-active){color:var(--text-sub)!important}
-#toolsPanel .piano-key-active {background:#aaa!important;color:black!important;box-shadow:inset 0 -7px 0 #555}
+#toolsPanel .piano-key-active {background:#a58aff!important;color:#160e30!important;box-shadow:inset 0 -6px 0 #6844d7}
 #toolsPanel .score-step.pressed {color:var(--inverse);background:var(--solid);box-shadow:none}
 #toolsPanel #drillScoreBar {overflow:auto}
 #studioPanel .studio-card {border:0;background:transparent;padding:0}
@@ -79,11 +85,11 @@ html #toolsPanel .scale-presets button:not(.sub-pill-active){color:var(--text-su
 }
 html body .exercise-card {display:flex;flex-direction:column;justify-content:flex-start;min-height:170px;padding:21px;isolation:isolate}
 html body .exercise-card:hover {border-color:var(--text-sub);transform:translateY(-2px)}
-.exercise-card .ex-art {filter:grayscale(1);opacity:.28;width:118px;bottom:-22px;right:-10px}
-html.theme-light .exercise-card .ex-art {filter:grayscale(1) brightness(.35);opacity:.18}
+.exercise-card .ex-art {opacity:.75;width:118px;bottom:-22px;right:-10px}
+html.theme-light .exercise-card .ex-art {filter:saturate(1.35) brightness(.86);opacity:.68}
 .exercise-card .ex-tag {font-size:13px;margin:6px 0 22px;max-width:100%}
 .exercise-card .ex-meta {margin-top:auto}
-.exercise-card .ex-play {background:var(--solid);color:var(--inverse)}
+.exercise-card .ex-play {background:var(--c);color:#211733}
 .exercise-card .ex-meta .font-mono {font:500 13px system-ui;font-variant-numeric:tabular-nums}
 #lessonSteps .current {background:var(--quiet)}
 #listenCheck {border-color:var(--text-main)}
@@ -106,7 +112,7 @@ html.theme-light .exercise-card .ex-art {filter:grayscale(1) brightness(.35);opa
 .history-dark-card {position:relative;padding:20px 0}
 .history-dark-card+.history-dark-card {border-top:1px solid var(--border-soft)}
 .take-main {gap:16px}
-.play-history-btn {width:44px;height:44px;border-radius:50%;background:var(--solid);color:var(--inverse);flex:none}
+.play-history-btn {width:44px;height:44px;border-radius:50%;background:var(--action);color:var(--inverse);flex:none}
 .play-history-btn:disabled {opacity:.32;cursor:default!important}
 .play-history-btn svg {height:21px;width:21px}
 .play-history-btn span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -159,13 +165,53 @@ html body #statusDot:not(.bg-rose-500) {background:var(--text-sub)}
 html body .main-nav .nav-btn.top-tab-active {color:var(--nav-active)}
 html body .main-nav .nav-btn {font-weight:500}
 html body .main-nav .nav-btn.top-tab-active {font-weight:650}
-html body #workArea #studioPanel .fx-preset-btn[aria-pressed=true] {background:var(--solid)!important;color:var(--inverse)!important;box-shadow:none}
+html body #workArea #studioPanel .fx-preset-btn[aria-pressed=true] {background:var(--action)!important;color:var(--inverse)!important;box-shadow:none}
 html body #studioPanel input[type=range] {height:5px;display:block;margin:16px 0 8px}
 @media(max-width:900px){html body .main-nav .nav-btn {font-weight:600}}
 
-html body .studio-header #headerCtaBtn {color:var(--inverse)!important;background:var(--solid)!important}
+html body .studio-header #headerCtaBtn {color:var(--inverse)!important;background:var(--action)!important}
 html body #workArea #diagPanel>details summary svg {color:var(--text-main)!important}
 html body #historyPanel h2,html body #diagPanel #heroTitle {color:var(--text-main)!important}
 html body #workArea #studioPanel input[type=range]::-webkit-slider-thumb {background:var(--solid)!important;border-color:var(--bg-card)!important}
 html body #workArea .take-title h3 {line-height:1.45}
 @media(max-width:365px){#brandHomeBtn span{display:none}}
+
+#brandHomeBtn svg {width:38px;height:38px}
+#tabDiagBtn {--tone:var(--tone1)}
+#tabToolsBtn {--tone:var(--tone2)}
+#tabWarmupsBtn {--tone:var(--tone3)}
+#tabStudioBtn {--tone:var(--tone4)}
+#tabHistoryBtn {--tone:var(--tone5)}
+.main-nav .nav-btn svg {color:var(--tone);opacity:1}
+html body .main-nav .nav-btn.top-tab-active {color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent)}
+html body #statusDot:not(.bg-rose-500) {background:var(--tone1);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone1) 12%,transparent)}
+html body .exercise-card {background:radial-gradient(ellipse at 100% 100%,var(--tint),transparent 86%),var(--bg-card)}
+html body .exercise-card:hover {border-color:var(--c)}
+html body .exercise-card .ex-play {background:var(--c);color:#211733}
+#workArea #studioPanel [data-i18n=fx_t1_lbl] {color:var(--tone4)!important}
+#workArea #studioPanel [data-i18n=fx_t2_lbl] {color:var(--tone1)!important}
+#studioPanel input#fxReverb {--knob:var(--tone2)}
+#studioPanel input#fxComp {--knob:var(--tone3)}
+#studioPanel input#fxAir {--knob:var(--tone4)}
+#studioPanel input#fxDouble {--knob:var(--tone5)}
+html body #workArea #studioPanel input[type=range]::-webkit-slider-thumb {background:var(--knob,var(--tone3))!important}
+#fxAbBtn[aria-pressed=true]::before {background:var(--tone1)}
+#lessonSteps .current {background:var(--bloom)}
+#warmupModalProgress {background:linear-gradient(90deg,var(--tone2),var(--tone3),var(--tone4))}
+#listenCheck {border-color:var(--tone3)}
+.record-head {position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(110deg,var(--bg-card),var(--bloom),var(--rose));padding:26px;border:1px solid var(--border-soft);border-radius:20px}
+.record-head svg {position:absolute;right:0;top:0;height:100%;width:56%;mask-image:linear-gradient(90deg,transparent,#000 30%);z-index:-1}
+.take-score strong {color:var(--tone3);font-weight:650}
+.take-report dl div:nth-child(1) dd {color:var(--tone1)}
+.take-report dl div:nth-child(2) dd {color:var(--tone2)}
+.take-report dl div:nth-child(3) dd {color:var(--tone3)}
+.take-report dl div:nth-child(4) dd {color:var(--tone4)}
+.take-report summary {color:var(--tone3)}
+.library-rows,.play-history-btn {box-shadow:0 10px 24px -14px #7044e447}
+@media(max-width:680px){
+  #brandHomeBtn svg {width:31px;height:31px}
+  .record-head {padding:18px 16px}
+  .record-head svg {width:46%;height:68%;top:1%;mask-image:linear-gradient(90deg,transparent,#000 50%)}
+  #historyPanel h2 {font-size:23px}
+  #historyPanel [data-i18n=history_desc] {font-size:13px}
+}

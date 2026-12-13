@@ -48,7 +48,7 @@ function applyThemeUI() {
   document.documentElement.classList.toggle('theme-light', isLight);
   document.documentElement.classList.toggle('dark', !isLight);
   const metaTheme = document.getElementById('metaThemeColor');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#ffffff' : '#111111');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#faf8ff' : '#100e20');
   document.getElementById('themeIconSun')?.classList.toggle('hidden', isLight);
   document.getElementById('themeIconMoon')?.classList.toggle('hidden', !isLight);
   if (lastPitchHistory.length && lastReport) drawReportDualChart(lastPitchHistory, lastReport.hotspots || []);
@@ -296,13 +296,16 @@ function animateSilkWave() {
     }
 
     const ampScale = isRecording ? Math.min(1.65, 0.45 + liveRmsLevel * 10) : 0.72;
-    const lines = 14;
+    const lines = 18;
+    const spectrum = g.createLinearGradient(0,0,w,0);
+    const colors = isLight ? ['#00899e','#3869ea','#8044de','#df3586','#ea7330'] : ['#42dfeb','#669bff','#af84ff','#ff6eaf','#ffad61'];
+    colors.forEach((color,i)=>spectrum.addColorStop(i/4,color));
     const midY = h / 2;
 
     for (let l = 0; l < lines; l++) {
       const ratio = l / (lines - 1);
-      g.strokeStyle = isLight ? 'rgba(20,20,20,.55)' : 'rgba(255,255,255,.62)';
-      g.lineWidth = l === 6 ? 1.8 : 1.05;
+      g.strokeStyle = spectrum;
+      g.lineWidth = l === 8 ? 2.1 : 1.2;
       g.globalAlpha = 0.22 + Math.sin(ratio * Math.PI) * 0.65;
       g.beginPath();
 

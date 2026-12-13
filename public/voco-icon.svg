@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <rect class="mark-base" width="64" height="64" rx="16" fill="#000"/>
-  <path class="mark-line" d="M14 28V36M23 20V44M32 13V51M41 23V41M50 28V36" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+  <rect width="64" height="64" rx="17" fill="#17132e"/>
+  <g fill="none" stroke-width="6" stroke-linecap="round">
+    <path d="M14 27V37" stroke="#42DFEB"/>
+    <path d="M23 20V44" stroke="#669BFF"/>
+    <path d="M32 13V51" stroke="#AF84FF"/>
+    <path d="M41 22V42" stroke="#FF6EAF"/>
+    <path d="M50 27V37" stroke="#FFAD61"/>
+  </g>
 </svg>
