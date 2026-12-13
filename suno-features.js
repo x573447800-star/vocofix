@@ -4,7 +4,7 @@ import {createPair} from './take-pair.js?v=107';
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 节拍器（40–210 BPM）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=120';
+import { isZh } from './i18n.js?v=121';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -96,12 +96,12 @@ let activeHistoryAudio = null;
 let activeHistoryCtx = null;
 let activeHistoryBtn = null;
 
-const ICON_PLAY_RED = `<svg class="w-3.5 h-3.5 text-[#FA233B] shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
-const ICON_STOP_RED = `<svg class="w-3.5 h-3.5 text-[#FA233B] shrink-0" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
-const ICON_SAVE_RED = `<svg class="w-3.5 h-3.5 text-[#FA233B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
-const ICON_DEL_RED = `<svg class="w-3.5 h-3.5 text-[#FA233B] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
+const ICON_PLAY = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+const ICON_STOP = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
+const ICON_SAVE = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`;
+const ICON_DEL = `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`;
 
-function stopHistoryAudio() {
+export function stopHistoryAudio() {
   if (activeHistoryAudio) {
     try { activeHistoryAudio.pause?.(); activeHistoryAudio.stop?.(); } catch {}
     if (activeHistoryAudio._url) URL.revokeObjectURL(activeHistoryAudio._url);
@@ -112,7 +112,7 @@ function stopHistoryAudio() {
     activeHistoryCtx = null;
   }
   if (activeHistoryBtn) {
-    activeHistoryBtn.innerHTML = `${ICON_PLAY_RED}<span>${isZh() ? '播放' : 'Play'}</span>`;
+    activeHistoryBtn.innerHTML = `${ICON_PLAY}<span>${isZh() ? '播放' : 'Play'}</span>`;
     activeHistoryBtn = null;
   }
 }
@@ -180,6 +180,7 @@ export function getDiagnosisHistory() {
 }
 
 export function renderHistoryList() {
+  stopHistoryAudio();
   const container = document.getElementById('historyList');
   if (!container) return;
   const zh = isZh();
@@ -204,64 +205,49 @@ export function renderHistoryList() {
     recents.append(hint);
     container.innerHTML = `
       <div class="studio-card rounded-2xl p-8 text-center">
+        <svg width="40" height="40" class="mx-auto mb-4" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 17v6m7-12v18m7-24v30m7-22v14m7-10v6"/></svg>
         <p class="text-sm text-zinc-400">${zh ? '还没有练习记录。' : 'No vocal checks yet.'}</p>
-        <p class="text-xs text-zinc-500 mt-1">${zh ? '完成第一次 30 秒声乐诊断后，你的得分进步轨迹与原声会自动保存在这里。' : 'Run your first 30s diagnosis and your score progression & audio will be saved here.'}</p>
+        <p class="text-xs text-zinc-500 mt-1">${zh ? '录一段清唱，就可以在这里回听。' : 'Run your first 30s diagnosis and your score progression & audio will be saved here.'}</p>
+        <button id="firstTake" class="mint-cta mt-5">${zh?'去录音':'Record'}</button>
       </div>`;
+    container.querySelector('#firstTake').onclick=()=>document.getElementById('tabDiagBtn').click();
     return;
   }
 
-  container.innerHTML =
-    `<div class="flex justify-end gap-2 mb-3">
-      <button id="exportAllHistoryBtn" class="history-dark-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-900 text-white border border-white/[0.12] text-xs font-medium transition cursor-pointer">
-        ${ICON_SAVE_RED}<span>${zh ? '保存全部' : 'Save All'}</span>
-      </button>
-      <button id="clearAllHistoryBtn" class="history-dark-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-900 text-white border border-white/[0.12] text-xs font-medium transition cursor-pointer">
-        ${ICON_DEL_RED}<span>${zh ? '清空历史' : 'Clear All'}</span>
-      </button>
-    </div>` +
-    list
-      .map(
-        (item, idx) => `
-      <div class="history-dark-card rounded-2xl bg-[#0a0a0c] border border-white/[0.09] px-5 py-4 flex flex-wrap items-center justify-between gap-4 transition hover:border-white/[0.18]">
-        <div class="flex items-center gap-4 min-w-0">
-          <span class="w-6 text-center font-mono text-xs text-zinc-400">#${list.length - idx}</span>
-          <div class="w-11 h-11 shrink-0 rounded-xl bg-black border border-white/[0.12] flex flex-col items-center justify-center font-mono leading-none">
-            <span class="font-semibold text-base text-white">${item.overallScore}</span>
-            <span class="text-[9px] text-[#FF9500] mt-0.5">${zh ? '总分' : 'PTS'}</span>
+  const esc = value => String(value ?? '—').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+  container.innerHTML = `
+    <div class="library-bar">
+      <strong>${list.length} ${zh?'条录音记录':'recordings'}</strong>
+      <button id="exportAllHistoryBtn">${ICON_SAVE}<span>${zh?'导出报告':'Reports'}</span></button>
+      <button id="clearAllHistoryBtn">${zh?'清空':'Clear all'}</button>
+    </div>
+    <div class="library-rows">${list.map(item=>{
+      const id=Number(item.id);
+      const title=esc(item.title || item.topIssue);
+      const metrics=[
+        [zh?'音准':'Pitch',item.scores?.pitchAccuracy],
+        [zh?'喉位':'Throat',item.scores?.throatRelaxation],
+        [zh?'气息':'Breath',item.scores?.breathSupport],
+        [zh?'换声':'Blend',item.scores?.registerBlend]
+      ];
+      return `<article class="history-dark-card">
+        <div class="take-main">
+          <button class="play-history-btn" data-play-id="${id}" ${item.hasAudio?'':'disabled'}>${ICON_PLAY}<span>${item.hasAudio?(zh?'播放':'Play'):(zh?'无音频':'No audio')}</span></button>
+          <div class="take-title"><h3 title="${title}">${title}</h3>
+            <div><time>${esc(item.ts)}</time><span>${esc(item.vocalRange)}</span></div>
           </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2.5 flex-wrap">
-              <span class="font-semibold text-sm text-white truncate">${item.title || item.topIssue}</span>
-              <span class="text-[11px] font-mono text-zinc-400">${item.vocalRange}</span>
-            </div>
-            <div class="text-xs text-zinc-500 mt-0.5 truncate">${item.ts}</div>
-          </div>
+          <div class="take-score"><strong>${esc(item.overallScore)}</strong><small> / 100</small></div>
         </div>
-
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-black border border-white/[0.08] font-mono text-[11px] text-zinc-400">
-            <span>${zh ? '音准' : 'Pitch'} <strong class="text-white font-semibold">${item.scores?.pitchAccuracy ?? '--'}</strong></span>
-            <span class="text-white/15">|</span>
-            <span>${zh ? '喉位' : 'Throat'} <strong class="text-white font-semibold">${item.scores?.throatRelaxation ?? '--'}</strong></span>
-            <span class="text-white/15">|</span>
-            <span>${zh ? '气息' : 'Breath'} <strong class="text-white font-semibold">${item.scores?.breathSupport ?? '--'}</strong></span>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button data-play-id="${item.id}" ${item.hasAudio ? '' : 'disabled title="' + (zh ? '此旧记录未保存音频' : 'No audio saved') + '"'} class="play-history-btn history-dark-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black hover:bg-zinc-900 border border-white/[0.12] text-white text-xs font-medium transition ${item.hasAudio ? 'cursor-pointer' : 'opacity-40 cursor-not-allowed'}">
-              ${ICON_PLAY_RED}<span>${item.hasAudio ? (zh ? '播放' : 'Play') : (zh ? '无音频' : 'None')}</span>
-            </button>
-            <button data-save-id="${item.id}" class="save-history-btn history-dark-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black hover:bg-zinc-900 border border-white/[0.12] text-white text-xs font-medium transition cursor-pointer">
-              ${ICON_SAVE_RED}<span>${zh ? '保存' : 'Save'}</span>
-            </button>
-            <button data-del-id="${item.id}" class="del-history-btn history-dark-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-black hover:bg-zinc-900 border border-white/[0.12] text-white text-xs font-medium transition cursor-pointer">
-              ${ICON_DEL_RED}<span>${zh ? '删除' : 'Delete'}</span>
-            </button>
-          </div>
+        <div class="take-tools">
+          <button class="save-history-btn" data-save-id="${id}">${ICON_SAVE}${zh?'保存':'Save'}</button>
+          <button class="del-history-btn" data-del-id="${id}">${ICON_DEL}${zh?'删除':'Delete'}</button>
         </div>
-      </div>`
-      )
-      .join('');
-
+        <details class="take-report"><summary>${zh?'查看详情':'Details'}</summary>
+          <dl>${metrics.map(([name,val])=>`<div><dt>${name}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
+          ${item.drillName?`<p>${zh?'建议练习':'Suggested drill'} · ${esc(item.drillName)}</p>`:''}
+        </details>
+      </article>`;
+    }).join('')}</div>`;
   container.querySelectorAll('.play-history-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const id = Number(btn.getAttribute('data-play-id'));
@@ -272,7 +258,7 @@ export function renderHistoryList() {
       stopHistoryAudio();
       const blob = await getAudioBlob(id);
       if (!blob) {
-        btn.innerHTML = `${ICON_PLAY_RED}<span>${zh ? '无音频' : 'No Audio'}</span>`;
+        btn.innerHTML = `${ICON_PLAY}<span>${zh ? '无音频' : 'No Audio'}</span>`;
         return;
       }
       const url = URL.createObjectURL(blob);
@@ -280,7 +266,7 @@ export function renderHistoryList() {
       audio._url = url;
       activeHistoryAudio = audio;
       activeHistoryBtn = btn;
-      btn.innerHTML = `${ICON_STOP_RED}<span>${zh ? '停止' : 'Stop'}</span>`;
+      btn.innerHTML = `${ICON_STOP}<span>${zh ? '停止' : 'Stop'}</span>`;
       audio.onended = () => stopHistoryAudio();
       try {
         await audio.play();
@@ -297,7 +283,7 @@ export function renderHistoryList() {
           src.start(0);
         } catch {
           stopHistoryAudio();
-          btn.innerHTML = `${ICON_PLAY_RED}<span>${zh ? '失败' : 'Error'}</span>`;
+          btn.innerHTML = `${ICON_PLAY}<span>${zh ? '失败' : 'Error'}</span>`;
         }
       }
     });
@@ -333,6 +319,7 @@ export function renderHistoryList() {
   container.querySelectorAll('.del-history-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
       stopHistoryAudio();
+      if (!confirm(zh?'删除这条练习记录和原声？':'Delete this recording and report?')) return;
       const id = Number(btn.getAttribute('data-del-id'));
       const next = getDiagnosisHistory().filter((x) => x.id !== id);
       localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
@@ -343,6 +330,7 @@ export function renderHistoryList() {
 
   document.getElementById('clearAllHistoryBtn')?.addEventListener('click', async () => {
     stopHistoryAudio();
+    if (!confirm(zh?'清空全部练习记录和录音？此操作无法撤销。':'Delete all recordings and reports? This cannot be undone.')) return;
     localStorage.setItem(HISTORY_KEY, '[]');
     await clearAllAudioBlobs();
     renderHistoryList();

@@ -120,7 +120,7 @@ export const FULL_I18N = {
     drill_record_check: '核对起调',
     // 练习记录 & 页脚 & 弹窗
     history_title: '我的练习记录',
-    history_desc: '每次 30 秒诊断均永久保存得分与原声音频在你的浏览器本地，随时回听对比、导出或删除。',
+    history_desc: '最近 30 次分析保存在此浏览器中。',
     privacy_note: '隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。',
     contact_link: '联系与反馈',
     modal_badge: '创始会员 · 限时 5 折',
@@ -241,7 +241,7 @@ export const FULL_I18N = {
     drill_record_check: 'Check key',
     // History & Footer & Modals
     history_title: 'My Practice History',
-    history_desc: 'Every 30s diagnosis & audio take is saved locally in your browser for playback, export, or deletion.',
+    history_desc: 'Your last 30 checks are stored in this browser.',
     privacy_note: 'Privacy first: audio is analyzed locally in your browser, never shared or sold.',
     contact_link: 'Contact & Support',
     modal_badge: 'Founding Member · 50% OFF',

@@ -2,16 +2,16 @@
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
 import { buildLocalCoachReport } from './coach-engine.js?v=102';
 import {
-  saveDiagnosisHistory,
+  saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
   classifyVoiceType,
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=120';
-import { initVolocoStudio } from './voloco-studio.js?v=120';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=120';
-import { FULL_I18N } from './i18n.js?v=120';
+} from './suno-features.js?v=121';
+import { initVolocoStudio } from './voloco-studio.js?v=121';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=121';
+import { FULL_I18N } from './i18n.js?v=121';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -48,7 +48,7 @@ function applyThemeUI() {
   document.documentElement.classList.toggle('theme-light', isLight);
   document.documentElement.classList.toggle('dark', !isLight);
   const metaTheme = document.getElementById('metaThemeColor');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#F5F7FA' : '#0C1017');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#ffffff' : '#111111');
   document.getElementById('themeIconSun')?.classList.toggle('hidden', isLight);
   document.getElementById('themeIconMoon')?.classList.toggle('hidden', !isLight);
   if (lastPitchHistory.length && lastReport) drawReportDualChart(lastPitchHistory, lastReport.hotspots || []);
@@ -301,12 +301,7 @@ function animateSilkWave() {
 
     for (let l = 0; l < lines; l++) {
       const ratio = l / (lines - 1);
-      const grad = g.createLinearGradient(0, 0, w, 0);
-      grad.addColorStop(0, isLight ? 'rgba(13,148,136,0.45)' : 'rgba(97,239,202,0.58)');
-      grad.addColorStop(0.52, isLight ? 'rgba(2,132,199,0.38)' : 'rgba(96,165,250,0.46)');
-      grad.addColorStop(1, isLight ? 'rgba(124,58,237,0.34)' : 'rgba(167,139,250,0.45)');
-
-      g.strokeStyle = grad;
+      g.strokeStyle = isLight ? 'rgba(20,20,20,.55)' : 'rgba(255,255,255,.62)';
       g.lineWidth = l === 6 ? 1.8 : 1.05;
       g.globalAlpha = 0.22 + Math.sin(ratio * Math.PI) * 0.65;
       g.beginPath();
@@ -1121,6 +1116,7 @@ document.getElementById('recentItems').addEventListener('click', e=>{
   }
 });
 function switchMode(mode) {
+  stopHistoryAudio();
   window.scrollTo(0,0);
   if (mode !== 'diag' || location.hash) {
     const hash = mode === 'diag' ? '' : '#' + mode;
