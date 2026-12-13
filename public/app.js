@@ -1337,9 +1337,51 @@ pianoCtrl = initPianoKeyboard({
 applyReportLanguageUI();
 
 // ======================== PWA 注册与一键桌面安装 ========================
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+const build = Number(document.documentElement.dataset.build);
+const checkBuild = document.getElementById('checkBuild');
+const buildNotice = document.getElementById('buildNotice');
+const buildLabel = () => 'VocoFix v' + build + ' · ' + (currentLang==='zh'?'检查更新':'Check for updates');
+checkBuild.textContent=buildLabel();
+document.getElementById('langToggleBtn').addEventListener('click',()=>checkBuild.textContent=buildLabel());
+let registration, lastCheck=0;
+if ('serviceWorker' in navigator) {
+  registration=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>null);
 }
+async function checkVersion(manual=false) {
+  if(!manual && Date.now()-lastCheck<60000) return;
+  lastCheck=Date.now();
+  const zh=currentLang==='zh';
+  if(manual) checkBuild.textContent=zh?'检查中…':'Checking…';
+  try {
+    registration?.then(reg=>reg?.update()).catch(()=>{});
+    const url=new URL('./version.json',location.href);
+    url.searchParams.set('check',Date.now());
+    const res=await fetch(url,{cache:'no-store'});
+    if(!res.ok) throw Error();
+    const {version}=await res.json();
+    if(!Number.isSafeInteger(version)) throw Error();
+    if(version>build) {
+      buildNotice.textContent=zh?'新版 v'+version+' 已就绪 · 点击更新':'Update to v'+version;
+      buildNotice.hidden=false;
+      buildNotice.onclick=()=>{
+        if(!confirm(zh?'更新将重新加载页面，请先保存未导出的录音和混音。现在更新？':'Save unsaved audio before reloading. Update now?')) return;
+        const next=new URL(location.href);
+        next.searchParams.set('v',version);
+        location.replace(next.href);
+      };
+    }
+    if(manual) checkBuild.textContent='v'+build+' · '+(version>build?(zh?'有新版':'Update available'):(zh?'已是最新':'Up to date'));
+  } catch {
+    if(manual) checkBuild.textContent=zh?'检查失败 · 重试':'Offline · Retry';
+  } finally {
+    if(manual) setTimeout(()=>checkBuild.textContent=buildLabel(),4000);
+  }
+}
+checkBuild.onclick=()=>checkVersion(true);
+window.addEventListener('pageshow',()=>checkVersion());
+window.addEventListener('online',()=>{lastCheck=0;checkVersion();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkVersion();});
+checkVersion();
 switchSubTool('keyboard');
 if (location.hash === '#studio') switchMode('studio');
 if (location.hash === '#warmups') switchMode('warmups');

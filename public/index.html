@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="dark">
+<html data-build="124" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#100e20" />
-  <link rel="manifest" href="./manifest.json?v=123" />
+  <link rel="manifest" href="./manifest.json?v=124" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="30-second vocal diagnosis with 4D coaching scores, red-flagged timestamp playback, note-by-note pitch audit, custom Rossini vocal scales & studio FX." />
   <meta property="og:type" content="website" />
@@ -24,7 +24,7 @@
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
   <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=123" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=123" />
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="./layout.css?v=124" />
   <style>
     :root {
       color-scheme: dark;
@@ -1068,7 +1068,7 @@
       <span data-i18n="privacy_note">隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。</span>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <span class="font-mono text-zinc-600">VocoFix 2.0</span>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v124 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1142,6 +1142,7 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=123"></script>
+  <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#6435be;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
+  <script type="module" src="./app.js?v=124"></script>
 </body>
 </html>
