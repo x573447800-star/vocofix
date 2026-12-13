@@ -1,14 +1,14 @@
-// VocalCheck Suno-Style 扩展功能模块（完整中英双语支持）：
-// 1. 音域测试与声部匹配 (Vocal Range Test)
-// 2. 声乐老师 6 套 2 分钟速效修复 (2-Min Guided Warmups)
-// 3. 精准 Web Audio 节拍器 (Metronome 60-140 BPM)
-// 4. 本地诊断历史库 (Local History)
-import { isZh } from './i18n.js?v=99';
+// VocoFix — 扩展功能模块（完整中英双语支持）：
+// 1. 声乐老师 6 套 2 分钟专项练习（参考站极简 6 卡 + 居中跟练倒计时进度弹窗 + 参考定调音）
+// 2. 音域与声部智能匹配
+// 3. 精准 Web Audio 节拍器（40–210 BPM + 4 拍强弱视觉指示）
+// 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
+import { isZh } from './i18n.js?v=100';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
 const AUDIO_STORE = 'clips';
-const MEMORY_AUDIO_MAP = new Map(); // 当前会话内存兜底，确保录完/上传后秒播不丢
+const MEMORY_AUDIO_MAP = new Map();
 
 function openAudioDB() {
   return new Promise((resolve, reject) => {
@@ -39,7 +39,7 @@ async function putAudioBlob(id, blob) {
     db.close();
     return true;
   } catch {
-    return true; // 即使 IndexedDB 受限，当前会话内存依然可播
+    return true;
   }
 }
 
@@ -185,19 +185,19 @@ export function renderHistoryList() {
   const list = getDiagnosisHistory();
   if (!list.length) {
     container.innerHTML = `
-      <div class="rounded-2xl bg-white/[0.02] border border-white/[0.06] p-8 text-center">
+      <div class="studio-card rounded-2xl p-8 text-center">
         <p class="text-sm text-zinc-400">${zh ? '还没有练习记录。' : 'No vocal checks yet.'}</p>
-        <p class="text-xs text-zinc-500 mt-1">${zh ? '完成第一次 30 秒声乐诊断后，你的得分进步轨迹会自动保存在这里。' : 'Run your first 30s diagnosis and your score progression will be tracked here.'}</p>
+        <p class="text-xs text-zinc-500 mt-1">${zh ? '完成第一次 30 秒声乐诊断后，你的得分进步轨迹与原声会自动保存在这里。' : 'Run your first 30s diagnosis and your score progression & audio will be saved here.'}</p>
       </div>`;
     return;
   }
 
   container.innerHTML =
     `<div class="flex justify-end gap-2 mb-3">
-      <button id="exportAllHistoryBtn" class="history-dark-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-900 text-white border border-white/[0.12] text-xs font-medium transition">
+      <button id="exportAllHistoryBtn" class="history-dark-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-900 text-white border border-white/[0.12] text-xs font-medium transition cursor-pointer">
         ${ICON_SAVE_RED}<span>${zh ? '保存全部' : 'Save All'}</span>
       </button>
-      <button id="clearAllHistoryBtn" class="history-dark-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-900 text-white border border-white/[0.12] text-xs font-medium transition">
+      <button id="clearAllHistoryBtn" class="history-dark-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black hover:bg-zinc-900 text-white border border-white/[0.12] text-xs font-medium transition cursor-pointer">
         ${ICON_DEL_RED}<span>${zh ? '清空历史' : 'Clear All'}</span>
       </button>
     </div>` +
@@ -220,7 +220,6 @@ export function renderHistoryList() {
           </div>
         </div>
 
-        <!-- 极简黑白红右侧栏：黑底、白字、红图标 -->
         <div class="flex flex-wrap items-center gap-3">
           <div class="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-xl bg-black border border-white/[0.08] font-mono text-[11px] text-zinc-400">
             <span>${zh ? '音准' : 'Pitch'} <strong class="text-white font-semibold">${item.scores?.pitchAccuracy ?? '--'}</strong></span>
@@ -268,7 +267,6 @@ export function renderHistoryList() {
       try {
         await audio.play();
       } catch {
-        // 兜底：若 <audio> 解码失败，自动改用 Web Audio API 解码播放
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
           const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
@@ -342,14 +340,14 @@ export function classifyVoiceType(minMidi, maxMidi) {
     return {
       type: zh ? '男低音 (Bass)' : 'Bass',
       octaves,
-      desc: zh ? '低音区浑厚有磁性 —— 建议把声音位置轻轻挂在鼻梁上，避免低音闷在喉咙里。' : 'Deep, resonant low end — focus on keeping placement forward on the nose bridge.',
+      desc: zh ? '低音区浑厚有磁性 —— 把声音位置轻轻挂在鼻梁上，避免低音闷在喉咙里。' : 'Deep, resonant low end — keep placement forward on the nose bridge.',
     };
   }
   if (mid < 58) {
     return {
       type: zh ? '男中音 (Baritone)' : 'Baritone',
       octaves,
-      desc: zh ? '温暖耐听的流行主战声部 —— 上高音时多用“哭泣表情”降喉位，高音立刻轻松打开。' : 'Warm natural pop/rock voice — use the "cry" expression to unlock effortless upper notes.',
+      desc: zh ? '温暖耐听的流行主战声部 —— 上高音时多用“哭泣表情”降喉位，高音立刻轻松打开。' : 'Warm natural pop voice — use the subtle "cry" expression to unlock effortless upper notes.',
     };
   }
   if (mid < 63) {
@@ -369,274 +367,361 @@ export function classifyVoiceType(minMidi, maxMidi) {
   return {
     type: zh ? '女高音 (Soprano)' : 'Soprano',
     octaves,
-    desc: zh ? '清亮灵动的高音声部 —— 保持身体放松，用平稳气流托住高音句。' : 'Clear, agile upper register — keep the body relaxed and let steady air carry high phrases.',
+    desc: zh ? '清亮灵动的高音声部 —— 保持身体放松，用平稳气流托住高音句。' : 'Clear, agile upper register — keep body relaxed and let steady air carry high phrases.',
   };
 }
 
-// 6 套声乐老师 2 分钟速效修复（按「开嗓 → 气息 → 放松 → 共鸣音准 → 换声 → 高音」科学声乐顺序排列，中英双语）
+// ======================== 专项练习（参考站同款 6 格极简卡片 + 居中跟练倒计时弹窗） ========================
 const WARMUPS = [
   {
     id: 'wakeup',
     duration: 90,
+    refFreq: 293.66, // D4
     zh: {
-      tag: '开嗓唤醒',
-      title: '90 秒唇颤音（打嘟）安全开嗓',
-      cue: '嘴唇放松吹“嘟噜噜” + 均匀气流 → 轻滑 5 度音阶 → 零伤嗓唤醒声带。',
+      title: '唇颤音开嗓',
+      tag: '开嗓热身',
+      cue: '放松脸颊，用均匀气流吹动双唇发出“嘟噜噜”，从说话般舒服的音高轻滑 5 度。',
       steps: [
-        '放松脸颊，用均匀气流吹动双唇发出“嘟噜噜”声，从最舒服的中音开始。',
-        '在轻松的 5 个音范围内上下平滑滑音，持续 60 秒。',
-        '如果唇颤音突然断掉，说明喉咙又紧了，立刻放松用气重新吹起来。',
+        '放松脸颊与肩膀，用均匀气流轻轻吹动双唇发出“嘟噜噜”。',
+        '在最舒服的 5 个音范围内上下平滑滑音，保持音量轻柔连贯。',
+        '若唇颤音突然断掉，说明喉咙紧了，立刻放松用气重新吹起。',
       ],
-      rightFeel: '嘴唇轻松震动，1 分钟内声音明显变暖、变灵活。',
-      avoid: '没开嗓就直接硬飙高音，容易声带充血疲劳。',
+      rightFeel: '嘴唇轻松震动，喉咙零发力，1 分钟内声音明显变暖灵活。',
     },
     en: {
-      tag: 'Cold Voice',
-      title: '90-Second Lip Trill Wake-Up',
-      cue: 'Loose lips "brrr" + steady air → Gentle 5-note glides → Zero throat strain.',
+      title: 'Lip Trill Wake-Up',
+      tag: 'Warm-Up',
+      cue: 'Relax cheeks and blow steady air through closed lips ("brrr") on an easy 5-note glide.',
       steps: [
-        'Relax your face and blow steady air through closed lips ("brrr") on an easy middle note.',
-        'Glide smoothly up and down a comfortable 5-note range for 60 seconds.',
-        'Stop immediately if the trill cuts out — that means your throat squeezed instead of air flowing.',
+        'Drop your shoulders and blow gentle, steady air through relaxed lips ("brrr").',
+        'Glide smoothly up and down a comfortable 5-note span at light volume.',
+        'If the trill cuts out, reset immediately with looser jaw and steady airflow.',
       ],
-      rightFeel: 'Effortless lip buzz and warm, flexible vocal cords within 1 minute.',
-      avoid: 'Forcing high notes before your voice feels loose and responsive.',
+      rightFeel: 'Effortless lip buzz and warm, flexible cords with zero throat squeeze.',
     },
   },
   {
     id: 'breath',
     duration: 90,
+    refFreq: 261.63, // C4
     zh: {
-      tag: '气息尾音',
-      title: '「气息吸到哪就从哪发声」稳气复位',
-      cue: '全身放松低位吸气 → 气息落到哪就从哪起音 → 声音轻一点省着气唱完尾音。',
+      title: '低位吸气稳音',
+      tag: '气息控制',
+      cue: '肩膀不动安静吸气到腰腹，感受气落到哪就从哪起音，句首唱轻留稳气给尾音。',
       steps: [
-        '肩膀完全不动，安静地把气吸到腰腹和下肋骨处。',
-        '感受气息落到哪里，发声的一瞬间就从那个低位支点直接起音。',
-        '乐句开头两个字唱轻一点不乱漏气，把稳气留给最后的尾音长音。',
+        '肩膀完全不动，安静地把气吸到腰腹和下肋骨周围。',
+        '感受气息落点，发声的一瞬间直接从那个低位支点起音。',
+        '开头两字唱轻省气，把均匀气流留给最后的尾音长音。',
       ],
-      rightFeel: '唱到句尾时下肋骨依然微微撑住，尾音稳如直线不发抖。',
-      avoid: '吸气时耸肩抬胸，或者第一句就把一半的气全吐光。',
+      rightFeel: '唱到句尾下肋骨依然微微撑住，长音稳如直线不发抖。',
     },
     en: {
+      title: 'Low Breath Anchor',
       tag: 'Breath Support',
-      title: 'Sing Where Your Breath Lands',
-      cue: 'Relax whole body → Feel where breath lands low → Initiate sound from that exact spot.',
+      cue: 'Inhale silently into your lower ribs, initiate sound from that spot, and save air for endings.',
       steps: [
-        'Take a silent, relaxed breath low into your ribs and belly while shoulders stay still.',
-        'Wherever you feel the air land low in your torso, start your tone right from that anchor.',
-        'Sing slightly lighter on the first two words so you save steady air for the final held note.',
+        'Take a quiet, relaxed breath low into your ribs while shoulders stay still.',
+        'Start the tone directly from the low spot where the breath landed.',
+        'Sing the opening words 20% lighter so steady airflow holds the phrase ending.',
       ],
-      rightFeel: 'Lower ribs stay gently expanded and the phrase ending holds rock-steady.',
-      avoid: 'Lifting your shoulders on inhale or dumping half your air on the very first word.',
+      rightFeel: 'Lower ribs stay gently expanded with rock-steady sustained endings.',
     },
   },
   {
     id: 'fatigue',
     duration: 120,
+    refFreq: 329.63, // E4
     zh: {
-      tag: '嗓子发紧',
-      title: '2 分钟下巴与喉咙卸力复位',
-      cue: '轻打哈欠叹气滑音 → 放松舌根下巴 → 声音收轻 30% 立刻解累。',
+      title: '下巴与喉咙卸力',
+      tag: '松喉减压',
+      cue: '轻打哈欠叹气滑音“呼—”，松开咬肌和舌根，声音收轻 30% 立刻解除挤卡疲劳。',
       steps: [
         '轻揉颧骨下方咬肌，让下巴自然松垂打开。',
-        '用“打哈欠后轻叹气”的感觉，从高到低发 5 次轻柔的“呼—”滑音。',
-        '回到歌曲时把音量降低 30%，改用气流带声音，彻底卸掉脖子代偿发力。',
+        '用“打哈欠后轻叹气”的感觉，从高到低发 5 次轻柔“呼—”滑音。',
+        '回到歌曲时把音量降低 30%，改用平稳气流带出声音。',
       ],
-      rightFeel: '下巴、舌根和吞咽肌的紧绷感瞬间卸掉，喉咙恢复轻松。',
-      avoid: '用力清嗓子咳嗽，或在嗓子干哑时继续硬唱。',
+      rightFeel: '下巴、舌根和脖子紧绷感瞬间卸掉，喉咙恢复凉爽通透。',
     },
     en: {
-      tag: 'Vocal Tension',
-      title: '2-Minute Jaw & Throat Reset',
-      cue: 'Yawn-sigh exhale → Loose tongue & jaw → Light airy hum to reset overworked muscles.',
+      title: 'Jaw & Throat Reset',
+      tag: 'Tension Release',
+      cue: 'Do gentle yawn-sigh glides on "hoo", unclench your jaw, and sing 30% lighter.',
       steps: [
-        'Gently massage below your cheekbones and let your lower jaw hang completely loose.',
-        'Do 5 quiet "yawn-sigh" glides from a light upper note down to a relaxed low note on "hoo".',
-        'Return to singing 30% lighter and let airflow do the work instead of throat muscles.',
+        'Massage below cheekbones and let your lower jaw hang completely loose.',
+        'Glide gently top-to-bottom 5 times on an airy yawn-sigh "hoo".',
+        'Return to singing 30% lighter, letting airflow replace neck muscle effort.',
       ],
-      rightFeel: 'Immediate release of tightness in the jaw, tongue root, and swallowing muscles.',
-      avoid: 'Clearing your throat harshly or singing through scratchy fatigue.',
+      rightFeel: 'Instant release in jaw, tongue root, and neck swallowing muscles.',
     },
   },
   {
     id: 'nose',
     duration: 90,
+    refFreq: 349.23, // F4
     zh: {
-      tag: '音准偏低',
-      title: '「鼻梁挂音」音准提亮急救',
-      cue: '声音位置轻轻挂在鼻梁上 → 声音轻一点 → 音准瞬间回正。',
+      title: '轻声哼鸣挂鼻梁',
+      tag: '音准稳定',
+      cue: '轻轻闭唇哼“ng”（像 sing 尾音），感受鼻梁与眉心酥麻微震，再顺势开口唱词。',
       steps: [
-        '轻轻哼鸣“ng”（像“sing”的尾音），感受鼻梁与眉心处微微酥麻震动。',
-        '保持这个鼻梁位置开口唱真歌词，别让声音掉回喉咙深处。',
-        '音量放轻，每个长音心里稍微往上瞄一点点，音准立刻锁死中心。',
+        '选一个说话般舒服的音高，轻哼“ng”找到鼻梁眉心微震感。',
+        '保持这个靠前的鼻梁共鸣点开口唱歌词，别让声音掉回喉咙。',
+        '音量放轻，长音心里微微往上瞄准一点点，音准瞬间锁死中心。',
       ],
-      rightFeel: '鼻梁与面罩处有清晰明亮的微震感，声音不闷不沉。',
-      avoid: '把元音吞回喉咙里，或者压着嗓子唱得过重过暗。',
+      rightFeel: '鼻梁面罩处有清晰明亮微震感，音高集中不闷不偏低。',
     },
     en: {
-      tag: 'Flat Pitch Fix',
-      title: 'Nose-Bridge Placement Lift',
-      cue: 'Hang sound lightly on the bridge of your nose → Sing lighter → Lock pitch dead center.',
+      title: 'Nose-Bridge Hum',
+      tag: 'Pitch Stability',
+      cue: 'Hum gently on "ng" to feel a soft buzz on your nose bridge, then open into vowels.',
       steps: [
-        'Hum on a light "ng" (end of "sing") until you feel a soft buzz right on the bridge of your nose.',
-        'Open into the real lyrics without letting that buzz drop back into your throat.',
-        'Keep your volume light and aim mentally slightly above every sustained vowel.',
+        'Hum softly on "ng" at a speech-like pitch until your nose bridge buzzes lightly.',
+        'Open into lyrics while keeping that bright forward placement.',
+        'Stay light on held notes so pitch locks effortlessly dead center.',
       ],
-      rightFeel: 'Crisp, bright forward vibration behind your nose and cheeks.',
-      avoid: 'Swallowing vowels deep in the throat or singing heavy and dark on held notes.',
+      rightFeel: 'Bright, crisp forward resonance behind your nose with steady pitch.',
     },
   },
   {
     id: 'bridge',
     duration: 120,
+    refFreq: 392.0, // G4
     zh: {
-      tag: '换声断层',
-      title: '「轻气过换声区」顺滑过渡',
-      cue: '破音点前 2 个音提前收轻音量 → 哭泣开喉 + 鼻梁挂音 → 连贯气流滑过去。',
+      title: '五度轻气滑音',
+      tag: '换声衔接',
+      cue: '破音点前 2 个音主动收轻音量，用「呜」顺滑滑过五度音程，绝不在拐点猛推。',
       steps: [
-        '在平时容易破音的位置前 2 个音，就主动把音量降下来、声音轻一点。',
-        '保持轻微哭泣表情开喉，同时让声音轻挂在鼻梁上。',
-        '用一条连续不断的气流平稳滑过换声点，绝不在拐点猛推。',
+        '在平时容易卡顿的位置前 2 个音，提前把声音放轻。',
+        '保持轻微哭泣开喉 + 鼻梁挂音，用轻柔「呜」做 1→5→1 滑音。',
+        '用一条连贯不断的气流平稳滑过换声点，消除真假声断层。',
       ],
       rightFeel: '真假声过渡像滑梯一样顺滑，没有突然断层或音量暴涨。',
-      avoid: '把笨重的大音量真声硬拖过换声点导致破音。',
     },
     en: {
-      tag: 'Passaggio Blend',
-      title: 'Light-Airflow Bridge Smooth',
-      cue: 'Lower volume 2 notes before your break → Keep "cry" space + nose placement → Continuous air.',
+      title: '5th Light Airflow Glide',
+      tag: 'Register Blend',
+      cue: 'Lighten volume 2 notes before your break and glide smoothly on "oo" across a 5th.',
       steps: [
-        'Dial your volume down 2 notes BEFORE the spot where your voice normally cracks.',
-        'Maintain a subtle cry expression while keeping the tone hung lightly on your nose bridge.',
-        'Slide smoothly across the register break on one unbroken stream of air.',
+        'Dial volume down 2 notes BEFORE your usual crack point.',
+        'Keep subtle cry space + forward nose buzz while gliding 1→5→1 on "oo".',
+        'Ride one unbroken stream of air across the bridge without pushing.',
       ],
-      rightFeel: 'Smooth, connected glide with no sudden volume jump or hollow flip.',
-      avoid: 'Dragging heavy, shouted chest weight straight up into your vocal break.',
+      rightFeel: 'Smooth, connected glide with zero sudden volume jump or hollow flip.',
     },
   },
   {
     id: 'cry',
     duration: 120,
+    refFreq: 440.0, // A4
     zh: {
-      tag: '高音挤卡',
-      title: '「哭泣表情」降喉位开喉急救',
-      cue: '放松身体 → 轻微哭泣表情打开喉咙 → 声音轻 30% → 用气带出声音。',
+      title: '哭泣表情开喉',
+      tag: '高音轻松',
+      cue: '下巴水平不仰头，借一点“快哭了”的表情自然降喉位，收轻 30% 用气带出高音。',
       steps: [
-        '先放松肩膀和下巴，保持下巴水平（绝对不要仰头伸脖子追高音）。',
-        '做一个轻轻“快哭了”的哭泣表情，立刻感受喉位自然下降、喉咙打开。',
-        '把高音句的音量收轻到 70%，用平稳气流带出来，绝不靠嗓子硬喊。',
+        '松肩、松下巴，保持下巴水平（绝对不仰头伸脖子追高音）。',
+        '做一个轻轻“快哭了”的哭泣表情，立刻感受喉位下降、喉腔打开。',
+        '用 70% 轻音量配合平稳气流带出高音句，轻松通透不喊叫。',
       ],
-      rightFeel: '喉咙后方感觉凉爽宽敞，脖子青筋不暴起。',
-      avoid: '越唱高音越用力喊，或者仰起下巴硬挤。',
+      rightFeel: '喉咙后方宽敞凉爽，脖子青筋不暴起，高音明亮有穿透力。',
     },
     en: {
-      tag: 'High Notes',
-      title: 'Cry Expression Throat Opener',
-      cue: 'Relax body → Gentle "cry" expression → Sing 30% lighter → Let airflow carry the sound.',
+      title: 'Cry Space High Notes',
+      tag: 'Easy Highs',
+      cue: 'Keep chin level, add a subtle "about to cry" space to lower the larynx, and sing 30% lighter.',
       steps: [
-        'Drop your shoulders, unclench your jaw, and keep your chin level (never tilt your head up).',
-        'Make a subtle "about to cry / sob" facial expression — feel your larynx gently drop and open.',
-        'Sing the high phrase at 70% volume, letting steady air carry the note instead of pushing.',
+        'Drop shoulders and keep your chin level — never tilt up for high notes.',
+        'Make a gentle sob/cry expression and feel your larynx drop open naturally.',
+        'Sing high phrases at 70% volume on steady air instead of pushing.',
       ],
-      rightFeel: 'Cool, open space at the back of your throat with zero neck veins popping.',
-      avoid: 'Pushing louder or stretching your chin upward to chase the high note.',
+      rightFeel: 'Cool, spacious back throat with effortless bright high notes.',
     },
   },
 ];
 
+function fmtMMSS(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
 let warmupTimer = null;
+let warmupRunning = false;
+let warmupItem = null;
+let warmupRemaining = 0;
+
+function playGuideTone(freq = 329.63) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const g = ctx.createGain();
+    const g2 = ctx.createGain();
+    osc.type = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.value = freq;
+    osc2.frequency.value = freq * 2;
+    g2.gain.value = 0.14;
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.22, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.25);
+    osc.connect(g);
+    osc2.connect(g2).connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 1.3);
+    osc2.stop(now + 1.3);
+    setTimeout(() => ctx.close().catch(() => {}), 1500);
+  } catch {}
+}
+
+function stopWarmupTimer() {
+  clearInterval(warmupTimer);
+  warmupTimer = null;
+  warmupRunning = false;
+}
+
+function renderWarmupModalState() {
+  if (!warmupItem) return;
+  const zh = isZh();
+  const w = zh ? warmupItem.zh : warmupItem.en;
+  const elapsed = warmupItem.duration - warmupRemaining;
+  const pct = Math.min(100, Math.max(0, (elapsed / warmupItem.duration) * 100));
+
+  const titleEl = document.getElementById('warmupModalTitle');
+  const tagEl = document.getElementById('warmupModalTag');
+  const timeEl = document.getElementById('warmupModalTime');
+  const progEl = document.getElementById('warmupModalProgress');
+  const cueEl = document.getElementById('warmupModalCue');
+  const stepsEl = document.getElementById('warmupModalSteps');
+  const goBtn = document.getElementById('warmupModalGoBtn');
+
+  if (titleEl) titleEl.textContent = w.title;
+  if (tagEl) tagEl.textContent = w.tag;
+  if (timeEl) timeEl.textContent = warmupRemaining <= 0 ? (zh ? '完成 ✓' : 'DONE ✓') : fmtMMSS(warmupRemaining);
+  if (progEl) progEl.style.width = `${pct}%`;
+
+  // 随倒计时进度动态高亮当前步骤口诀
+  const stepIdx = Math.min(w.steps.length - 1, Math.floor((elapsed / Math.max(1, warmupItem.duration)) * w.steps.length));
+  if (cueEl) cueEl.textContent = warmupRunning ? w.steps[stepIdx] : w.cue;
+  if (stepsEl) {
+    stepsEl.innerHTML =
+      w.steps
+        .map(
+          (s, i) =>
+            `<li class="${warmupRunning && i === stepIdx ? 'text-[#61EFCA] font-medium' : 'text-zinc-400'}">${i + 1}. ${s}</li>`
+        )
+        .join('') +
+      `<li class="pt-1.5 text-[11px] text-zinc-500 border-t border-white/[0.06]">${zh ? '正确体感：' : 'Feel: '}${w.rightFeel}</li>`;
+  }
+  if (goBtn) {
+    if (warmupRemaining <= 0) {
+      goBtn.textContent = zh ? '再练一遍' : 'Practice Again';
+    } else if (warmupRunning) {
+      goBtn.textContent = zh ? '暂停跟练' : 'Pause';
+    } else if (warmupRemaining < warmupItem.duration) {
+      goBtn.textContent = zh ? '继续跟练' : 'Resume';
+    } else {
+      goBtn.textContent = zh ? '开始跟练' : 'Start Practice';
+    }
+  }
+}
+
+export function openWarmupModalById(id, autoStart = false) {
+  const item = WARMUPS.find((x) => x.id === id) || WARMUPS[0];
+  if (!item) return;
+  stopWarmupTimer();
+  warmupItem = item;
+  warmupRemaining = item.duration;
+
+  const modal = document.getElementById('warmupGuideModal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+  renderWarmupModalState();
+  if (autoStart) toggleWarmupModalRun();
+}
+
+function toggleWarmupModalRun() {
+  if (!warmupItem) return;
+  if (warmupRunning) {
+    stopWarmupTimer();
+    renderWarmupModalState();
+    return;
+  }
+  if (warmupRemaining <= 0) warmupRemaining = warmupItem.duration;
+  warmupRunning = true;
+  renderWarmupModalState();
+  warmupTimer = setInterval(() => {
+    warmupRemaining = Math.max(0, warmupRemaining - 1);
+    if (warmupRemaining <= 0) {
+      stopWarmupTimer();
+    }
+    renderWarmupModalState();
+  }, 1000);
+}
+
+let warmupModalBound = false;
+function bindWarmupModalOnce() {
+  if (warmupModalBound) return;
+  warmupModalBound = true;
+  const closeModal = () => {
+    stopWarmupTimer();
+    const modal = document.getElementById('warmupGuideModal');
+    modal?.classList.add('hidden');
+    modal?.classList.remove('flex');
+  };
+  document.getElementById('closeWarmupModalBtn')?.addEventListener('click', closeModal);
+  document.getElementById('warmupGuideModal')?.addEventListener('click', (e) => {
+    if (e.target?.id === 'warmupGuideModal') closeModal();
+  });
+  document.getElementById('warmupModalRefBtn')?.addEventListener('click', () => {
+    playGuideTone(warmupItem?.refFreq || 329.63);
+  });
+  document.getElementById('warmupModalGoBtn')?.addEventListener('click', toggleWarmupModalRun);
+}
 
 export function initWarmupsUI() {
+  bindWarmupModalOnce();
   const grid = document.getElementById('warmupsGrid');
   if (!grid) return;
   const zh = isZh();
 
-  // 极简暗黑卡片：默认仅展示「编号标签 + 标题 + 一句话口诀 + 开始按钮」，步骤默认折叠零字墙
-  grid.innerHTML = WARMUPS.map((item, idx) => {
+  // 参考站同款极简 2 列圆角模块卡片：标题 + 分类标签 + 右侧薄荷绿时长（点击弹出居中跟练倒计时进度弹窗）
+  grid.innerHTML = WARMUPS.map((item) => {
     const w = zh ? item.zh : item.en;
-    const num = String(idx + 1).padStart(2, '0');
     return `
-    <div class="studio-card rounded-2xl hover:border-[#61EFCA]/35 p-5 flex flex-col justify-between gap-4 transition">
-      <div>
-        <div class="flex items-center justify-between text-xs text-zinc-500 mb-2">
-          <span class="font-mono">${num} · <span class="text-[#61EFCA] font-sans font-semibold">${w.tag}</span></span>
-          <span class="font-mono">${item.duration}${zh ? '秒' : 's'}</span>
+      <button type="button" data-warmup-id="${item.id}" class="warmup-start-btn studio-card w-full text-left rounded-2xl px-5 py-4.5 hover:border-[#61EFCA]/45 hover:bg-white/[0.03] transition flex items-center justify-between gap-4 cursor-pointer group">
+        <div class="min-w-0 space-y-1">
+          <div class="font-semibold text-[15px] text-white group-hover:text-[#61EFCA] transition truncate">${w.title}</div>
+          <div class="text-xs text-zinc-400 truncate">${w.tag}</div>
         </div>
-        <h4 class="font-semibold text-[15px] text-white mb-1.5">${w.title}</h4>
-        <p class="text-xs text-zinc-400 leading-relaxed">${w.cue}</p>
-
-        <details class="mt-3 group">
-          <summary class="cursor-pointer select-none text-[11px] text-zinc-500 hover:text-zinc-300 list-none flex items-center gap-1">
-            <span>${zh ? '查看练习要点' : 'View steps'}</span>
-            <span class="transition-transform group-open:rotate-180">▾</span>
-          </summary>
-          <div class="mt-2.5 pt-2.5 border-t border-white/[0.06] space-y-1.5 text-xs text-zinc-400 leading-relaxed">
-            ${w.steps.map((s, i) => `<div>${i + 1}. ${s}</div>`).join('')}
-            <div class="pt-1 text-[11px] text-zinc-500">${zh ? '体感：' : 'Feel: '}${w.rightFeel}</div>
-          </div>
-        </details>
-      </div>
-
-      <button data-warmup-id="${item.id}" class="warmup-start-btn w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-[#61EFCA] text-zinc-200 hover:text-[#06211B] text-xs font-semibold transition cursor-pointer">
-        ▶ ${zh ? '开始跟练' : 'Start'}
-      </button>
-    </div>`;
+        <div class="flex items-center gap-2.5 shrink-0">
+          <span class="font-mono text-sm font-semibold text-[#61EFCA]">${fmtMMSS(item.duration)}</span>
+          <span class="w-7 h-7 rounded-full bg-white/[0.05] group-hover:bg-[#61EFCA]/15 text-zinc-400 group-hover:text-[#61EFCA] flex items-center justify-center transition">
+            <svg class="w-3.5 h-3.5 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </span>
+        </div>
+      </button>`;
   }).join('');
 
   grid.querySelectorAll('.warmup-start-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-warmup-id');
-      const item = WARMUPS.find((x) => x.id === id);
-      if (!item) return;
-      startWarmupCountdown(item);
+      openWarmupModalById(btn.getAttribute('data-warmup-id'), false);
     });
   });
+
+  if (warmupItem && !document.getElementById('warmupGuideModal')?.classList.contains('hidden')) {
+    renderWarmupModalState();
+  }
 }
 
-function startWarmupCountdown(item) {
-  clearInterval(warmupTimer);
-  const banner = document.getElementById('activeWarmupBanner');
-  const titleEl = document.getElementById('activeWarmupTitle');
-  const timeEl = document.getElementById('activeWarmupTime');
-  const cueEl = document.getElementById('activeWarmupCue');
-  const stopBtn = document.getElementById('stopWarmupBtn');
-  if (!banner) return;
-
-  const w = isZh() ? item.zh : item.en;
-  let remaining = item.duration;
-  banner.classList.remove('hidden');
-  titleEl.textContent = w.title;
-  cueEl.textContent = w.cue;
-
-  const update = () => {
-    const m = Math.floor(remaining / 60);
-    const s = remaining % 60;
-    timeEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  };
-  update();
-
-  warmupTimer = setInterval(() => {
-    remaining--;
-    if (remaining <= 0) {
-      clearInterval(warmupTimer);
-      timeEl.textContent = isZh() ? '完成 ✓' : 'DONE ✓';
-      return;
-    }
-    update();
-  }, 1000);
-
-  stopBtn.onclick = () => {
-    clearInterval(warmupTimer);
-    banner.classList.add('hidden');
-  };
-}
-
-// 底部 Suno 风格精准 Web Audio 节拍器 (60-140 BPM)
+// ======================== 精准 Web Audio 节拍器（参考站同款 40–210 BPM + 4 拍强弱指示） ========================
 export function initMetronome() {
   const toggleBtn = document.getElementById('metroToggleBtn');
   const bpmRange = document.getElementById('metroBpmRange');
   const bpmLabel = document.getElementById('metroBpmLabel');
+  const dots = Array.from(document.querySelectorAll('.metro-beat-dot'));
   if (!toggleBtn || !bpmRange || !bpmLabel) return;
 
   let running = false;
@@ -644,25 +729,48 @@ export function initMetronome() {
   let metroCtx = null;
   let beat = 0;
 
+  const paintDots = (activeIdx) => {
+    dots.forEach((d, idx) => {
+      const on = idx === activeIdx;
+      d.classList.toggle('bg-[#61EFCA]', on);
+      d.classList.toggle('scale-125', on);
+      d.classList.toggle('bg-white/15', !on);
+    });
+  };
+
   const playClick = () => {
     if (!metroCtx) metroCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (metroCtx.state === 'suspended') metroCtx.resume();
     const osc = metroCtx.createOscillator();
     const gain = metroCtx.createGain();
-    osc.frequency.value = beat % 4 === 0 ? 1100 : 780;
-    gain.gain.setValueAtTime(0.18, metroCtx.currentTime);
+    const idx = beat % 4;
+    osc.frequency.value = idx === 0 ? 1120 : 780;
+    gain.gain.setValueAtTime(idx === 0 ? 0.22 : 0.14, metroCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.045);
     osc.connect(gain);
     gain.connect(metroCtx.destination);
     osc.start();
     osc.stop(metroCtx.currentTime + 0.05);
+    paintDots(idx);
     beat++;
   };
 
   const restartInterval = () => {
     clearInterval(timer);
-    const ms = Math.round(60000 / Number(bpmRange.value || 90));
+    const ms = Math.round(60000 / Math.max(40, Math.min(210, Number(bpmRange.value || 90))));
     playClick();
     timer = setInterval(playClick, ms);
+  };
+
+  const stopMetro = () => {
+    if (!running) return;
+    running = false;
+    clearInterval(timer);
+    paintDots(-1);
+    const zh = isZh();
+    toggleBtn.textContent = zh ? '启动节拍器' : 'Start Metronome';
+    toggleBtn.classList.remove('bg-rose-500', 'text-white');
+    toggleBtn.classList.add('mint-cta');
   };
 
   bpmRange.addEventListener('input', () => {
@@ -673,18 +781,16 @@ export function initMetronome() {
   toggleBtn.addEventListener('click', () => {
     const zh = isZh();
     if (running) {
-      running = false;
-      clearInterval(timer);
-      toggleBtn.textContent = zh ? '▶ 节拍器' : '▶ Metronome';
-      toggleBtn.classList.remove('bg-rose-500', 'text-white');
-      toggleBtn.classList.add('mint-cta');
+      stopMetro();
     } else {
       running = true;
       beat = 0;
       restartInterval();
-      toggleBtn.textContent = zh ? '⏹ 停止节拍' : '⏹ Stop Beat';
+      toggleBtn.textContent = zh ? '停止' : 'Stop';
       toggleBtn.classList.remove('mint-cta');
       toggleBtn.classList.add('bg-rose-500', 'text-white');
     }
   });
+
+  return { stop: stopMetro };
 }
