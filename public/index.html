@@ -12,7 +12,7 @@
   <meta id="metaThemeColor" name="theme-color" content="#0C1017" />
   <link rel="manifest" href="./manifest.json" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
-  <meta property="og:description" content="30-second 4D vocal diagnosis, 2-min instant fixes, live pitch detector, customizable vocal scales, studio FX & local audio history." />
+  <meta property="og:description" content="30-second acoustic analysis, 2-min instant fixes, live pitch detector, customizable vocal scales, studio FX & local audio history." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://x573447800-star.github.io/vocofix/" />
   <meta property="og:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="VocoFix — Sing a Phrase, See Your Voice" />
-  <meta name="twitter:description" content="Instant 4D vocal diagnosis, live pitch monitor, customizable Rossini vocal scales & studio FX in your browser." />
+  <meta name="twitter:description" content="On-device vocal analysis, live pitch monitor, customizable Rossini vocal scales & studio FX in your browser." />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
   <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=96" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=96" />
@@ -322,9 +322,7 @@
         <h1 id="heroTitle" class="text-3xl sm:text-[42px] font-bold tracking-[-0.03em] leading-tight text-white">
           唱一段，<span class="mint-gradient-text">看见你的声音</span>
         </h1>
-        <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">
-          录制 10–30 秒清唱，诊断你的喉位挤压、气息支撑、换声衔接与音准稳定度。
-        </p>
+        <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">清唱 10–30 秒，查看音高偏差、长音波动和音量变化。练单音时请先选对照音。</p>
       </div>
 
       <!-- Primary Silk-Wave Capture Card -->
@@ -386,60 +384,60 @@
         <!-- Privacy Lock Line -->
         <div class="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span data-i18n="privacy_short">音频仅在本机浏览器分析，不会上传到服务器</span>
+          <span data-i18n="privacy_short">默认在浏览器中分析，录音和报告保存在本机历史中</span>
         </div>
 
         <!-- 前天版 4 维声学检测说明条 -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 border-t border-white/[0.06] text-center sm:text-left">
           <div>
-            <div data-i18n="dim_throat_t" class="text-xs font-semibold text-white">喉位挤压</div>
-            <p data-i18n="dim_throat_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">识别高音卡顿与用力过猛</p>
+            <div data-i18n="dim_throat_t" class="text-xs font-semibold text-white">长音波动</div>
+            <p data-i18n="dim_throat_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">观察一个音内的音高变化</p>
           </div>
           <div>
-            <div data-i18n="dim_breath_t" class="text-xs font-semibold text-white">气息支撑</div>
-            <p data-i18n="dim_breath_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">揪出气息不稳与漏气抖动</p>
+            <div data-i18n="dim_breath_t" class="text-xs font-semibold text-white">音量变化</div>
+            <p data-i18n="dim_breath_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">比较长音开头与结尾</p>
           </div>
           <div>
-            <div data-i18n="dim_blend_t" class="text-xs font-semibold text-white">换声衔接</div>
-            <p data-i18n="dim_blend_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">定位真假声断层与割裂</p>
+            <div data-i18n="dim_blend_t" class="text-xs font-semibold text-white">音段回听</div>
+            <p data-i18n="dim_blend_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">按时间定位原声片段</p>
           </div>
           <div>
-            <div data-i18n="dim_pitch_t" class="text-xs font-semibold text-white">音准稳定</div>
-            <p data-i18n="dim_pitch_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">逐音追踪音分偏移与飘音</p>
+            <div data-i18n="dim_pitch_t" class="text-xs font-semibold text-white">音高核对</div>
+            <p data-i18n="dim_pitch_d" class="text-[11px] text-zinc-400 mt-0.5 leading-snug">按对照音查看音分偏差</p>
           </div>
         </div>
       </div>
 
-      <!-- ==================== FULL 4D DIAGNOSTIC REPORT (分析完自动展开) ==================== -->
+      <!-- ==================== ACOUSTIC REPORT (分析完自动展开) ==================== -->
       <section id="reportSection" class="hidden space-y-5">
         <div class="studio-card rounded-3xl p-5 sm:p-6 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.07]">
             <div>
               <div class="flex items-center gap-2 mb-1">
-                <span id="reportTitleLabel" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">声乐教练诊断报告</span>
-                <span id="engineBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-400">VocoFix 4D Engine</span>
+                <span id="reportTitleLabel" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">声乐分析报告</span>
+                <span id="engineBadge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-zinc-400">VocoFix</span>
               </div>
               <div class="flex items-baseline gap-2">
                 <span id="overallScore" class="text-4xl font-black text-white font-mono">--</span>
-                <span id="reportUnitLabel" class="text-zinc-500 text-sm">/ 100 分</span>
+                <span id="reportUnitLabel" class="text-zinc-500 text-sm"></span>
               </div>
             </div>
 
-            <div class="grid grid-cols-4 gap-2 text-center w-full sm:w-auto">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-center w-full sm:w-auto">
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblPitch" class="text-[10px] text-zinc-400">音准</div>
+                <div id="lblPitch" class="text-[10px] text-zinc-400">绝对偏差均值</div>
                 <div id="scorePitch" class="text-base font-bold text-[#61EFCA] font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblThroat" class="text-[10px] text-zinc-400">喉位放松</div>
+                <div id="lblThroat" class="text-[10px] text-zinc-400">最长音段</div>
                 <div id="scoreThroat" class="text-base font-bold text-[#FF9500] font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblBreath" class="text-[10px] text-zinc-400">气息支撑</div>
+                <div id="lblBreath" class="text-[10px] text-zinc-400">长音音量变化</div>
                 <div id="scoreBreath" class="text-base font-bold text-sky-400 font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblBlend" class="text-[10px] text-zinc-400">换声衔接</div>
+                <div id="lblBlend" class="text-[10px] text-zinc-400">长音波动幅度</div>
                 <div id="scoreBlend" class="text-base font-bold text-violet-400 font-mono">--</div>
               </div>
             </div>
@@ -458,7 +456,7 @@
               <div id="vocalRange" class="text-base font-bold font-mono text-white mt-0.5">--</div>
             </div>
             <div class="rounded-2xl studio-well p-3">
-              <div data-i18n="stat_avg_cents" class="text-[11px] text-zinc-400">平均音分偏差</div>
+              <div data-i18n="stat_avg_cents" class="text-[11px] text-zinc-400">平均偏差方向</div>
               <div id="avgCents" class="text-base font-bold font-mono text-[#61EFCA] mt-0.5">0¢</div>
             </div>
             <div class="rounded-2xl studio-well p-3">
@@ -474,11 +472,11 @@
           <!-- 音高 + 音量 + 红区问题标红双曲线 -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
-              <span data-i18n="chart_title" class="font-semibold text-zinc-200">音高轨迹、音量包络与问题区间标注</span>
+              <span data-i18n="chart_title" class="font-semibold text-zinc-200">音高与音量走势</span>
               <div class="flex items-center gap-3">
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-[#61EFCA] inline-block"></span><span data-i18n="legend_pitch">音高</span></span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-zinc-500 inline-block"></span><span data-i18n="legend_vol">音量</span></span>
-                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/35 border border-rose-400/60 inline-block"></span><span data-i18n="legend_issue">需优化区间</span></span>
+                <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/35 border border-rose-400/60 inline-block"></span><span data-i18n="legend_issue">回听片段</span></span>
               </div>
             </div>
             <div class="rounded-2xl overflow-hidden studio-well">
@@ -486,9 +484,17 @@
             </div>
           </div>
 
-          <p id="coachSummary" class="text-sm text-zinc-200 leading-relaxed pt-1"></p>
+          <p id="coachSummary" class="text-sm text-zinc-200 leading-relaxed pt-1" aria-live="polite"></p>
+          <details class="text-xs text-zinc-400 leading-relaxed"><summary data-i18n="method_title" class="cursor-pointer font-semibold text-[#61EFCA]">这些数字怎么算？</summary>
+            <p id="analysisMethod" class="mt-2"></p>
+          </details>
         </div>
 
+        <div id="listenBox" class="studio-card rounded-2xl p-4 space-y-2" hidden>
+          <p data-i18n="listen_note" class="text-xs text-zinc-400">可选功能。确认后会将这段音频发送给 Google，听感建议不参与测量。</p>
+          <button type="button" id="listenBtn" data-i18n="listen_btn" class="mint-cta px-4 py-2 rounded-xl text-sm">请 Gemini 补充听感建议</button>
+          <p id="listenAdvice" class="text-sm" role="status"></p>
+        </div>
         <div id="issuesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
 
         <div class="studio-card rounded-3xl p-5 sm:p-6 space-y-3">
@@ -501,10 +507,8 @@
 
         <div class="studio-card rounded-3xl p-6 border-[#61EFCA]/25">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
-            <div id="reportDrillHeading" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">专属 2 分钟急救练声处方</div>
-            <button id="jumpDrillBtn" type="button" data-i18n="btn_go_drill" class="px-3.5 py-1.5 rounded-full mint-cta text-xs font-bold transition cursor-pointer">
-              立即开始 2 分钟跟练 →
-            </button>
+            <div id="reportDrillHeading" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">建议练习</div>
+            <button id="jumpDrillBtn" type="button" data-i18n="btn_go_drill" class="px-3.5 py-1.5 rounded-full mint-cta text-xs font-bold transition cursor-pointer">开始跟练 →</button>
           </div>
           <h4 id="drillName" class="text-lg font-bold text-white mb-3">--</h4>
           <ol id="drillSteps" class="space-y-2 text-sm text-zinc-300 list-decimal list-inside"></ol>
@@ -783,14 +787,14 @@
     <section id="historyPanel" class="hidden space-y-4">
       <div>
         <h2 data-i18n="history_title" class="text-xl font-bold text-white">我的练习历史</h2>
-        <p data-i18n="history_desc" class="text-xs text-zinc-400 mt-1">自动记录每次 30 秒诊断得分与本地原声，随时回放对比、保存或删除。</p>
+        <p data-i18n="history_desc" class="text-xs text-zinc-400 mt-1">本机保存有效报告和原声，可回听、导出或删除。旧版记录保留原来的评分和音名。</p>
       </div>
       <div id="historyList" class="space-y-3"></div>
     </section>
 
     <!-- Minimal Footer -->
     <footer class="pt-6 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
-      <span data-i18n="privacy_note">隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。</span>
+      <span data-i18n="privacy_note">默认在本机分析。可在练习历史中删除录音。</span>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
         <span class="font-mono text-zinc-600">VocoFix</span>
@@ -798,7 +802,7 @@
     </footer>
   </main>
 
-  <!-- BOTTOM FLOATING STUDIO DOCK (前天版随时可用的节拍器 + 440Hz 标准音 A4，换装深蓝黑玻璃质感) -->
+  <!-- BOTTOM FLOATING STUDIO DOCK (前天版随时可用的节拍器 + 440Hz 标准音 A3，换装深蓝黑玻璃质感) -->
   <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-2xl">
     <div class="studio-dock rounded-full px-3 sm:px-5 h-12 flex items-center justify-between gap-2 sm:gap-3">
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -813,9 +817,7 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button id="refToneBtn" data-i18n="ref_btn" class="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 text-xs font-medium transition whitespace-nowrap cursor-pointer">
-          440Hz 标准音 A4
-        </button>
+        <button id="refToneBtn" data-i18n="ref_btn" class="px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 text-xs font-medium transition whitespace-nowrap cursor-pointer">440Hz 标准音 A3</button>
       </div>
     </div>
   </div>
@@ -858,6 +860,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=97"></script>
+  <script type="module" src="./app.js?v=98"></script>
 </body>
 </html>

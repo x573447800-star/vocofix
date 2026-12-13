@@ -1,0 +1,46 @@
+// node tests/diagnosis.mjs
+import assert from 'node:assert/strict';
+import {measureTake,buildLocalCoachReport,noteName,scanRecording} from '../public/coach-engine.js';
+import {detectPitchYIN} from '../public/yin-pitch.js';
+const inspect=(midi,goal=null)=>{
+  const frames=midi.map((m,i)=>({midi:m,rms:m>0?.1:0,t:i*.04}));
+  return buildLocalCoachReport(measureTake(frames,frames.length*.04),'zh',goal);
+};
+const seq=(n,m)=>Array(n).fill(m);
+assert.equal(noteName(60),'C3');
+assert.equal(noteName(69),'A3');
+for(const noSignal of [[],seq(80,-1),seq(10,60),[60,61,-1,58,59,-1]]){
+  const r=inspect(noSignal);
+  assert.equal(r.within,null);
+  assert.equal(r.avgCents,null);
+  assert.equal(r.vocalRange,'—');
+  assert.deepEqual(r.hotspots,[]);
+}
+const notes=[...seq(10,60.15),...seq(10,62.15),...seq(10,-1),...seq(25,64.15)];
+const auto=inspect(notes);
+assert.equal(auto.within,100);
+assert.equal(auto.rows.length,3);
+assert.equal(auto.rows[1].start,.4);
+assert.equal(auto.rows[2].start,1.2);
+assert.equal(auto.avgCents,15);
+const fixed=inspect(notes,60);
+assert.equal(fixed.within,22);
+assert.equal(fixed.rows[2].cents,415);
+assert.equal(fixed.issues[0].timestampSec,1.2);
+assert.equal(fixed.held,1);
+assert.equal(fixed.longWidth,0);
+assert.equal(inspect(notes,69).within,0);
+const alternating=inspect([...seq(20,59.66),...seq(20,-1),...seq(20,60.34)],60);
+assert.equal(alternating.avgCents,0);
+assert.equal(alternating.absCents,34);
+assert.equal(alternating.within,0);
+for(const sampleRate of [44100,48000,96000]){
+  for(const m of [36,45,57,60,64,69,72,84,96]){
+    const x=Float32Array.from({length:sampleRate},(_,i)=>.12*Math.sin(i*2*Math.PI*440*2**((m-69)/12)/sampleRate));
+    const frames=scanRecording({length:x.length,numberOfChannels:2,sampleRate,getChannelData:c=>c?x:new Float32Array(x.length)},detectPitchYIN);
+    const r=buildLocalCoachReport(measureTake(frames,1),'en',m);
+    assert.ok(r.absCents!==null&&r.absCents<8);
+    assert.equal(r.within,100);
+  }
+}
+console.log('Passed silence, short takes, rests, split notes, goal changes, offset cancellation, stereo and tone tests.');

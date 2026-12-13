@@ -1,298 +1,163 @@
-// VocoFix 2.0 — 专业声乐 4 维诊断与真实异常时间戳定位引擎（中英双语 + 温暖鼓励型 + 声学硬指标）
+// Acoustic measurements for equally spaced frames of unaccompanied singing.
+// A nearest semitone is a tuning reference, never a transcription of a song.
+export function noteName(m) {
+  const i = Math.round(m);
+  return ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'][i % 12] + (Math.floor(i / 12) - 2);
+}
+const median = xs => {
+  const a = xs.slice().sort((x,y) => x-y);
+  return (a[Math.floor((a.length-1)/2)] + a[Math.floor(a.length/2)]) / 2;
+};
+const mean = a => a.reduce((s,v) => s+v,0) / a.length;
+const quantile = (sorted, q) => sorted[Math.floor((sorted.length-1)*q)];
+const db = x => 20*Math.log10(x);
+const sign = n => (n>0?'+':'') + n;
+const valid = p => Number.isFinite(p?.midi) && p.midi>0 && Number.isFinite(p.t);
+export const centsFrom = (midi, goal) => 100*(midi-(goal ?? Math.round(midi)));
 
-function fmtSec(sec) {
-  const s = Math.max(0, Number(sec) || 0);
-  const m = Math.floor(s / 60);
-  const rem = Math.floor(s % 60);
-  return `${m}:${String(rem).padStart(2, '0')}`;
+// Reject isolated frames, keep real rests, and split on sustained changes.
+// Never average different notes together just because they share a second.
+export function measureTake(frames, duration, source='mic', hop=.04) {
+  const spans=[];
+  let segment=[];
+  function finish() {
+    const f=segment;
+    segment=[];
+    if (f.length<4 || f.at(-1).t-f[0].t+hop<.15) return;
+    const notes=f.map(p=>p.midi);
+    const sorted=notes.slice().sort((a,b)=>a-b);
+    const start=f[0].t, end=Math.min(duration,f.at(-1).t+hop);
+    const width=Math.round((quantile(sorted,.9)-quantile(sorted,.1))*100);
+    const mid=median(notes);
+    const part=Math.max(2,Math.floor(f.length/4));
+    const drift=Math.round(100*(median(notes.slice(-part))-median(notes.slice(0,part))));
+    const levels=f.map(p=>p.rms).filter(v=>v>0);
+    const change=levels.length===f.length ? db(median(levels.slice(-part))/median(levels.slice(0,part))) : null;
+    spans.push({start,end,mid,width,drift,change,frames:f});
+  }
+  for (const p of frames) {
+    if (!valid(p)) {finish();continue;}
+    if (segment.length) {
+      const anchor=median(segment.slice(0,7).map(x=>x.midi));
+      if (p.t-segment.at(-1).t>hop*1.6 || Math.abs(p.midi-anchor)>.78) finish();
+    }
+    segment.push(p);
+  }
+  finish();
+  const pool=spans.flatMap(s=>s.frames);
+  const peak=Math.max(0,...frames.map(p=>Number.isFinite(p.rms)?p.rms:0));
+  const voiced=pool.length*hop;
+  const usable=voiced>=.5 && pool.length>=8;
+  const low=Math.min(...spans.map(s=>s.mid)),high=Math.max(...spans.map(s=>s.mid));
+  const range=usable?noteName(low)+(noteName(low)===noteName(high)?'':' – '+noteName(high)):'—';
+  return {spans,pool,source,usable,range,voiced,hop,duration,stats:{
+    voicedRatio:frames.length?Math.round(pool.length/frames.length*100):0,
+    peakDbfs:peak>0?Number(db(peak).toFixed(1)):null,
+    durationSec:duration
+  }};
 }
 
-export function buildLocalCoachReport(metrics = {}, lang = 'en') {
-  const zh = String(lang || '').toLowerCase().startsWith('zh');
-  const flatRatio = Number(metrics.flatRatio ?? 0);
-  const offPitchRatio = Number(metrics.offPitchRatio ?? flatRatio);
-  const highStrain = Number(metrics.highStrain ?? 0.15);
-  const breathDrop = Number(metrics.breathDrop ?? 0.15);
-  const passaggioJump = Number(metrics.passaggioJump ?? 0.1);
-  const durationSec = Math.max(3, Number(metrics.durationSec ?? 10));
-  const minNote = metrics.minNote || 'A3';
-  const maxNote = metrics.maxNote || 'G4';
-  const avgCents = Number(metrics.avgCents ?? 0);
-  const absAvgCents = Number(metrics.absAvgCents ?? Math.abs(avgCents));
-  const voicedRatio = Number(metrics.voicedRatio ?? 86);
-  const peakDbfs = Number(metrics.peakDbfs ?? -14.2);
-  const pitchStdCents = Number(metrics.pitchStdCents ?? Math.round(absAvgCents * 0.85));
-
-  // 真实异常时间戳（若由帧级扫描传入则直接使用，否则按乐句位置合理回退）
-  const strainSec = Number.isFinite(metrics.strainPeakSec) ? metrics.strainPeakSec : Math.max(1, durationSec * 0.45);
-  const pitchSec = Number.isFinite(metrics.pitchPeakSec) ? metrics.pitchPeakSec : Math.max(1, durationSec * 0.28);
-  const passaggioSec = Number.isFinite(metrics.passaggioPeakSec) ? metrics.passaggioPeakSec : Math.max(1, durationSec * 0.62);
-  const breathSec = Number.isFinite(metrics.breathPeakSec) ? metrics.breathPeakSec : Math.max(1, durationSec * 0.78);
-
-  const scores = {
-    pitchAccuracy: Math.max(76, Math.min(98, Math.round(97 - offPitchRatio * 22 - Math.max(0, absAvgCents - 5) * 0.32))),
-    throatRelaxation: Math.max(75, Math.min(98, Math.round(96 - highStrain * 22))),
-    breathSupport: Math.max(75, Math.min(98, Math.round(96 - breathDrop * 22))),
-    registerBlend: Math.max(76, Math.min(98, Math.round(97 - passaggioJump * 21))),
+export function buildLocalCoachReport(take,lang='zh',goal=null) {
+  const zh=lang==='zh',t=(a,b)=>zh?a:b;
+  const {pool,spans,usable,range,stats,voiced}=take;
+  const report={
+    version:2, goal, vocalRange:range, acousticStats:stats, usable,
+    issues:[],hotspots:[],within:null,avgCents:null,absCents:null,
+    longWidth:null,levelChange:null,held:null, rows:[],
+    reference:goal===null?t('最近半音','Nearest semitone'):noteName(goal),
+    primaryDrill:{id:'wakeup',name:t('先试一个轻松的长音','Try a comfortable sustained note'),steps:[
+      t('关掉伴奏，找一个舒服的音，轻唱「啊」三秒。','Turn off the backing track and sustain a comfortable “ah” for three seconds.'),
+      t('停一拍，再唱一次，保持麦克风距离不变。','Rest a beat and repeat at the same microphone distance.')
+    ]}
   };
-
-  const overallScore = Math.round(
-    (scores.pitchAccuracy + scores.throatRelaxation + scores.breathSupport + scores.registerBlend) / 4
-  );
-
-  const acousticStats = {
-    voicedRatio,
-    peakDbfs,
-    pitchStdCents,
-    durationSec: Number(durationSec.toFixed(1)),
-  };
-
-  if (scores.pitchAccuracy >= 92 && absAvgCents <= 10 && highStrain <= 0.22) {
-    return {
-      mode: 'acoustic-teacher-engine',
-      overallScore,
-      vocalRange: `${minNote} – ${maxNote}`,
-      avgCents,
-      scores,
-      acousticStats,
-      hotspots: [],
-      coachSummary: zh
-        ? `你的音色自然有感染力，整体音准控制非常稳（音准 ${scores.pitchAccuracy}/100，有效音高占比 ${voicedRatio}%），乐感很棒！接下来只需保持肩膀和喉咙松弛，高音段收轻 20% 音量，声音会更有穿透力。`
-        : `Warm, expressive tone with rock-steady pitch control (${scores.pitchAccuracy}/100, ${voicedRatio}% voiced stability)! Keep your throat relaxed and dial upper phrases 20% lighter for effortless ring.`,
-      issues: zh
-        ? [
-            {
-              key: 'pitch_good',
-              timestamp: fmtSec(0),
-              timestampSec: 0,
-              endSec: Math.min(durationSec, 2.5),
-              title: '音准核心稳固，发声线条自然',
-              badge: '音准优秀',
-              why: `整段音频平均偏差仅 ${avgCents > 0 ? '+' : ''}${avgCents}¢（波动 ±${pitchStdCents}¢），音高中心锁定非常准确。`,
-            },
-            {
-              key: 'polish',
-              timestamp: fmtSec(strainSec),
-              timestampSec: Number(strainSec.toFixed(1)),
-              endSec: Math.min(durationSec, Number((strainSec + 1.8).toFixed(1))),
-              title: '高音区可进一步收轻 20% 提升通透度',
-              badge: '进阶提亮',
-              why: '基础音准已经过关，在最高音附近配合轻微“哭泣”表情打开喉腔，耐力和明亮度会更上一层楼。',
-            },
-          ]
-        : [
-            {
-              key: 'pitch_good',
-              timestamp: fmtSec(0),
-              timestampSec: 0,
-              endSec: Math.min(durationSec, 2.5),
-              title: 'Solid Pitch Center & Natural Musicality',
-              badge: 'Pitch Locked',
-              why: `Average deviation is only ${avgCents > 0 ? '+' : ''}${avgCents}¢ (±${pitchStdCents}¢ spread) — sustained vowels stay right on target.`,
-            },
-            {
-              key: 'polish',
-              timestamp: fmtSec(strainSec),
-              timestampSec: Number(strainSec.toFixed(1)),
-              endSec: Math.min(durationSec, Number((strainSec + 1.8).toFixed(1))),
-              title: 'Unlock Extra Ring on Peak Phrases',
-              badge: 'Pro Polish',
-              why: 'Your foundation is strong — try singing upper peaks 20% lighter with a subtle cry space for effortless brilliance.',
-            },
-          ],
-      primaryDrill: zh
-        ? {
-            id: 'wakeup',
-            name: '60 秒状态巩固：轻气与鼻梁共鸣保持',
-            targetIssue: '保持轻松通透的棚录发声状态',
-            steps: [
-              '彻底放松肩膀与下巴，高音句刻意把音量收轻 20%。',
-              '保持轻微“哭泣”表情打开喉咙，同时把声音位置轻轻挂在鼻梁上。',
-              '全程用平稳连贯的气流带出声音，绝不靠喉咙硬推。',
-            ],
-          }
-        : {
-            id: 'wakeup',
-            name: '60-Sec Pro Polish: Light Airflow & Mask Ring',
-            targetIssue: 'Maintain effortless, bright studio placement',
-            steps: [
-              'Drop your shoulders, unclench your jaw, and sing upper notes 20% lighter.',
-              'Hold a subtle "cry" expression to keep the throat open while placing tone lightly on the nose bridge.',
-              'Let one steady stream of air carry the phrase instead of pushing from the neck.',
-            ],
-          },
-    };
+  if (!usable) {
+    report.coachSummary=t('清晰音段不足半秒，暂不判断。请检查录音音量，在安静处清唱一个长音。','Less than half a second of clear notes. Check your input and sing one sustained note without accompaniment.');
+    return report;
   }
-
-  const issueBank = zh
-    ? [
-        {
-          key: 'throat',
-          drillId: 'cry',
-          severity: highStrain,
-          timestamp: fmtSec(strainSec),
-          timestampSec: Number(strainSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((strainSec + 1.8).toFixed(1))),
-          title: '高音区略微发紧 / 喉位偏高',
-          badge: '喉位放松',
-          why: `在 ${fmtSec(strainSec)} 附近上行接近 ${maxNote} 时音高抖动略增，说明喉咙稍微用了点力；把音量收轻 30%、用气流带过去，声音会瞬间松弛通透。`,
-          fixName: '2 分钟「哭泣表情」降喉位开喉练习',
-          fixSteps: [
-            '先彻底放松全身（松肩、松下巴），把高音句音量直接收轻 30%。',
-            '做一个轻轻“快哭了”的哭泣表情，立刻感受喉位自然下降、喉咙后方打开。',
-            '保持这个宽敞通道，用平稳的气流把高音轻轻带出来，绝不硬喊。',
-          ],
-        },
-        {
-          key: 'pitch',
-          drillId: 'nose',
-          severity: offPitchRatio + 0.06,
-          timestamp: fmtSec(pitchSec),
-          timestampSec: Number(pitchSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((pitchSec + 1.8).toFixed(1))),
-          title: avgCents < -8 ? '部分长音位置略沉（微偏低）' : avgCents > 8 ? '发力略猛导致音高微偏高' : '长音尾端音准轻微飘移',
-          badge: avgCents < -8 ? '音位提亮' : avgCents > 8 ? '柔和控音' : '音准微调',
-          why: `在 ${fmtSec(pitchSec)} 处音高偏差较明显（整段均值 ${avgCents > 0 ? '+' : ''}${avgCents}¢，波动 ±${pitchStdCents}¢），多半是拖长音时声音略微掉回喉咙，把共鸣轻挂鼻梁就能瞬间锁准。`,
-          fixName: '90 秒「鼻梁挂音」音准提亮练习',
-          fixSteps: [
-            '放松身体，声音先轻一点——音量越轻，音准越容易稳稳控住。',
-            '轻轻哼鸣找鼻梁与眉心的微震感，开口唱词时保持这个向前的位置。',
-            '用均匀气流把长音向前带出，不要把元音吞回喉咙深处。',
-          ],
-        },
-        {
-          key: 'passaggio',
-          drillId: 'bridge',
-          severity: passaggioJump,
-          timestamp: fmtSec(passaggioSec),
-          timestampSec: Number(passaggioSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((passaggioSec + 1.6).toFixed(1))),
-          title: '换声区衔接可以更丝滑',
-          badge: '换声过渡',
-          why: `在 ${fmtSec(passaggioSec)} 附近跨音区时出现瞬时音高波动，真声分量带上去稍重了一点；提前 2 个音收轻音量，真假声就能平滑连成一条线。`,
-          fixName: '2 分钟「轻气过换声区」顺滑过渡',
-          fixSteps: [
-            '在平时容易卡顿的位置前 2 个音就主动把声音放轻，别顶着大音量往上冲。',
-            '保持轻微哭泣表情开喉，同时把声音轻轻挂在鼻梁上。',
-            '用一条连续不断的气流平稳滑过换声点，绝不在拐点猛推。',
-          ],
-        },
-        {
-          key: 'breath',
-          drillId: 'breath',
-          severity: breathDrop,
-          timestamp: fmtSec(breathSec),
-          timestampSec: Number(breathSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((breathSec + 2.0).toFixed(1))),
-          title: '乐句尾音气息可以更托底',
-          badge: '气息稳托',
-          why: `在 ${fmtSec(breathSec)} 后半段音量支撑下降较明显，通常是句首给气略快导致尾段余气不足；开头两个字唱轻一点省着气，尾音立刻稳如直线。`,
-          fixName: '90 秒「气息吸到哪就从哪发声」稳气复位',
-          fixSteps: [
-            '肩膀放松安静低位吸气，感受气息落到腰腹，发声时就从那个低位支点起音。',
-            '开头两个字声音轻一点、别一口气吐光，把稳气留给句尾长音。',
-            '用匀速平稳气流托住尾音直到收尾，保持下肋骨微撑不塌。',
-          ],
-        },
-      ]
-    : [
-        {
-          key: 'throat',
-          drillId: 'cry',
-          severity: highStrain,
-          timestamp: fmtSec(strainSec),
-          timestampSec: Number(strainSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((strainSec + 1.8).toFixed(1))),
-          title: 'Slight Throat Squeeze on Upper Notes',
-          badge: 'Throat Release',
-          why: `Around ${fmtSec(strainSec)} climbing toward ${maxNote}, pitch jitter increases slightly from extra neck effort. Dialing volume down 30% with airflow will open the tone instantly.`,
-          fixName: '2-Min "Cry Expression" Throat Opener',
-          fixSteps: [
-            'Drop your shoulders, unclench your jaw, and sing the high phrase 30% lighter.',
-            'Use a gentle "about to cry / sob" expression to let your larynx drop naturally and open space.',
-            'Keep that open space and let steady airflow carry the high note without pushing.',
-          ],
-        },
-        {
-          key: 'pitch',
-          drillId: 'nose',
-          severity: offPitchRatio + 0.06,
-          timestamp: fmtSec(pitchSec),
-          timestampSec: Number(pitchSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((pitchSec + 1.8).toFixed(1))),
-          title: avgCents < -8 ? 'Slightly Flat on Sustained Notes' : avgCents > 8 ? 'Slightly Sharp From Extra Push' : 'Minor Pitch Drift on Long Vowels',
-          badge: avgCents < -8 ? 'Pitch Lift' : avgCents > 8 ? 'Gentle Control' : 'Pitch Focus',
-          why: `At ${fmtSec(pitchSec)}, pitch drifted from center (avg ${avgCents > 0 ? '+' : ''}${avgCents}¢, spread ±${pitchStdCents}¢). Placing the resonance lightly on your nose bridge snaps pitch dead center.`,
-          fixName: '90-Sec "Nose-Bridge Placement" Pitch Lift',
-          fixSteps: [
-            'Relax your body and sing slightly lighter — lighter volume makes pitch effortless to steer.',
-            'Hum a light "ng" to feel a soft buzz on your nose bridge, then open into lyrics keeping that forward spot.',
-            'Send steady forward airflow into the mask so every sustained vowel locks dead center.',
-          ],
-        },
-        {
-          key: 'passaggio',
-          drillId: 'bridge',
-          severity: passaggioJump,
-          timestamp: fmtSec(passaggioSec),
-          timestampSec: Number(passaggioSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((passaggioSec + 1.6).toFixed(1))),
-          title: 'Register Bridge Can Feel Smoother',
-          badge: 'Smooth Bridge',
-          why: `Around ${fmtSec(passaggioSec)}, a brief pitch instability appears across register shifts. Lightening volume 2 notes early lets your voice glide seamlessly.`,
-          fixName: '2-Min Light-Airflow Passaggio Glide',
-          fixSteps: [
-            'Dial your volume down 2 notes BEFORE your usual break point rather than carrying heavy chest weight up.',
-            'Keep a subtle cry throat space paired with light forward nose-bridge placement.',
-            'Glide across the register shift on one unbroken stream of air with zero sudden push.',
-          ],
-        },
-        {
-          key: 'breath',
-          drillId: 'breath',
-          severity: breathDrop,
-          timestamp: fmtSec(breathSec),
-          timestampSec: Number(breathSec.toFixed(1)),
-          endSec: Math.min(durationSec, Number((breathSec + 2.0).toFixed(1))),
-          title: 'Phrase Endings Can Have Stronger Support',
-          badge: 'Breath Anchor',
-          why: `After ${fmtSec(breathSec)}, vocal energy drops faster than the opening half. Starting the first two words lighter reserves steady airflow for rock-solid endings.`,
-          fixName: '90-Sec "Sing Where Your Breath Lands" Reset',
-          fixSteps: [
-            'Take a silent, low breath into your ribs and start your tone right from that low anchor.',
-            'Sing the first two words slightly lighter so you save steady airflow for the sustained ending.',
-            'Keep your lower ribs gently expanded until the very last beat of the phrase.',
-          ],
-        },
-      ];
-
-  issueBank.sort((a, b) => b.severity - a.severity);
-  const topIssues = issueBank.slice(0, 2);
-
-  const hotspots = topIssues.map((iss) => ({
-    key: iss.key,
-    startSec: Math.max(0, iss.timestampSec - 0.5),
-    endSec: Math.min(durationSec, iss.endSec),
-    label: iss.badge,
-  }));
-
-  return {
-    mode: 'acoustic-teacher-engine',
-    overallScore,
-    vocalRange: `${minNote} – ${maxNote}`,
-    avgCents,
-    scores,
-    acousticStats,
-    hotspots,
-    coachSummary: zh
-      ? `你的音色自然又有辨识度，整体乐感非常棒！目前离唱得更惊艳只差 2 个很好调的小细节（${topIssues[0].timestamp} 的「${topIssues[0].badge}」和 ${topIssues[1].timestamp} 的「${topIssues[1].badge}」），先点下方时间戳回听一下，再跟练 2 分钟马上就能听出变化！`
-      : `Your voice has great natural character and musicality! You are just 2 quick tweaks away from sounding noticeably cleaner (${topIssues[0].badge} at ${topIssues[0].timestamp} & ${topIssues[1].badge} at ${topIssues[1].timestamp}) — click any timestamp below to listen back and try the 2-minute drill!`,
-    issues: topIssues,
-    primaryDrill: {
-      id: topIssues[0].drillId,
-      name: topIssues[0].fixName,
-      targetIssue: topIssues[0].title,
-      steps: topIssues[0].fixSteps,
-    },
+  const offsets=pool.map(p=>centsFrom(p.midi,goal));
+  report.avgCents=Math.round(mean(offsets));
+  report.absCents=Math.round(mean(offsets.map(Math.abs)));
+  report.within=Math.round(100*offsets.filter(x=>Math.abs(x)<=25).length/offsets.length);
+  report.rows=spans.map(s=>({start:s.start,end:s.end,mid:s.mid,cents:Math.round(centsFrom(s.mid,goal))}));
+  const long=spans.filter(s=>s.end-s.start>=.75).sort((a,b)=>(b.end-b.start)-(a.end-a.start))[0];
+  const add=(s,key,badge,title,why)=>{
+    report.issues.push({key,badge,title,why,timestampSec:s.start,endSec:s.end,timestamp:s.start.toFixed(2)+'–'+s.end.toFixed(2)+' s'});
+    report.hotspots.push({startSec:s.start,endSec:s.end,label:badge});
   };
+  const largest=report.rows.reduce((x,y)=>Math.abs(y.cents)>Math.abs(x.cents)?y:x);
+  const ref=goal===null?noteName(largest.mid):report.reference;
+  const hz=(440*2**((largest.mid-69)/12)).toFixed(1);
+  const deviation=sign(largest.cents)+'¢';
+  const advice=goal===null
+    ?t('这是与最近半音的距离。滑音或装饰音也会产生偏差。','This compares to the nearest semitone. A glide or ornament can also produce an offset.')
+    :t('听完对照音再轻声模唱，比较音头和收尾。','Listen to the reference, echo it softly and compare the start and end.');
+  add(largest,'pitch',t('音高核对','Pitch check'),noteName(largest.mid)+' · '+hz+' Hz',
+    t('这段的中位音高相对 ','The segment median relative to ')+ref+' '+deviation+t('。 ','. ')+advice);
+  if (long) {
+    report.longWidth=long.width;
+    report.held=+(long.end-long.start).toFixed(2);
+    report.levelChange=long.change==null?null:Math.round(long.change*10)/10;
+    const tail=long.change==null?'':t('，音量变化 ','. Level change ')+sign(report.levelChange)+' dB';
+    const delta=sign(long.drift)+'¢';
+    const listening=t('末段比起始段音高变化 ','End versus start pitch change ')+delta+tail+
+      t('。收尾变轻或音高波动可能是有意处理。','. A fade or pitch movement may be intentional.');
+    if (long.start===largest.start) {
+      report.issues[0].why+=' '+listening;
+      report.issues[0].badge=t('长音核对','Held note');
+      report.hotspots[0].label=report.issues[0].badge;
+    } else add(long,'hold',t('最长音段','Longest note'),noteName(long.mid)+' · '+report.held+' s',listening);
+    if (Math.abs(long.drift)>=18 || Math.abs(long.change)>=5) {
+      report.primaryDrill={id:'breath',name:t('保持尾音','Sustain the ending'),steps:[
+        t('选中这段的音高作为对照，把最后一个元音延长两拍。','Select this note as a target and hold the last vowel for two beats.'),
+        t('第一遍保持音量，第二遍轻收尾，再听两次的音高变化。','Keep the level even once, then fade on the next take. Compare the pitch changes.')
+      ]};
+    }
+  }
+  const mode=goal===null
+    ?t('按最近半音比较，无法判断是否唱对原曲。','Nearest-semitone mode cannot verify the original melody.')
+    :t('所有音段都与 '+report.reference+' 比较，适合单音模唱。','All segments are compared with '+report.reference+' for single-note practice.');
+  report.coachSummary=mode+' '+t('共识别 '+spans.length+' 个音段，有效时长 '+voiced.toFixed(2)+' 秒。','Detected '+spans.length+' notes over '+voiced.toFixed(2)+' voiced seconds.')+
+    (long?'':t(' 没有超过 0.75 秒的连续音段，暂不分析长音。',' No 0.75 s sustained note to analyze.'));
+  if (goal!==null&&Math.abs(largest.cents)>25) {
+    report.primaryDrill={id:'nose',name:t('听音与模唱','Listen and match'),steps:[
+      t('先听 '+ref+'，停一拍，用「嗯」模唱两秒。','Listen to '+ref+', wait one beat and hum it for two seconds.'),
+      t('再唱「啊」，比较两遍的平均绝对偏差，数值越小越接近目标。','Repeat on “ah”. Smaller mean absolute offsets are closer to the target.')
+    ]};
+  }
+  return report;
+}
+
+// Analyze the decoded recording on a uniform 40 ms grid, independent of UI frame rate.
+// Use a 1024-sample power-of-two window at approx. 16 kHz for the existing FFT/YIN.
+export function scanRecording(audio, detector) {
+  const sr=audio.sampleRate, stride=Math.max(1,Math.round(sr/16000));
+  const len=Math.min(audio.length,Math.floor(30*sr)), size=1024, step=Math.round(sr*.04);
+  const mono=new Float32Array(Math.floor(len/stride));
+  let channel=audio.getChannelData(0), best=-1;
+  for(let ch=0;ch<audio.numberOfChannels;ch++) {
+    const data=audio.getChannelData(ch);
+    let power=0;
+    for(let i=0;i<len;i+=5) power+=data[i]**2;
+    if(power>best){best=power;channel=data;}
+  }
+  for(let i=0;i<mono.length;i++) {
+    let sum=0;
+    for(let j=0;j<stride;j++) sum+=channel[i*stride+j];
+    mono[i]=sum/stride;
+  }
+  const frames=[];
+  for(let i=0;i+size*stride<=len;i+=step) {
+    const start=Math.floor(i/stride);
+    const a=mono.subarray(start,start+size);
+    const {freq,clarity}=detector(a,sr/stride,{minFreq:59,maxFreq:2200,minRms:.0015,threshold:.16});
+    let power=0;
+    for(let j=i;j<i+size*stride;j++) power+=channel[j]**2;
+    const rms=Math.sqrt(power/(size*stride));
+    const midi=freq>0 && clarity>=.8?69+12*Math.log2(freq/440):-1;
+    frames.push({t:i/sr,midi,rms});
+  }
+  const levels=frames.map(p=>p.rms).sort((a,b)=>a-b);
+  const floor=Math.max(.0015,(quantile(levels,.9)||0)*.025);
+  frames.forEach(p=>{if(p.rms<floor)p.midi=-1;});
+  return frames;
 }
