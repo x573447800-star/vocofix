@@ -1,16 +1,16 @@
 // VocoFix 2.0 — 声乐练习室核心交互引擎（丝绸声波 + HPS+YIN + 4维声乐诊断 + 61半音对照重算 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
-import { buildLocalCoachReport } from './coach-engine.js?v=95';
+import { buildLocalCoachReport } from './coach-engine.js?v=96';
 import {
   saveDiagnosisHistory,
   renderHistoryList,
   classifyVoiceType,
   initWarmupsUI,
   initMetronome,
-} from './suno-features.js?v=95';
-import { initVolocoStudio } from './voloco-studio.js?v=95';
-import { initPianoKeyboard } from './piano-keyboard.js?v=95';
-import { FULL_I18N } from './i18n.js?v=95';
+} from './suno-features.js?v=96';
+import { initVolocoStudio } from './voloco-studio.js?v=96';
+import { initPianoKeyboard } from './piano-keyboard.js?v=96';
+import { FULL_I18N } from './i18n.js?v=96';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -133,18 +133,24 @@ function applyReportLanguageUI() {
   }
 
   const map = {
-    reportTitleLabel: isZh ? '完整声音诊断报告' : 'Complete Vocal Diagnostic Report',
+    reportTitleLabel: isZh ? '声乐教练诊断报告' : 'Coach Diagnostic Report',
     reportUnitLabel: isZh ? '/ 100 分' : '/ 100',
     lblPitch: isZh ? '音准' : 'Pitch',
     lblThroat: isZh ? '喉位放松' : 'Throat',
     lblBreath: isZh ? '气息支撑' : 'Breath',
     lblBlend: isZh ? '换声衔接' : 'Blend',
-    reportDrillHeading: isZh ? '下一步怎么练 · 专属 2 分钟急救处方' : 'Next Step · Your 2-Minute Fix Drill',
+    reportDrillHeading: isZh ? '专属 2 分钟急救练声处方' : 'Your Instant 2-Minute Fix',
   };
   Object.entries(map).forEach(([id, txt]) => {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
   });
+
+  const abBtn = document.getElementById('fxAbBtn');
+  if (abBtn) {
+    const isRaw = abBtn.textContent.includes('RAW') || abBtn.textContent.includes('干声');
+    abBtn.textContent = isZh ? (isRaw ? '原始干声 (关闭特效)' : '棚录特效已开启') : (isRaw ? 'RAW DRY (Bypass)' : 'FX ON (Studio)');
+  }
 
   const vr = document.getElementById('voiceRangeSelect');
   if (vr && vr.options.length === 3) {
@@ -284,6 +290,32 @@ function animateSilkWave() {
       g.stroke();
     }
     g.globalAlpha = 1;
+
+    // 录音进行时叠加发光实时音高轨迹曲线（融合丝绸美学与专业音高可视反馈）
+    if (isRecording && pitchHistory.length > 1) {
+      const recent = pitchHistory.slice(-140);
+      const minMidi = 45;
+      const maxMidi = 79;
+      g.lineWidth = 2.6;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      for (let i = 1; i < recent.length; i++) {
+        const a = recent[i - 1];
+        const b = recent[i];
+        if (a.midi < 0 || b.midi < 0) continue;
+        const x1 = ((i - 1) / Math.max(1, recent.length - 1)) * w;
+        const x2 = (i / Math.max(1, recent.length - 1)) * w;
+        const y1 = h - ((Math.max(minMidi, Math.min(maxMidi, a.midi)) - minMidi) / (maxMidi - minMidi)) * (h - 36) - 18;
+        const y2 = h - ((Math.max(minMidi, Math.min(maxMidi, b.midi)) - minMidi) / (maxMidi - minMidi)) * (h - 36) - 18;
+        const absC = Math.abs(b.cents);
+        g.strokeStyle = absC <= 18 ? (isLight ? '#0D9488' : '#61EFCA') : absC <= 32 ? '#F59E0B' : '#FB7185';
+        g.beginPath();
+        g.moveTo(x1, y1);
+        g.lineTo(x2, y2);
+        g.stroke();
+      }
+    }
+
     silkPhase += isRecording ? 0.065 : 0.022;
   }
   requestAnimationFrame(animateSilkWave);
@@ -1009,11 +1041,11 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
-        _subject: `VocoFix New Founding Lead: ${email}`,
+        _subject: `VocoFix 7-Day Trial Lead: ${email}`,
         _captcha: 'false',
         email,
         vocal_goal: goal || '(not specified)',
-        plan: '$9.9/mo ($4.95/mo Founding / $59.99/yr)',
+        plan: '7-Day Free Trial -> $9.99/mo (monthly only, no annual)',
         language: currentLang,
         page_url: window.location.href,
       }),
@@ -1027,7 +1059,7 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
   els.waitlistForm.reset();
 });
 
-// ======================== 顶栏 4 Tab + 练声工具 5 合 1 子切换 ========================
+// ======================== 顶栏 7 大独立功能切换 ========================
 function switchMode(mode) {
   if (isRecording) stopRecording();
   if (tunerActive) stopTuner();
@@ -1038,13 +1070,23 @@ function switchMode(mode) {
   const panels = {
     diag: document.getElementById('diagPanel'),
     warmups: document.getElementById('warmupsPanel'),
-    tools: document.getElementById('toolsPanel'),
+    range: document.getElementById('rangePanel'),
+    tuner: document.getElementById('tunerPanel'),
+    piano: document.getElementById('pianoPanel'),
+    fx: document.getElementById('fxPanel'),
     history: document.getElementById('historyPanel'),
   };
   Object.entries(panels).forEach(([k, el]) => {
     if (!el) return;
     el.classList.toggle('hidden', k !== mode);
   });
+
+  // 练声工具需要宽版容纳 2 八度大钢琴 + 4 张并排练声曲卡片；其余页面保持居中极简 max-w-3xl
+  const mainContainer = document.getElementById('mainContainer');
+  if (mainContainer) {
+    mainContainer.classList.toggle('max-w-4xl', mode === 'piano');
+    mainContainer.classList.toggle('max-w-3xl', mode !== 'piano');
+  }
 
   if (mode === 'history') renderHistoryList();
 
@@ -1053,39 +1095,10 @@ function switchMode(mode) {
   });
 }
 
-function switchSubTool(sub) {
-  if (tunerActive) stopTuner();
-  if (rangeActive) stopRangeTest();
-  if (volocoCtrl) volocoCtrl.stopAll();
-  if (pianoCtrl) pianoCtrl.stopAll();
-
-  const subs = {
-    piano: document.getElementById('pianoPanel'),
-    tuner: document.getElementById('tunerPanel'),
-    range: document.getElementById('rangePanel'),
-    fx: document.getElementById('fxPanel'),
-    metro: document.getElementById('metroPanel'),
-  };
-  Object.entries(subs).forEach(([k, el]) => {
-    if (!el) return;
-    el.classList.toggle('hidden', k !== sub);
-  });
-
-  document.querySelectorAll('.subtool-btn').forEach((btn) => {
-    const active = btn.getAttribute('data-subtool') === sub;
-    btn.classList.toggle('sub-pill-active', active);
-    btn.classList.toggle('bg-white/[0.03]', !active);
-    btn.classList.toggle('text-zinc-300', !active);
-  });
-}
-
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchMode(btn.getAttribute('data-view')));
 });
 document.getElementById('brandHomeBtn')?.addEventListener('click', () => switchMode('diag'));
-document.querySelectorAll('.subtool-btn').forEach((btn) => {
-  btn.addEventListener('click', () => switchSubTool(btn.getAttribute('data-subtool')));
-});
 
 // ======================== 音域声部测试（450ms 稳态门控） ========================
 let rangeActive = false;
@@ -1310,8 +1323,7 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 if (location.hash === '#piano') {
-  switchMode('tools');
-  switchSubTool('piano');
+  switchMode('piano');
 }
 
 let deferredInstallPrompt = null;
