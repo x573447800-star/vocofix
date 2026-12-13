@@ -257,10 +257,16 @@
     .exercise-card .ex-art {
       position: absolute;
       width: 46%;
+      max-width: 150px;
       height: auto;
       right: -5%;
       bottom: -16%;
       pointer-events: none;
+    }
+    @media (max-width: 639px) {
+      .exercise-card { min-height: 136px; padding: 18px; }
+      .exercise-card .ex-art { width: 132px; right: 0; bottom: -18px; }
+      .exercise-card .ex-meta { margin-top: 18px; }
     }
 
     /* 1:1 参考站「音高与音域」精密刻度音准表盘 */
@@ -652,8 +658,8 @@
         </button>
       </div>
 
-      <!-- 3 列 × 2 行大圆角艺术环纹卡片（手机端单列） -->
-      <div id="warmupsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      <!-- 3 列 × 2 行大圆角艺术环纹卡片（640px+ 即呈 3 列，手机端单列） -->
+      <div id="warmupsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
     </section>
 
     <!-- ==================== TAB 3: 练声工具 (1:1 复刻参考站居中标题 + 居中 5 标签 + 5 大子模块设计) ==================== -->
@@ -1021,6 +1027,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=102"></script>
+  <script type="module" src="./app.js?v=103"></script>
 </body>
 </html>
