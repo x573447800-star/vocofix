@@ -1,4 +1,4 @@
-// 混合基频检测引擎：FFT 谐波乘积谱 (HPS) 定八度 + YIN 亚采样点精确测频（人声实测精准版）
+// 混合声学前端引擎：FFT 谐波乘积谱 (HPS) 定八度 + YIN 亚采样精确测频 + 帧级声谱特征（HNR 漏气度 / 挤压高频比 / 频谱质心）
 
 function computeMagnitudeSpectrum(samples) {
   const N = samples.length;
@@ -45,9 +45,7 @@ function computeMagnitudeSpectrum(samples) {
   return mags;
 }
 
-function estimateCoarsePitchHPS(samples, sampleRate, minFreq, maxFreq) {
-  const N = samples.length;
-  const mags = computeMagnitudeSpectrum(samples);
+function estimateCoarsePitchHPS(mags, N, sampleRate, minFreq, maxFreq) {
   const binHz = sampleRate / N;
   const minBin = Math.max(2, Math.floor(minFreq / binHz));
   const maxBin = Math.min(Math.floor(N / 8) - 1, Math.ceil(maxFreq / binHz));
@@ -110,6 +108,65 @@ function estimateCoarsePitchHPS(samples, sampleRate, minFreq, maxFreq) {
   return bestBin * binHz;
 }
 
+// 基于已计算的 FFT 幅度谱提取真实声乐频谱物理特征（HNR 谐噪比、挤压刺耳比、频谱质心）
+function extractSpectralFeatures(mags, N, sampleRate, f0) {
+  const binHz = sampleRate / N;
+  const maxBin = Math.min(mags.length - 1, Math.floor(5000 / binHz));
+  const minBin = Math.max(1, Math.floor(80 / binHz));
+
+  let totalPower = 1e-12;
+  let weightedFreqSum = 0;
+  let totalMagSum = 1e-9;
+
+  // 能量分区：基频暖度区 (100–950Hz) vs 挤压刺耳区 (2200–4500Hz) vs 气声高频噪声区 (3500–5500Hz)
+  let lowWarmPower = 1e-12;
+  let harshBandPower = 1e-12;
+  let airNoisePower = 1e-12;
+
+  const airMaxBin = Math.min(mags.length - 1, Math.floor(5500 / binHz));
+  for (let k = minBin; k <= airMaxBin; k++) {
+    const hz = k * binHz;
+    const mag = mags[k];
+    const p = mag * mag;
+    if (k <= maxBin) {
+      totalPower += p;
+      weightedFreqSum += hz * mag;
+      totalMagSum += mag;
+    }
+    if (hz >= 100 && hz <= 950) lowWarmPower += p;
+    if (hz >= 2200 && hz <= 4500) harshBandPower += p;
+    if (hz >= 3500 && hz <= 5500) airNoisePower += p;
+  }
+
+  // 计算谐波能量（f0 及前 7 次谐波周围 ±2 bin 视为谐波能量，其余为非谐波/气声噪声能量）
+  const isHarmonicBin = new Uint8Array(maxBin + 1);
+  if (f0 > 60) {
+    for (let h = 1; h <= 8; h++) {
+      const center = Math.round((f0 * h) / binHz);
+      if (center > maxBin) break;
+      const bw = Math.max(2, Math.min(4, Math.round((f0 * 0.06) / binHz)));
+      for (let b = Math.max(minBin, center - bw); b <= Math.min(maxBin, center + bw); b++) {
+        isHarmonicBin[b] = 1;
+      }
+    }
+  }
+
+  let harmonicPower = 1e-12;
+  let noisePower = 1e-12;
+  for (let k = minBin; k <= maxBin; k++) {
+    const p = mags[k] * mags[k];
+    if (isHarmonicBin[k]) harmonicPower += p;
+    else noisePower += p;
+  }
+
+  const hnrDb = Number(Math.max(-4, Math.min(30, 10 * Math.log10(harmonicPower / noisePower))).toFixed(2));
+  const harshDb = Number(Math.max(-36, Math.min(12, 10 * Math.log10(harshBandPower / lowWarmPower))).toFixed(2));
+  const airRatioDb = Number(Math.max(-40, Math.min(6, 10 * Math.log10(airNoisePower / totalPower))).toFixed(2));
+  const centroidHz = Math.round(weightedFreqSum / totalMagSum);
+
+  return { hnrDb, harshDb, airRatioDb, centroidHz };
+}
+
 export function detectPitchYIN(buffer, sampleRate, options = {}) {
   const minFreq = options.minFreq ?? 75;
   const maxFreq = options.maxFreq ?? 1000;
@@ -128,14 +185,21 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
     rmsSum += filtered[i] * filtered[i];
   }
   const rms = Math.sqrt(rmsSum / size);
-  if (rms < minRms) return { freq: -1, rms, clarity: 0 };
+  if (rms < minRms) {
+    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+  }
 
   const halfSize = Math.floor(size / 2);
   const absMinTau = Math.max(2, Math.floor(sampleRate / maxFreq));
   const absMaxTau = Math.min(halfSize - 1, Math.floor(sampleRate / minFreq));
-  if (absMaxTau <= absMinTau) return { freq: -1, rms, clarity: 0 };
+  if (absMaxTau <= absMinTau) {
+    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+  }
 
-  const hpsFreq = estimateCoarsePitchHPS(filtered, sampleRate, minFreq, maxFreq);
+  // 计算一次 FFT，同时服务于 HPS 定八度与声学频谱特征提取（零重复开销）
+  const isPow2 = (size & (size - 1)) === 0;
+  const mags = isPow2 ? computeMagnitudeSpectrum(filtered) : null;
+  const hpsFreq = mags ? estimateCoarsePitchHPS(mags, size, sampleRate, minFreq, maxFreq) : -1;
 
   const rawDiff = new Float32Array(absMaxTau + 1);
   const yinBuffer = new Float32Array(absMaxTau + 1);
@@ -185,7 +249,9 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
     }
   }
 
-  if (tauEstimate === -1) return { freq: -1, rms, clarity: 0 };
+  if (tauEstimate === -1) {
+    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+  }
 
   while (tauEstimate > absMinTau && rawDiff[tauEstimate - 1] < rawDiff[tauEstimate]) tauEstimate--;
   while (tauEstimate + 1 < absMaxTau && rawDiff[tauEstimate + 1] < rawDiff[tauEstimate]) tauEstimate++;
@@ -206,9 +272,15 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
 
   const clarity = Math.max(0, Math.min(1, 1 - yinBuffer[tauEstimate]));
   const freq = sampleRate / betterTau;
-  if (freq < minFreq || freq > maxFreq) return { freq: -1, rms, clarity: 0 };
+  if (freq < minFreq || freq > maxFreq) {
+    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+  }
 
-  return { freq, rms, clarity };
+  const spectral = mags
+    ? extractSpectralFeatures(mags, size, sampleRate, freq)
+    : { hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+
+  return { freq, rms, clarity, ...spectral };
 }
 
 export function medianFilterMidi(recentMidis) {

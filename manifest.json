@@ -3,7 +3,7 @@
   "name": "VocoFix — AI Vocal Studio",
   "short_name": "VocoFix",
   "description": "Sing 30 seconds to uncover pitch drift, throat strain & breath leaks — plus 2-min vocal coach fixes, live pitch monitor, customizable vocal piano scales & studio FX.",
-  "start_url": "./?v=128",
+  "start_url": "./?v=129",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
@@ -28,13 +28,13 @@
     {
       "name": "30s Vocal Check",
       "short_name": "Diagnosis",
-      "url": "./?v=128#diag",
+      "url": "./?v=129#diag",
       "icons": [{ "src": "./icon-192.png?v=128", "sizes": "192x192" }]
     },
     {
       "name": "Vocal Tools Piano",
       "short_name": "Vocal Tools",
-      "url": "./?v=128#piano",
+      "url": "./?v=129#piano",
       "icons": [{ "src": "./icon-192.png?v=128", "sizes": "192x192" }]
     }
   ]
