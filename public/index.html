@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="128" lang="zh-CN" class="dark">
+<html data-build="129" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#100e20" />
-  <link rel="manifest" href="./manifest.json?v=128" />
+  <link rel="manifest" href="./manifest.json?v=129" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="30-second vocal diagnosis with 4D coaching scores, red-flagged timestamp playback, note-by-note pitch audit, custom Rossini vocal scales & studio FX." />
   <meta property="og:type" content="website" />
@@ -599,7 +599,7 @@
           唱一段，<span class="mint-gradient-text">发现你的声音问题</span>
         </h1>
         <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">
-          清唱 10–30 秒，测音准、看长音音量变化、回听音高跳变。录音无法直接测量喉位。仅分析前 30 秒。
+          录制或上传 5–30 秒清唱，本地 DSP 声学显微镜 + Gemini 联合真听音，精准定位音准、喉位、气息与换声秒数。
         </p>
       </div>
 
@@ -655,7 +655,7 @@
 
         <div class="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 pt-1">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span data-i18n="privacy_short">音频仅在本机浏览器分析，不会上传到服务器</span>
+          <span data-i18n="privacy_short">本地 DSP 声学显微镜 + 云端即时 AI 联合听音（音频绝不存储或用于训练）</span>
         </div>
       </div>
 
@@ -680,15 +680,15 @@
                 <div id="scorePitch" class="text-base font-bold text-[#61EFCA] font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblThroat" class="text-[10px] text-zinc-400">喉位</div>
+                <div id="lblThroat" class="text-[10px] text-zinc-400">喉位放松</div>
                 <div id="scoreThroat" class="text-base font-bold text-[#FF9500] font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblBreath" class="text-[10px] text-zinc-400">长音音量差</div>
+                <div id="lblBreath" class="text-[10px] text-zinc-400">气息支撑</div>
                 <div id="scoreBreath" class="text-base font-bold text-sky-400 font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblBlend" class="text-[10px] text-zinc-400">音高跳变</div>
+                <div id="lblBlend" class="text-[10px] text-zinc-400">换声衔接</div>
                 <div id="scoreBlend" class="text-base font-bold text-violet-400 font-mono">--</div>
               </div>
             </div>
@@ -1155,6 +1155,6 @@
   </div>
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#6435be;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=128"></script>
+  <script type="module" src="./app.js?v=129"></script>
 </body>
 </html>

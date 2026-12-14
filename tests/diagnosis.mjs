@@ -56,3 +56,43 @@ assert.ok(r.issues.some(x=>x.key==='jump'));
 assert.ok(r.within>buildLocalCoachReport(take,'zh',60).within);
 const fade=buildLocalCoachReport(measureTake(seq(50,60).map((midi,i)=>({midi,t:i*.04,rms:i<25?.2:.1})),2),'zh');
 assert.equal(fade.levelChange,-6);
+
+// === VocoFix v129 双引擎 DSP 频谱显微镜对照回归断言（绝不锁死 75-98 假分） ===
+{
+  const sr = 44100;
+  const synth = (segs) => {
+    const out = new Float32Array(Math.floor(segs.reduce((a, b) => a + b.dur, 0) * sr));
+    let cur = 0, ph = 0, seed = 1337;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+    for (const seg of segs) {
+      const n = Math.floor(seg.dur * sr);
+      for (let i = 0; i < n && cur + i < out.length; i++) {
+        const t = i / sr, prog = i / Math.max(1, n - 1);
+        const hz = 440 * 2 ** ((seg.midi + (seg.drift || 0) * prog - 69) / 12);
+        ph += (2 * Math.PI * hz * (1 + Math.sin(2 * Math.PI * (seg.vibHz || 5) * t) * (seg.vib || 0.003))) / sr;
+        const env = Math.min(1, t / 0.04) * Math.min(1, (seg.dur - t) / 0.06) * (1 - (seg.drop || 0) * prog);
+        let s = seg.harsh
+          ? Math.sin(ph) * 0.25 + Math.sin(ph * 6) * 0.45 + Math.sin(ph * 7) * 0.45 + Math.sin(ph * 8) * 0.35
+          : Math.sin(ph) * 0.65 + Math.sin(ph * 2) * 0.22 + Math.sin(ph * 3) * 0.08;
+        if (seg.noise) s += rnd() * seg.noise;
+        out[cur + i] = s * env * 0.45;
+      }
+      cur += n;
+    }
+    return out;
+  };
+  const evalClip = (pcm) => {
+    const fr = scanRecording({ length: pcm.length, numberOfChannels: 1, sampleRate: sr, getChannelData: () => pcm }, detectPitchYIN);
+    return buildLocalCoachReport(measureTake(fr, pcm.length / sr), 'zh');
+  };
+  const rGood = evalClip(synth([{ midi: 60, dur: 1.2 }, { midi: 64, dur: 1.4 }, { midi: 67, dur: 1.4 }]));
+  const rBad = evalClip(synth([{ midi: 60, dur: 1.2 }, { midi: 62 - 0.36, dur: 1.2 }, { midi: 69 - 0.38, dur: 1.6, harsh: true, vib: 0.025, vibHz: 8.5 }]));
+  const rAir = evalClip(synth([{ midi: 60, dur: 1.2, noise: 0.3 }, { midi: 64, dur: 1.8, noise: 0.45, drop: 0.8, drift: -0.35 }]));
+  console.log('v129 DSP contrast:', { good: rGood.overallScore, bad: rBad.overallScore, badThroat: rBad.scores.throatRelaxation, airBreath: rAir.scores.breathSupport, goodBreath: rGood.scores.breathSupport });
+  assert.ok(rGood.overallScore >= 88, `Good take >= 88, got ${rGood.overallScore}`);
+  assert.ok(rBad.overallScore <= 68, `Strained off-pitch take <= 68, got ${rBad.overallScore}`);
+  assert.ok(rBad.scores.throatRelaxation < rGood.scores.throatRelaxation - 20, 'Throat score must drop on harsh strain');
+  assert.ok(rAir.scores.breathSupport < rGood.scores.breathSupport - 20, 'Breath score must drop on breathy fade');
+  assert.ok(rGood.acousticDigest && rGood.acousticDigest.noteSpans.length >= 3, 'acousticDigest ready for Gemini');
+  console.log('v129 DSP spectral contrast & digest assertions passed!');
+}
