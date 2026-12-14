@@ -4,7 +4,7 @@ import {createPair} from './take-pair.js?v=107';
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 节拍器（40–210 BPM）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=121';
+import { isZh } from './i18n.js?v=128';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -128,7 +128,7 @@ export async function saveDiagnosisHistory(report, audioBlob = null, clipTitle =
     id,
     title: clipTitle || (isZh() ? '声乐练习录音' : 'Vocal Practice'),
     ts: new Date().toLocaleString(),
-    overallScore: report.overallScore,
+    measurementVersion: report.version, overallScore: report.overallScore,
     vocalRange: report.vocalRange,
     avgCents: report.avgCents,
     topIssue: report.issues?.[0]?.badge || (isZh() ? '声乐诊断' : 'Vocal Check'),
@@ -156,8 +156,8 @@ function formatHistoryRecord(item, zh) {
   const lines = [
     `VocoFix — ${zh ? '声乐诊断报告' : 'Vocal Diagnostic Report'}`,
     `${zh ? '时间' : 'Date'}: ${item.ts}`,
-    `${zh ? '总分' : 'Overall Score'}: ${item.overallScore} / 100`,
-    `${zh ? '分项得分' : 'Scores'}: ${zh ? '音准' : 'Pitch'} ${item.scores?.pitchAccuracy ?? '--'} | ${zh ? '喉位放松' : 'Throat'} ${item.scores?.throatRelaxation ?? '--'} | ${zh ? '气息支撑' : 'Breath'} ${item.scores?.breathSupport ?? '--'} | ${zh ? '换声衔接' : 'Blend'} ${item.scores?.registerBlend ?? '--'}`,
+    `${item.measurementVersion?(zh?'音准达标率':'Within 25 cents'):(zh?'总分':'Overall Score')}: ${item.overallScore}${item.measurementVersion?'%':' / 100'}`,
+    `${zh ? '分项记录' : 'Scores'}: ${zh ? '音准' : 'Pitch'} ${item.scores?.pitchAccuracy ?? '--'} | ${zh ? '喉位' : 'Throat'} ${item.scores?.throatRelaxation ?? '--'} | ${zh ? '长音音量差' : 'Breath'} ${item.scores?.breathSupport ?? '--'} | ${zh ? '音高跳变' : 'Blend'} ${item.scores?.registerBlend ?? '--'}`,
   ];
   if (item.coachSummary) lines.push(`${zh ? '教练总评' : 'Summary'}: ${item.coachSummary}`);
   if (item.issues?.length) {
@@ -236,7 +236,7 @@ export function renderHistoryList() {
           <div class="take-title"><h3 title="${title}">${title}</h3>
             <div><time>${esc(item.ts)}</time><span>${esc(item.vocalRange)}</span></div>
           </div>
-          <div class="take-score"><strong>${esc(item.overallScore)}</strong><small> / 100</small></div>
+          <div class="take-score"><strong>${esc(item.overallScore)}</strong><small>${item.measurementVersion?'%':' / 100'}</small></div>
         </div>
         <div class="take-tools">
           <button class="save-history-btn" data-save-id="${id}">${ICON_SAVE}${zh?'保存':'Save'}</button>

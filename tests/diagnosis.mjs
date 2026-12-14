@@ -7,8 +7,8 @@ const inspect=(midi,goal=null)=>{
   return buildLocalCoachReport(measureTake(frames,frames.length*.04),'zh',goal);
 };
 const seq=(n,m)=>Array(n).fill(m);
-assert.equal(noteName(60),'C3');
-assert.equal(noteName(69),'A3');
+assert.equal(noteName(60),'C4');
+assert.equal(noteName(69),'A4');
 for(const noSignal of [[],seq(80,-1),seq(10,60),[60,61,-1,58,59,-1]]){
   const r=inspect(noSignal);
   assert.equal(r.within,null);
@@ -44,3 +44,15 @@ for(const sampleRate of [44100,48000,96000]){
   }
 }
 console.log('Passed silence, short takes, rests, split notes, goal changes, offset cancellation, stereo and tone tests.');
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const demo=Function('midiToFreq',src.slice(src.indexOf('function buildSampleVocalWav'),src.indexOf('els.sampleDemoBtn?.addEventListener'))+';return buildSampleVocalWav()')(m=>440*2**((m-69)/12));
+const samples=Float32Array.from(new Int16Array(demo.arrayBuf,44),n=>n/32768);
+const take=measureTake(scanRecording({length:samples.length,numberOfChannels:1,sampleRate:22050,getChannelData:()=>samples},detectPitchYIN),8);
+const r=buildLocalCoachReport(take,'zh');
+console.log(r.rows,r.scores,r.within,buildLocalCoachReport(take,'zh',60).within);
+assert.ok(r.rows.some(x=>x.cents < -20 && x.start>=2.8));
+assert.ok(r.issues.some(x=>x.key==='jump'));
+assert.ok(r.within>buildLocalCoachReport(take,'zh',60).within);
+const fade=buildLocalCoachReport(measureTake(seq(50,60).map((midi,i)=>({midi,t:i*.04,rms:i<25?.2:.1})),2),'zh');
+assert.equal(fade.levelChange,-6);
