@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="127" lang="zh-CN" class="dark">
+<html data-build="128" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#100e20" />
-  <link rel="manifest" href="./manifest.json?v=127" />
+  <link rel="manifest" href="./manifest.json?v=128" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="30-second vocal diagnosis with 4D coaching scores, red-flagged timestamp playback, note-by-note pitch audit, custom Rossini vocal scales & studio FX." />
   <meta property="og:type" content="website" />
@@ -22,9 +22,9 @@
   <meta name="twitter:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta name="twitter:description" content="Instant 4D vocal diagnosis, live pitch curve, note-by-note audit & customizable vocal scales in your browser." />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
-  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=127" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=127" />
-  <link rel="stylesheet" href="./layout.css?v=127" />
+  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=128" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=128" />
+  <link rel="stylesheet" href="./layout.css?v=128" />
   <style>
     :root {
       color-scheme: dark;
@@ -599,7 +599,7 @@
           唱一段，<span class="mint-gradient-text">发现你的声音问题</span>
         </h1>
         <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">
-          录制 10–30 秒清唱，自动诊断音准、喉位、气息与换声，并标出问题时间戳精准回听。
+          清唱 10–30 秒，测音准、看长音音量变化、回听音高跳变。录音无法直接测量喉位。仅分析前 30 秒。
         </p>
       </div>
 
@@ -680,15 +680,15 @@
                 <div id="scorePitch" class="text-base font-bold text-[#61EFCA] font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblThroat" class="text-[10px] text-zinc-400">喉位放松</div>
+                <div id="lblThroat" class="text-[10px] text-zinc-400">喉位</div>
                 <div id="scoreThroat" class="text-base font-bold text-[#FF9500] font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblBreath" class="text-[10px] text-zinc-400">气息支撑</div>
+                <div id="lblBreath" class="text-[10px] text-zinc-400">长音音量差</div>
                 <div id="scoreBreath" class="text-base font-bold text-sky-400 font-mono">--</div>
               </div>
               <div class="px-3 py-2 rounded-xl studio-well">
-                <div id="lblBlend" class="text-[10px] text-zinc-400">换声衔接</div>
+                <div id="lblBlend" class="text-[10px] text-zinc-400">音高跳变</div>
                 <div id="scoreBlend" class="text-base font-bold text-violet-400 font-mono">--</div>
               </div>
             </div>
@@ -720,7 +720,7 @@
 
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
-              <span data-i18n="chart_title" class="font-semibold text-zinc-200">音高轨迹、音量包络与问题区间标注</span>
+              <span data-i18n="chart_title" class="font-semibold text-zinc-200">音高轨迹、音量包络与回听区间</span>
               <div class="flex items-center gap-3">
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-[#61EFCA] inline-block"></span><span data-i18n="legend_pitch">音高</span></span>
                 <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-zinc-500 inline-block"></span><span data-i18n="legend_vol">音量</span></span>
@@ -1078,7 +1078,7 @@
       <span data-i18n="privacy_note">隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。</span>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v127 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v128 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1139,7 +1139,7 @@
     <div class="studio-card rounded-3xl max-w-sm w-full p-7 relative">
       <button id="closeInstallModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
       <div class="flex items-center gap-3 mb-4">
-        <img src="./apple-touch-icon.png?v=127" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
+        <img src="./apple-touch-icon.png?v=128" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
         <div>
           <div class="font-semibold text-base text-white">VocoFix App</div>
           <div data-i18n="install_modal_sub" class="text-xs text-zinc-400">全屏无地址栏 · 支持断网练声</div>
@@ -1155,6 +1155,6 @@
   </div>
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#6435be;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=127"></script>
+  <script type="module" src="./app.js?v=128"></script>
 </body>
 </html>

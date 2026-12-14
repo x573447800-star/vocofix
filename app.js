@@ -1,6 +1,6 @@
 // VocoFix 2.0 — 声乐练习室核心交互引擎（丝绸声波 + HPS+YIN + 4维声乐诊断 + 61半音对照重算 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=13';
-import { buildLocalCoachReport } from './coach-engine.js?v=102';
+import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=128';
 import {
   saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
@@ -8,10 +8,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=121';
+} from './suno-features.js?v=128';
 import { initVolocoStudio } from './voloco-studio.js?v=121';
 import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=121';
-import { FULL_I18N } from './i18n.js?v=121';
+import { FULL_I18N } from './i18n.js?v=128';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -146,7 +146,7 @@ async function playReferenceTone(freq, durSec = 1.1) {
 goalSelect?.addEventListener('change', () => {
   const isAuto = goalSelect.value === 'auto';
   playGoalBtn?.classList.toggle('hidden', isAuto);
-  if (lastPitchHistory.length) renderNoteAuditTable(lastPitchHistory);
+  refreshReport();
 });
 
 playGoalBtn?.addEventListener('click', () => {
@@ -168,17 +168,17 @@ function applyReportLanguageUI() {
   const hero = document.getElementById('heroTitle');
   if (hero) {
     hero.innerHTML = isZh
-      ? '唱一段，<span class="mint-gradient-text">发现你的声音问题</span>'
+      ? '唱一段，<span class="mint-gradient-text">听清每个音</span>'
       : 'Sing a Phrase, <span class="mint-gradient-text">See Your Voice</span>';
   }
 
   const map = {
-    reportTitleLabel: isZh ? '完整声音诊断报告' : 'Complete Vocal Diagnostic Report',
-    reportUnitLabel: isZh ? '/ 100 分' : '/ 100',
-    lblPitch: isZh ? '音准' : 'Pitch',
-    lblThroat: isZh ? '喉位放松' : 'Throat',
-    lblBreath: isZh ? '气息支撑' : 'Breath',
-    lblBlend: isZh ? '换声衔接' : 'Blend',
+    reportTitleLabel: isZh ? '音准达标率 · ±25¢' : 'Within ±25¢',
+    reportUnitLabel: '%',
+    lblPitch: isZh ? '音准平均绝对偏差' : 'Mean abs. error',
+    lblThroat: isZh ? '喉位' : 'Larynx',
+    lblBreath: isZh ? '气息参考 · 长音首尾' : 'Level change',
+    lblBlend: isZh ? '换声参考 · 音高跳变' : 'Pitch jumps',
     reportDrillHeading: isZh ? '下一步怎么练 · 专属 2 分钟急救处方' : 'Next Step · Your 2-Minute Fix Drill',
   };
   Object.entries(map).forEach(([id, txt]) => {
@@ -202,7 +202,7 @@ function applyReportLanguageUI() {
   renderHistoryList();
   if (pianoCtrl) pianoCtrl.syncLang();
   if (hasRenderedReport && lastMetrics) {
-    const refreshed = buildLocalCoachReport(lastMetrics, currentLang);
+    const refreshed = buildLocalCoachReport(lastMetrics, currentLang,referenceMidi());
     renderReport(refreshed, null, '__demo__', lastPitchHistory, false);
   } else if (lastPitchHistory.length) {
     renderNoteAuditTable(lastPitchHistory);
@@ -351,101 +351,9 @@ function detectVocalFrame(buf, sampleRate) {
   return res;
 }
 
-function extractMetricsFromHistory(history, durationSec) {
-  const valid = history.filter((p) => p.midi > 0);
-  if (valid.length < 5) return null;
-
-  const steady = [];
-  for (let i = 1; i < valid.length - 1; i++) {
-    if (Math.abs(valid[i].midi - valid[i - 1].midi) <= 1.2 && Math.abs(valid[i].midi - valid[i + 1].midi) <= 1.2) {
-      steady.push(valid[i]);
-    }
-  }
-  const pool = steady.length >= 3 ? steady : valid;
-  const midis = pool.map((p) => p.midi);
-  const minM = Math.min(...midis);
-  const maxM = Math.max(...midis);
-
-  const avgCents = Math.round(pool.reduce((s, p) => s + p.cents, 0) / pool.length);
-  const absAvgCents = Math.round(pool.reduce((s, p) => s + Math.abs(p.cents), 0) / pool.length);
-  const variance = pool.reduce((s, p) => s + Math.pow(p.cents - avgCents, 2), 0) / pool.length;
-  const pitchStdCents = Math.round(Math.sqrt(variance));
-
-  const flatCount = pool.filter((p) => p.cents < -15).length;
-  const offPitchCount = pool.filter((p) => Math.abs(p.cents) > 15).length;
-  const flatRatio = Number((flatCount / pool.length).toFixed(2));
-  const offPitchRatio = Number((offPitchCount / pool.length).toFixed(2));
-
-  // 找偏差最大时间戳
-  let pitchPeak = pool[0];
-  for (const p of pool) {
-    if (Math.abs(p.cents) > Math.abs(pitchPeak.cents)) pitchPeak = p;
-  }
-
-  // 高音区紧张指标 + 最高音附近峰值时间戳
-  const highThreshold = Math.max(60, maxM - 4);
-  const highNotes = pool.filter((p) => p.midi >= highThreshold);
-  const highStrain = highNotes.length
-    ? Number(Math.min(0.92, (highNotes.filter((p) => Math.abs(p.cents) > 16).length / highNotes.length) * 0.9).toFixed(2))
-    : Number((offPitchRatio * 0.5).toFixed(2));
-  let strainPeak = highNotes[0] || pool[Math.floor(pool.length * 0.5)];
-  for (const p of highNotes) {
-    if (Math.abs(p.cents) > Math.abs(strainPeak.cents)) strainPeak = p;
-  }
-
-  // 气息支撑（前后半段平均 RMS 衰减率）+ 峰值 dBFS
-  const maxRms = Math.max(0.0001, ...history.map((p) => p.rms || 0));
-  const peakDbfs = Number(Math.max(-48, Math.min(-0.5, 20 * Math.log10(maxRms))).toFixed(1));
-  const voicedRatio = Math.min(100, Math.round((valid.length / Math.max(1, history.length)) * 100));
-
-  const half = Math.floor(pool.length / 2);
-  const firstHalfRms = pool.slice(0, half).reduce((s, p) => s + p.rms, 0) / Math.max(1, half) || 0.05;
-  const secondHalfRms = pool.slice(half).reduce((s, p) => s + p.rms, 0) / Math.max(1, pool.length - half) || 0.05;
-  const breathDrop = Number(Math.max(0.05, Math.min(0.88, Math.max(0, 1 - secondHalfRms / (firstHalfRms + 0.001)))).toFixed(2));
-  const breathPeakSec = pool[Math.min(pool.length - 1, Math.floor(pool.length * 0.78))]?.t ?? durationSec * 0.78;
-
-  // 换声区突变检测
-  let erraticJumps = 0;
-  let passaggioPeakSec = durationSec * 0.6;
-  let maxJump = 0;
-  for (let i = 1; i < pool.length; i++) {
-    const jump = Math.abs(pool[i].midi - pool[i - 1].midi);
-    if (jump > 6 && Math.abs(pool[i].cents) > 18) {
-      erraticJumps++;
-      if (jump > maxJump) {
-        maxJump = jump;
-        passaggioPeakSec = pool[i].t;
-      }
-    }
-  }
-  const passaggioJump = Number(Math.min(0.9, (erraticJumps / pool.length) * 4).toFixed(2));
-
-  return {
-    durationSec: Math.max(3, Number(durationSec.toFixed(1))),
-    validFrames: pool.length,
-    minNote: midiToNoteName(minM).note,
-    maxNote: midiToNoteName(maxM).note,
-    avgCents,
-    absAvgCents,
-    pitchStdCents,
-    voicedRatio,
-    peakDbfs,
-    flatRatio,
-    offPitchRatio,
-    highStrain,
-    breathDrop,
-    passaggioJump,
-    pitchPeakSec: pitchPeak?.t ?? durationSec * 0.3,
-    strainPeakSec: strainPeak?.t ?? durationSec * 0.45,
-    passaggioPeakSec,
-    breathPeakSec,
-  };
-}
-
-// ======================== 报告双曲线图（薄荷绿音高 + 灰音量包络 + 问题红区高亮） ========================
 function drawReportDualChart(history, hotspots = []) {
   const c = els.reportDualCanvas;
-  if (!c || !history.length) return;
+  if (!c) return;
   const g = c.getContext('2d');
   const w = c.width;
   const h = c.height;
@@ -564,12 +472,8 @@ function renderNoteAuditTable(history) {
     }
   }
 
-  const maxT = history[history.length - 1]?.t || 0;
   const rows = [];
-  for (let sec = 0; sec <= Math.floor(maxT); sec += 1) {
-    const slice = history.filter((p) => p.midi > 0 && p.t >= sec && p.t < sec + 1);
-    if (!slice.length) continue;
-    const avgMidi = slice.reduce((s, p) => s + p.midi, 0) / slice.length;
+  for (const {start:sec,mid:avgMidi} of lastReport?.rows || []) {
     const freq = midiToFreq(avgMidi);
     const noteObj = midiToNoteName(avgMidi);
     const cents = isFixedGoal ? Math.round((avgMidi - goalMidi) * 100) : noteObj.cents;
@@ -617,22 +521,18 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   lastPitchHistory = historySnapshot.slice();
 
   els.reportSection.classList.remove('hidden');
-  const modeStr = String(report.mode || '');
-  const modelMatch = modeStr.match(/\(([^)]+)\)/);
-  els.engineBadge.textContent = modeStr.startsWith('gemini')
-    ? (modelMatch ? `Gemini AI · ${modelMatch[1]}` : 'Gemini Audio AI')
-    : (currentLang === 'zh' ? 'VocoFix 4D 声学引擎' : 'VocoFix 4D Acoustic Engine');
-
-  els.overallScore.textContent = report.overallScore;
-  els.vocalRange.textContent = report.vocalRange || '--';
-  els.avgCents.textContent = `${report.avgCents > 0 ? '+' : ''}${report.avgCents}¢`;
-  els.statVoicedRatio.textContent = `${report.acousticStats?.voicedRatio ?? 88}%`;
-  els.statPeakDb.textContent = `${report.acousticStats?.peakDbfs ?? -14.0} dBFS`;
-
-  els.scorePitch.textContent = report.scores.pitchAccuracy;
-  els.scoreThroat.textContent = report.scores.throatRelaxation;
-  els.scoreBreath.textContent = report.scores.breathSupport;
-  els.scoreBlend.textContent = report.scores.registerBlend;
+  const tail=report.rows.at(-1);
+  if(!isRecording) els.liveCents.textContent=tail?tail.cents+'¢':'—';
+  els.engineBadge.textContent=report.reference;
+  els.overallScore.textContent=report.within??'—';
+  els.vocalRange.textContent=report.vocalRange;
+  els.avgCents.textContent=report.avgCents==null?'—':report.avgCents+'¢';
+  els.statVoicedRatio.textContent=report.acousticStats.voicedRatio+'%';
+  els.statPeakDb.textContent=report.acousticStats.peakDbfs==null?'—':report.acousticStats.peakDbfs+' dBFS';
+  els.scorePitch.textContent=report.scores.pitchAccuracy;
+  els.scoreThroat.textContent=report.scores.throatRelaxation;
+  els.scoreBreath.textContent=report.scores.breathSupport;
+  els.scoreBlend.textContent=report.scores.registerBlend;
   els.coachSummary.textContent = report.coachSummary;
 
   if (audioBlob && els.reportAudioPlayer && els.reportAudioWrap) {
@@ -693,53 +593,12 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   }
 }
 
-async function runDiagnosis({ metrics, audioBase64 = null, mimeType = null, source = 'mic', audioBlob = null, clipTitle = '', historySnapshot = [] }) {
-  lastMetrics = metrics;
-  els.statusText.textContent =
-    currentLang === 'zh'
-      ? '正在分析音准、喉位放松度、气息支撑与换声衔接…'
-      : 'Analyzing pitch, throat relaxation, breath support & passaggio...';
-
-  // 公网纯静态环境直接秒出 4D 声学报告；本地有 server.js 时优先尝试后端 Gemini 听音
-  const isLocalServer = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
-  if (isLocalServer && source !== 'demo_clip') {
-    try {
-      const resp = await fetch('/api/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ metrics, audioBase64, mimeType, source, lang: currentLang }),
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data.ok && data.report) {
-          // 补齐 4D 曲线热点与声学硬指标
-          const enriched = buildLocalCoachReport(metrics, currentLang);
-          data.report.acousticStats = enriched.acousticStats;
-          data.report.hotspots = enriched.hotspots;
-          renderReport(data.report, audioBlob, clipTitle, historySnapshot);
-          els.statusText.textContent = currentLang === 'zh' ? '报告已生成' : 'Report Ready';
-          return;
-        }
-      }
-    } catch {}
-  }
-
-  const localReport = buildLocalCoachReport(metrics, currentLang);
-  renderReport(localReport, audioBlob, clipTitle, historySnapshot);
-  els.statusText.textContent = currentLang === 'zh' ? '报告已生成' : 'Report Ready';
+function referenceMidi() {
+  return goalSelect?.value && goalSelect.value !== 'auto' ? Number(goalSelect.value) : null;
 }
-
-async function blobToBase64(blob) {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = String(reader.result || '');
-      resolve(result.includes(',') ? result.split(',')[1] : '');
-    };
-    reader.readAsDataURL(blob);
-  });
+function refreshReport(){
+  if(lastMetrics) renderReport(buildLocalCoachReport(lastMetrics,currentLang,referenceMidi()),null,'__demo__',lastPitchHistory,false);
 }
-
 // ======================== 录音分析 ========================
 let mediaStream = null;
 let audioCtx = null;
@@ -792,7 +651,7 @@ async function startRecording() {
           if (rawMidiWindow.length > 3) rawMidiWindow.shift();
         }
         const midi = medianFilterMidi(rawMidiWindow);
-        const { note, cents } = midiToNoteName(midi);
+        const {note}=midiToNoteName(midi); const cents=Math.round(100*(midi-(referenceMidi()??Math.round(midi))));
         els.liveNote.textContent = note;
         els.liveCents.textContent = `${cents > 0 ? '+' : ''}${cents}¢`;
         els.liveCents.className =
@@ -839,32 +698,9 @@ async function stopRecording() {
   if (audioCtx) audioCtx.close();
 
   const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
-  const audioBase64 = await blobToBase64(blob);
-  let metrics = extractMetricsFromHistory(pitchHistory, durationSec);
-  if (!metrics) {
-    if (blob.size < 500) {
-      els.statusText.textContent = currentLang === 'zh' ? '未检测到有效声音，请靠近麦克风重试。' : 'No audio captured. Try again.';
-      return;
-    }
-    metrics = {
-      durationSec: Math.max(2, Math.round(durationSec)),
-      validFrames: 12,
-      minNote: 'C3',
-      maxNote: 'C4',
-      avgCents: -6,
-      absAvgCents: 12,
-      pitchStdCents: 10,
-      voicedRatio: 70,
-      peakDbfs: -18,
-      flatRatio: 0.15,
-      offPitchRatio: 0.18,
-      highStrain: 0.2,
-      breathDrop: 0.25,
-      passaggioJump: 0.1,
-    };
-  }
   const micTitle = currentLang === 'zh' ? '麦克风清唱录音' : 'Mic Vocal Recording';
-  await runDiagnosis({ metrics, audioBase64, mimeType: blob.type, source: 'mic', audioBlob: blob, clipTitle: micTitle, historySnapshot: pitchHistory });
+  try { await analyzeArrayBuffer(await blob.arrayBuffer(),blob,micTitle,'mic'); }
+  catch(err){ els.statusText.textContent=(currentLang==='zh'?'录音解析失败，请重录：':'Recording failed: ')+err.message; }
 }
 
 els.recordBtn?.addEventListener('click', () => {
@@ -875,56 +711,19 @@ els.recordBtn?.addEventListener('click', () => {
 // ======================== 上传音频解码分析 ========================
 async function analyzeArrayBuffer(arrayBuf, blob, clipTitle, source = 'upload') {
   const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
-  const audioBuf = await decodeCtx.decodeAudioData(arrayBuf.slice(0));
-  const channel = audioBuf.getChannelData(0);
-  const sampleRate = audioBuf.sampleRate;
-  const step = Math.floor(sampleRate * 0.08);
-  const frameSize = 4096;
-
-  pitchHistory = [];
-  const win = [];
-  for (let i = 0; i + frameSize < channel.length && pitchHistory.length < 360; i += step) {
-    const slice = channel.slice(i, i + frameSize);
-    const { freq, rms } = detectVocalFrame(slice, sampleRate);
-    if (freq > 0) {
-      const rawMidi = freqToMidi(freq);
-      win.push(rawMidi);
-      if (win.length > 5) win.shift();
-      const midi = medianFilterMidi(win);
-      const { cents } = midiToNoteName(midi);
-      pitchHistory.push({ midi, cents, rms, t: i / sampleRate });
-    } else {
-      win.length = 0;
-      pitchHistory.push({ midi: -1, cents: 0, rms, t: i / sampleRate });
-    }
-  }
-  decodeCtx.close();
-
-  const metrics = extractMetricsFromHistory(pitchHistory, audioBuf.duration) || {
-    durationSec: Math.max(3, Math.round(audioBuf.duration)),
-    validFrames: 12,
-    minNote: 'C3',
-    maxNote: 'C4',
-    avgCents: -8,
-    absAvgCents: 14,
-    pitchStdCents: 11,
-    voicedRatio: 72,
-    peakDbfs: -16,
-    flatRatio: 0.2,
-    offPitchRatio: 0.2,
-    highStrain: 0.25,
-    breathDrop: 0.25,
-    passaggioJump: 0.15,
-  };
-  els.timerDisplay.textContent = `00:${String(Math.min(59, Math.round(audioBuf.duration))).padStart(2, '0')}`;
-  const validLast = [...pitchHistory].reverse().find((p) => p.midi > 0);
-  if (validLast) {
-    const n = midiToNoteName(validLast.midi);
-    els.liveNote.textContent = n.note;
-    els.liveCents.textContent = `${n.cents >= 0 ? '+' : ''}${n.cents}¢`;
-  }
-  const audioBase64 = blob.size < 8 * 1024 * 1024 && source !== 'demo_clip' ? await blobToBase64(blob) : null;
-  await runDiagnosis({ metrics, audioBase64, mimeType: blob.type, source, audioBlob: blob, clipTitle, historySnapshot: pitchHistory });
+  let audioBuf;
+  try { audioBuf=await decodeCtx.decodeAudioData(arrayBuf.slice(0)); }
+  finally { await decodeCtx.close(); }
+  pitchHistory=scanRecording(audioBuf,detectPitchYIN);
+  const duration=Math.min(30,audioBuf.duration);
+  lastMetrics=measureTake(pitchHistory,duration,source);
+  const report=buildLocalCoachReport(lastMetrics,currentLang,referenceMidi());
+  els.timerDisplay.textContent='00:'+String(Math.round(duration)).padStart(2,'0');
+  const end=report.rows.at(-1);
+  els.liveNote.textContent=end?midiToNoteName(end.mid).note:'—';
+  els.liveCents.textContent=end?end.cents+'¢':'—';
+  renderReport(report,blob,clipTitle,pitchHistory);
+  els.statusText.textContent=report.usable?(currentLang==='zh'?'分析完成':'Ready'):(currentLang==='zh'?'有效音段不足，请清唱长音':'Sing a longer note');
 }
 
 els.fileInput?.addEventListener('change', async (e) => {
@@ -996,7 +795,7 @@ function buildSampleVocalWav() {
 }
 
 els.sampleDemoBtn?.addEventListener('click', async () => {
-  els.statusText.textContent = currentLang === 'zh' ? '正在生成示例人声并运行完整 4 维分析…' : 'Running full 4D analysis on demo vocal...';
+  els.statusText.textContent = currentLang === 'zh' ? '正在分析示例人声…' : 'Running full 4D analysis on demo vocal...';
   const { arrayBuf, blob } = buildSampleVocalWav();
   await analyzeArrayBuffer(arrayBuf, blob, '__demo__', 'demo_clip');
 });
