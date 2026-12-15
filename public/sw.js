@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './icon-192.png?v=128',
   './icon-512.png?v=128',
   './app.js?v=133',
+  './mic.js?v=133',
   './take-pair.js?v=133',
   './i18n.js?v=133',
   './practice.css?v=133',

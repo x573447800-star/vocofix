@@ -1,3 +1,4 @@
+import { getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
 // VocalCheck — Vocal FX Studio（完整中英双语支持）
 import { isZh } from './i18n.js?v=133';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
@@ -899,14 +900,12 @@ export function initVolocoStudio() {
     const id=++epoch;
     stopPlayback();
     recBtn.disabled=true;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
-      });
+    let phase="input";try {
+      const stream=await getMic();
       if(id!==epoch) { stream.getTracks().forEach(t=>t.stop()); return; }
-      recStream=stream;
+      recStream=stream;phase="encoder";
       const chunks=[];
-      const recorder=mediaRec=new MediaRecorder(stream);
+      const recorder=mediaRec=makeRecorder(stream);
       recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
       recorder.onstop=async()=>{
         if(id!==epoch) return;
@@ -939,10 +938,10 @@ export function initVolocoStudio() {
       recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
       recBtn.classList.add('pulse-ring');
       statusEl.textContent=zh?(beatBuffer?'正在跟伴奏录音，请戴耳机。':'正在录制干声，唱完后点击停止录制。'):'Recording. Use headphones with backing tracks.';
-    } catch {
+    } catch(err) {
       if(id===epoch) {
         releaseMic();
-        statusEl.textContent=zh?'无法录音，请检查麦克风权限或上传人声。':'Check microphone permissions or upload a vocal.';
+        statusEl.textContent=micHint(err,zh,phase);
       }
     } finally { if(id===epoch) recBtn.disabled=false; }
   });

@@ -603,7 +603,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs">
             <span id="statusDot" class="w-2 h-2 rounded-full bg-[#61EFCA]"></span>
-            <span id="statusText" data-i18n="status_ready" class="text-zinc-300 font-medium">准备就绪</span>
+            <span id="statusText" role="status" style="overflow-wrap:anywhere" data-i18n="status_ready" class="text-zinc-300 font-medium">准备就绪</span>
           </div>
           <div class="flex items-center gap-2">
             <div class="flex items-center gap-1.5 font-mono text-xs px-2.5 py-1 rounded-full studio-well">
@@ -638,6 +638,7 @@
         </div>
 
         <div class="vfFlex"><button id="vfGuide" data-zh="导入清唱示范" data-en="Load solo guide">导入清唱示范</button><input id="vfGuideFile" hidden type="file" accept="audio/*,.m4a,.mp3,.wav"><span id="vfGuideInfo" role="status"></span><button hidden id="vfClearGuide">×</button><audio controls hidden id="vfGuidePlay"></audio></div>
+<div class="vfFlex"><button type="button" id="vfTestMic" data-zh="测试麦克风 · 3 秒" data-en="Test microphone · 3s">测试麦克风 · 3 秒</button><span id="vfTestResult" role="status"></span></div>
 <div class="vfFlex"><label><input type="checkbox" id="vfRemember"> <span  data-zh="保存本次及后续录音至本机（最近 30 条）" data-en="Keep recordings on this device (last 30)">保存本次及后续录音至本机（最近 30 条）</span></label></div><div class="flex flex-wrap items-center justify-center gap-3 pt-1">
           <button id="recordBtn" type="button" class="mint-cta min-w-[175px] px-7 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>

@@ -1,3 +1,4 @@
+import { getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
 // VocoFix v129 — 双引擎声乐练习室核心交互引擎（DSP 声学显微镜 + Cloudflare Worker Gemini 联合真听音 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=133';
 import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=133';
@@ -624,15 +625,29 @@ let rafId = null;
 let timerId = null;
 let startTime = 0;
 
+const stopMicTest=meterTest(elVF('vfTestMic'),elVF('vfTestResult'),()=>currentLang==='zh',()=>isRecording||els.recordBtn.disabled);
+function failedCapture(err,phase){
+  isRecording=false;
+  clearInterval(timerId);cancelAnimationFrame(rafId);
+  if(mediaRecorder?.state==='recording')try{mediaRecorder.stop()}catch{}
+  mediaStream?.getTracks().forEach(t=>t.stop());
+  if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
+  els.recordBtnText.textContent=trVF('开始录音','Start Recording');
+  els.recordBtn.classList.remove('pulse-ring');
+  els.livePitchOverlay?.classList.add('hidden');
+  els.statusText.textContent=micHint(err,currentLang==='zh',phase);
+}
 async function startRecording() {
+  stopMicTest();elVF('vfTestResult').textContent='';
+  let phase='input';
   if(els.recordBtn.disabled)return;
   els.recordBtn.disabled=true;resetAI();analyzeReqSeq++;
   try {
-    mediaStream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-    });
+    els.statusText.textContent=trVF('正在请求麦克风权限…','Requesting microphone…');
+    mediaStream=await getMic();phase='audio';
     if(elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());return}
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    await resumeMic(audioCtx);
     const source = audioCtx.createMediaStreamSource(mediaStream);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 4096;
@@ -641,9 +656,10 @@ async function startRecording() {
     audioChunks = [];
     pitchHistory = [];
     rawMidiWindow = [];
-    mediaRecorder = new MediaRecorder(mediaStream);
+    phase='encoder';mediaRecorder=makeRecorder(mediaStream);
+    mediaRecorder.onerror=e=>{if(isRecording)failedCapture(e.error||new Error('Recorder error'),'encoder')};
     mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
-    mediaRecorder.start();
+    mediaRecorder.start();phase="analysis";
 
     isRecording = true;
     startTime = Date.now();
@@ -688,11 +704,7 @@ async function startRecording() {
       if (sec >= 30) stopRecording();
     }, 250);
   } catch (err) {
-    mediaStream?.getTracks().forEach(t=>t.stop());audioCtx?.close().catch(()=>{});isRecording=false;
-    els.statusText.textContent =
-      currentLang === 'zh'
-        ? `麦克风不可用（${err.message}），可直接上传音频或点「试听示例」。`
-        : `Mic unavailable (${err.message}). Upload an audio file or tap Try Demo.`;
+    failedCapture(err,phase);
   }finally{els.recordBtn.disabled=false}
 }
 
@@ -710,6 +722,7 @@ async function stopRecording() {
 
   const durationSec = (Date.now() - startTime) / 1000;
   await new Promise((resolve) => {
+    if(mediaRecorder.state==='inactive'){resolve();return}
     mediaRecorder.onstop = resolve;
     mediaRecorder.stop();
   });
@@ -720,7 +733,7 @@ async function stopRecording() {
   const micTitle = currentLang === 'zh' ? '麦克风清唱录音' : 'Mic Vocal Recording';
   try { await analyzeArrayBuffer(await blob.arrayBuffer(),blob,micTitle,'mic'); }
   catch(err){ els.statusText.textContent=(currentLang==='zh'?'录音解析失败，请重录：':'Recording failed: ')+err.message; }
-  }finally{els.recordBtn.disabled=false}
+  }catch(err){failedCapture(err,'encoder')}finally{els.recordBtn.disabled=false}
 }
 
 els.recordBtn?.addEventListener('click', () => {
@@ -985,6 +998,7 @@ document.getElementById('recentItems').addEventListener('click', e=>{
   }
 });
 function switchMode(mode) {
+  stopMicTest();
   stopHistoryAudio();
   window.scrollTo(0,0);
   if (mode !== 'diag' || location.hash) {
@@ -1099,9 +1113,13 @@ function renderDetectedNotes() {
 }
 
 async function startTuner() {
+  let phase='input';els.tunerToggleBtn.disabled=true;
   try {
-    tunerStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    tunerStream=await getMic();
+    if(elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerStream.getTracks().forEach(t=>t.stop());return}
+    phase='audio';
     tunerAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    await resumeMic(tunerAudioCtx);phase="analysis";
     const source = tunerAudioCtx.createMediaStreamSource(tunerStream);
     tunerAnalyser = tunerAudioCtx.createAnalyser();
     tunerAnalyser.fftSize = 4096;
@@ -1163,8 +1181,9 @@ async function startTuner() {
     };
     tick();
   } catch (err) {
-    els.tunerStatus.textContent = currentLang === 'zh' ? `麦克风错误：${err.message}` : `Mic error: ${err.message}`;
-  }
+    tunerActive=true;stopTuner();
+    els.tunerStatus.textContent=micHint(err,currentLang==='zh',phase);
+  }finally{els.tunerToggleBtn.disabled=false}
 }
 
 function stopTuner() {
@@ -1172,7 +1191,7 @@ function stopTuner() {
   tunerActive = false;
   cancelAnimationFrame(tunerRafId);
   if (tunerStream) tunerStream.getTracks().forEach((t) => t.stop());
-  if (tunerAudioCtx) tunerAudioCtx.close();
+  if(tunerAudioCtx&&tunerAudioCtx.state!=='closed')tunerAudioCtx.close().catch(()=>{});
   if (tunerToggleText) tunerToggleText.textContent = currentLang === 'zh' ? '开始检测' : 'Start Detection';
   els.tunerStatus.textContent = currentLang === 'zh' ? '唱一个长音，观察指针是否靠近中线。' : 'Hold a steady note and watch the needle center on 0.';
 }
