@@ -2,14 +2,18 @@
   "id": "./",
   "name": "VocoFix — AI Vocal Studio",
   "short_name": "VocoFix",
-  "description": "Sing 30 seconds to uncover pitch drift, throat strain & breath leaks — plus 2-min vocal coach fixes, live pitch monitor, customizable vocal piano scales & studio FX.",
-  "start_url": "./?v=132",
+  "description": "Track pitch, practise scales, replay notes and sing with backing tracks.",
+  "start_url": "./?v=133",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#100e20",
   "theme_color": "#100e20",
-  "categories": ["music", "education", "utilities"],
+  "categories": [
+    "music",
+    "education",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "./icon-192.png?v=128",
@@ -28,14 +32,24 @@
     {
       "name": "30s Vocal Check",
       "short_name": "Diagnosis",
-      "url": "./?v=132#diag",
-      "icons": [{ "src": "./icon-192.png?v=128", "sizes": "192x192" }]
+      "url": "./?v=133#diag",
+      "icons": [
+        {
+          "src": "./icon-192.png?v=128",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
       "name": "Vocal Tools Piano",
       "short_name": "Vocal Tools",
-      "url": "./?v=132#piano",
-      "icons": [{ "src": "./icon-192.png?v=128", "sizes": "192x192" }]
+      "url": "./?v=133#piano",
+      "icons": [
+        {
+          "src": "./icon-192.png?v=128",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

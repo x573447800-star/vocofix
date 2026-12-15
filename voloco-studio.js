@@ -1,5 +1,6 @@
+import { primeAudio, getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
 // VocalCheck — Vocal FX Studio（完整中英双语支持）
-import { isZh } from './i18n.js?v=121';
+import { isZh } from './i18n.js?v=133';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -443,11 +444,49 @@ export function initVolocoStudio() {
   const listen=button('',()=>{if(isPlaying)stopPlayback();else startPlayback(true,Number(seek.value))},'vfLead');
   const replace=button('',()=>openPicker());
   controls.append(listen,time,replace);track.append(wave,seek,controls);
+  let originalBeat=null,loopA=0,loopB=0,loopOn=false,transforming=false;
+  const tools=make('div','','vfFlex'),speed=make('select'),keyShift=make('select');
+  for(const v of [0.6,0.75,0.9,1,1.1,1.25])speed.add(new Option(v+'×',v));
+  for(let n=-6;n<=6;n++)keyShift.add(new Option((n>0?'+':'')+n+' ♫',n));
+  speed.value='1';keyShift.value='0';
+  const applyBeat=button('',async()=>{
+    if(isRec||transforming||!originalBeat)return;
+    const base=originalBeat,token=importId;
+    stopPlayback();transforming=true;labels();
+    statusEl.textContent=tr('处理中…','Processing…');
+    try{
+      const result=await transformBacking(base,+speed.value,+keyShift.value,()=>base===originalBeat&&token===importId&&!isRec);
+      if(base!==originalBeat||token!==importId||isRec||!result)return;
+      stopPlayback();beatBuffer=result;resetLoop();showWave();
+      statusEl.textContent=tr('伴奏已更新，原文件不变。','Backing updated. Original file unchanged.');
+    }catch{statusEl.textContent=tr('请使用较短的伴奏片段','Try a shorter backing track.')}
+    finally{transforming=false;labels()}
+  });
+  const setA=button('A',()=>{const at=+seek.value;stopPlayback();loopA=at;loopOn=false;showLoop()});
+  const setB=button('B',()=>{const at=+seek.value;stopPlayback();loopB=at;loopOn=false;showLoop()});
+  const cycle=button('',()=>{
+    if(loopOn){loopOn=false;stopPlayback();showLoop();return}
+    if(loopB-loopA<.3){statusEl.textContent=tr('拖动进度条，先设 A 再设 B，至少相隔 0.3 秒。','Scrub to A and B at least 0.3s apart.');return}
+    loopOn=true;showLoop();startPlayback(true,loopA);
+  });
+  function showLoop(){
+    setA.textContent='A '+clock(loopA);setB.textContent='B '+clock(loopB);
+    cycle.textContent=loopOn?tr('取消循环','Loop off'):tr('循环试听','Loop A–B');
+  }
+  function resetLoop(){loopOn=false;loopA=0;loopB=beatBuffer.duration;showLoop()}
+  tools.append(speed,keyShift,applyBeat,setA,setB,cycle);track.append(tools);
   const quick=make('section');quick.id='vfQuick';
-  const direct=button('',()=>{if(!isRec){beatUpload.value='';beatUpload.click()}},'vfAdd');
+  const direct=button('',()=>{if(!isRec){unfiltered.value='';unfiltered.click()}},'vfAdd');
   const recent=make('div','','vfSongs');
-  const hint=make('small');
-  quick.append(direct,hint,recent);
+  const library=button('',()=>openPicker('all'));library.id='vfLibraryLink';
+  quick.append(direct,library,recent);
+  const narrow=window.matchMedia('(max-width:720px),(hover:none) and (max-height:500px)');
+  function placeImport(){
+    if(narrow.matches)launcher.before(direct);
+    else quick.prepend(direct);
+  }
+  placeImport();
+  narrow.addEventListener?.('change',()=>{placeImport();labels()});
   beatNameEl.parentElement.parentElement.after(quick,track);
   let revision=0;
   async function recentSongs(target,limit){
@@ -477,10 +516,14 @@ export function initVolocoStudio() {
   window.addEventListener('pageshow',()=>recentSongs(recent,3));
   let peaks=[],frame=0,importId=0,listId=0;
   function labels(){
-    direct.textContent=tr('＋ 从文件导入（可多选）','＋ Import files (multi-select)');
-    hint.textContent=tr('首次可从 iCloud 云盘多选伴奏。下次直接点歌名。','Select tracks once in Files, then tap a saved title below.');
+    direct.textContent=narrow.matches?tr('＋ 选伴奏','＋ Add beat'):tr('＋ 从文件导入','＋ Import files');
+    library.textContent=tr('我的曲库','Library');library.disabled=isRec;
+    applyBeat.textContent=tr('应用速度与升降调','Apply tempo & key');
+    keyShift.setAttribute('aria-label',tr('移调半音','Semitones'));speed.setAttribute('aria-label',tr('速度','Tempo'));
+    for(const n of [applyBeat,speed,keyShift,setA,setB,cycle])n.disabled=isRec||transforming;
+    showLoop();
     direct.disabled=isRec;quick.setAttribute('aria-disabled',String(isRec));
-    launcher.textContent=beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
+    launcher.textContent=narrow.matches?tr('曲库与导入','Library & more'):beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
     listen.textContent=isPlaying?tr('暂停','Pause'):tr('试听伴奏','Play beat');
     replace.textContent=tr('更换','Replace');
     seek.setAttribute('aria-label',tr('伴奏播放位置','Backing track position'));
@@ -512,9 +555,10 @@ export function initVolocoStudio() {
     let last=-1;
     const draw=()=>{
       if(!beatBuffer||ctx.state==='closed')return;
-      const pos=offset+Math.max(0,ctx.currentTime-start);
-      if(pos-last>.06){progress(pos);last=pos}
-      if(pos<beatBuffer.duration)frame=requestAnimationFrame(draw);
+      let pos=offset+Math.max(0,ctx.currentTime-start);
+      if(beatSrc?.loop&&pos>=beatSrc.loopEnd)pos=beatSrc.loopStart+(pos-beatSrc.loopStart)%(beatSrc.loopEnd-beatSrc.loopStart);
+      if(Math.abs(pos-last)>.06){progress(pos);last=pos}
+      if(pos<beatBuffer.duration||beatSrc?.loop)frame=requestAnimationFrame(draw);
     };
     draw();
   }
@@ -554,8 +598,8 @@ export function initVolocoStudio() {
       const top=make('div','','vfSongs');
       recentSongs(top,3);
       picker.append(top,
-        option(tr('选择音频文件（可多选）','Choose audio file'),tr('首次可从 iCloud 云盘批量选择，以后直接点上方歌名','MP3, M4A, WAV · Search Files or Downloads'),()=>choose(beatUpload),'vfLead'),
-        option(tr('找不到伴奏？显示所有文件','Browse all files'),tr('不限制格式。若出现菜单，点「选取文件」，再从「浏览」选择 iCloud 云盘或「我的 iPhone」。','No filter. Choose Files, then Browse to iCloud Drive or On My iPhone.'),()=>choose(unfiltered)),
+      option(tr('从文件导入（可多选）','Import files'),tr('浏览 → 我的 iPhone 或 iCloud 云盘','Browse → On My iPhone or iCloud Drive'),()=>choose(unfiltered),'vfLead'),
+      option(tr('仅显示常用音频格式','Filter audio files'),'MP3 · M4A · WAV · AAC',()=>choose(beatUpload)),
         option(tr('从视频提取音频','Extract audio from video'),tr('选择带声音的 MP4 或 MOV，兼容性取决于浏览器','MP4 or MOV with audio, where supported'),()=>choose(video)),
         option(tr('最近使用','Recently used'),tr('最近导入的 5 首，不含手机里的其他文件','Open the last 5 tracks'),()=>openPicker('recent')),
         option(tr('我的伴奏库','My backing tracks'),tr('仅显示导入过的伴奏，可试听或移除','Find, preview or remove saved tracks'),()=>openPicker('all')),
@@ -567,8 +611,14 @@ export function initVolocoStudio() {
       if(current!==listId)return;
       list.replaceChildren();
       if(!rows.length){list.append(make('p',tr('还没有伴奏。导入后会自动保存在这里。','Import your first track to see it here.')),button(tr('导入伴奏','Import'),()=>openPicker()));return}
-      rows.sort((a,b)=>b.used-a.used);
-      for(const row of rows.slice(0,page==='recent'?5:rows.length)){
+    rows.sort((a,b)=>b.used-a.used);
+    const search=make('input'),favorites=make('input'),starLabel=make('label',tr('仅收藏 ','Favorites ')),box=make('div');
+    search.type='search';search.placeholder=tr('搜索曲名或分类','Search tracks or tags');
+    favorites.type='checkbox';starLabel.append(favorites);list.append(search,starLabel,box);
+    function display(){
+    box.replaceChildren();
+    for(const row of rows.slice(0,page==='recent'?5:rows.length)){
+      if((favorites.checked&&!row.star)||!(row.name+' '+(row.tag||'')).toLowerCase().includes(search.value.toLowerCase()))continue;
         const line=make('div','','vfRow');
         const select=option(row.name,clock(row.duration)+' · '+new Date(row.used).toLocaleDateString(),()=>{
           picker.close();loadBeat(row.audio,false,row);
@@ -578,8 +628,18 @@ export function initVolocoStudio() {
           try{await catalog('readwrite',s=>s.delete(row.id));recentSongs(recent,3);if(current===listId&&picker.open)openPicker(page)}
           catch{remove.textContent=tr('移除失败','Failed')}
         });
-        line.append(select,remove);list.append(line);
+      const star=button(row.star?'★':'☆',()=>update({star:!row.star}));
+      star.setAttribute('aria-label',tr('收藏或取消收藏','Toggle favorite'));
+      const category=button(row.tag||tr('分类','Tag'),()=>{const v=prompt(tr('分类名称','Tag'),row.tag||'');if(v!==null)update({tag:v.trim().slice(0,20)})});
+      async function update(fields){
+        try{await catalog('readwrite',s=>s.put({...row,...fields}));Object.assign(row,fields);display()}
+        catch{statusEl.textContent=tr('未能保存','Could not save')}
       }
+      line.append(select,star,category,remove);box.append(line);
+    }
+    if(!box.childElementCount)box.append(make('p',tr('未找到曲目','No matches')));
+    }
+    search.oninput=favorites.onchange=display;display();
     }).catch(()=>list.textContent=tr('本机存储不可用，仍可直接从文件导入。','Local storage unavailable. You can still import files.'));
   }
   picker.addEventListener('click',e=>{if(e.target!==picker)return;const r=picker.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)picker.close()});
@@ -674,15 +734,16 @@ export function initVolocoStudio() {
     }
     if(!active())return;
     if(!storeOnly){
-    stopPlayback();beatBuffer=audio;
+      stopPlayback();beatBuffer=originalBeat=audio;speed.value='1';keyShift.value='0';resetLoop();
     beatNameEl.textContent=name;beatNameEl.title=name;
     showWave();updateTrackButtons();
-    statusEl.textContent=tr('伴奏已就绪，可试听或戴耳机跟唱。','Ready. Preview or record with headphones.');
+    statusEl.textContent=tr('伴奏已就绪','Backing ready');
     }
     try{
       const id=saved?.id||JSON.stringify([name,file.size,file.lastModified]);
       const data=saved?.audio||extracted||(fromVideo?encodeWav(audio):new Blob([file],{type:file.type}));
-      await catalog('readwrite',s=>s.put({id,name,audio:data,duration:audio.duration,used:Date.now()}));
+    const previous=saved||await catalog('readonly',s=>s.get(id));
+    await catalog('readwrite',s=>s.put({...previous,id,name,audio:data,duration:audio.duration,used:Date.now()}));
       if(!storeOnly)recentSongs(recent,3);
       return 'saved';
     }catch{
@@ -761,7 +822,7 @@ export function initVolocoStudio() {
 
   clearBeatBtn?.addEventListener('click', () => {
     stopPlayback();
-    importId++; beatBuffer = null;beatSrc=null;beatNameEl.title='';
+    importId++;beatBuffer=originalBeat=null;loopOn=false;beatSrc=null;beatNameEl.title='';
     beatUpload.value = '';
     updateTrackButtons();
     statusEl.textContent = isZh() ? '已清空伴奏轨。' : 'Backing track cleared.';
@@ -802,9 +863,12 @@ export function initVolocoStudio() {
 
     const start = playCtx.currentTime + 0.025;
     if (voice) vocalSrc.start(start);
-    if (beatBuffer) {beatSrc.start(start,offset);follow(context,start,offset)}
-    const duration = mixDuration(voice,beatBuffer,state)-offset;
-    endTimer = setTimeout(()=>{stopPlayback();if(beatBuffer)progress(0)},1000*(duration+0.05));
+    if(beatBuffer){
+      if(onlyBeat&&loopOn&&loopB>loopA){beatSrc.loop=true;beatSrc.loopStart=loopA;beatSrc.loopEnd=loopB;if(offset<loopA||offset>=loopB)offset=loopA}
+      beatSrc.start(start,offset);follow(context,start,offset)
+    }
+    const duration=mixDuration(voice,beatBuffer,state)-offset;
+    if(!onlyBeat||!loopOn)endTimer=setTimeout(()=>{stopPlayback();if(beatBuffer)progress(0)},1000*(duration+.05));
     isPlaying = true; labels();
     playBtn.textContent = zh ? '⏹ 停止预览' : '⏹ Stop Preview';
     statusEl.textContent = voice && beatBuffer
@@ -820,7 +884,20 @@ export function initVolocoStudio() {
   });
 
   // 录制干声（如果导入了伴奏，会自动同步播放伴奏让你跟着唱！）
+  let processingTake=false;
+  const mixHint=document.getElementById('vfMixHint');
+  function finishTake(){
+    if(isRec&&mediaRec?.state==='recording'){
+      recBtn.disabled=true;
+      mediaRec.stop();
+      try{recBeatSrc?.stop()}catch{}
+    }
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){finishTake();if(isPlaying)stopPlayback()}
+  });
   function releaseMic() {
+    document.getElementById('vfMix').classList.remove('busy');mixHint.textContent='';
     try { recBeatSrc?.stop(); } catch {}
     recBeatCtx?.close().catch(()=>{});
     recBeatCtx = recBeatSrc = null;cancelAnimationFrame(frame);if(beatBuffer)progress(0);
@@ -834,26 +911,26 @@ export function initVolocoStudio() {
   recBtn.addEventListener('click', async () => {
     const zh = isZh();
     if (isRec) {
-      recBtn.disabled=true;
-      if(mediaRec.state !== 'inactive') mediaRec.stop();
+      finishTake();
       return;
     }
     const id=++epoch;
     stopPlayback();
     recBtn.disabled=true;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}
-      });
-      if(id!==epoch) { stream.getTracks().forEach(t=>t.stop()); return; }
-      recStream=stream;
+    let phase="input";try {
+      if(beatBuffer){phase='audio';recBeatCtx=primeAudio();phase='input'}
+      const stream=await getMic();
+      if(id!==epoch||document.hidden) { stream.getTracks().forEach(t=>t.stop());if(id===epoch)releaseMic();return; }
+      recStream=stream;phase="encoder";
       const chunks=[];
-      const recorder=mediaRec=new MediaRecorder(stream);
+      const recorder=mediaRec=makeRecorder(stream);
+      recorder.onerror=()=>{if(id===epoch){++epoch;releaseMic();recBtn.disabled=false;statusEl.textContent=tr('录音中断，请重试。','Recording interrupted. Retry.')}};
       recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
       recorder.onstop=async()=>{
         if(id!==epoch) return;
-        releaseMic();
+        processingTake=true;releaseMic();
         recBtn.disabled=true;
+        statusEl.textContent=tr('正在处理录音…','Preparing take…');
         try {
           const decoded=await decode(new Blob(chunks,{type:recorder.mimeType}));
           if(id!==epoch) return;
@@ -864,10 +941,14 @@ export function initVolocoStudio() {
           updateTrackButtons();
         } catch {
           if(id===epoch) statusEl.textContent=zh?'录音无法读取，请再录一段。':'Recording could not be read. Try again.';
-        } finally { if(id===epoch) recBtn.disabled=false; }
+        } finally {processingTake=false;mixHint.textContent="";if(id===epoch) recBtn.disabled=false; }
       };
       if(beatBuffer) {
-        recBeatCtx=new (window.AudioContext || window.webkitAudioContext)();
+        if(!recBeatCtx)recBeatCtx=primeAudio();
+        phase='audio';
+        await resumeMic(recBeatCtx);
+        if(id!==epoch||document.hidden){if(id===epoch)releaseMic();return}
+        phase='encoder';
         recBeatSrc=recBeatCtx.createBufferSource();
         recBeatSrc.buffer=beatBuffer;
         const gain=recBeatCtx.createGain();
@@ -876,15 +957,15 @@ export function initVolocoStudio() {
       }
       recorder.start();
       recBeatSrc?.start();if(recBeatCtx)follow(recBeatCtx,recBeatCtx.currentTime);
-      isRec=true;
+      isRec=true;document.getElementById("vfMix").classList.add("busy");
       updateTrackButtons();
       recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
       recBtn.classList.add('pulse-ring');
-      statusEl.textContent=zh?(beatBuffer?'正在跟伴奏录音，请戴耳机。':'正在录制干声，唱完后点击停止录制。'):'Recording. Use headphones with backing tracks.';
-    } catch {
+      statusEl.textContent=zh?(beatBuffer?'跟唱录音中…':'人声录音中…'):'Recording…';
+    } catch(err) {
       if(id===epoch) {
         releaseMic();
-        statusEl.textContent=zh?'无法录音，请检查麦克风权限或上传人声。':'Check microphone permissions or upload a vocal.';
+        statusEl.textContent=micHint(err,zh,phase);
       }
     } finally { if(id===epoch) recBtn.disabled=false; }
   });
@@ -904,7 +985,7 @@ export function initVolocoStudio() {
         vocalBuffer=audio; customTake=true;
         vocalNameEl.textContent=file.name+' · '+audio.duration.toFixed(1)+'s';
         updateTrackButtons();
-        statusEl.textContent=isZh()?'音轨已就绪。跟伴奏录音时请戴耳机。':'Ready. Use headphones when recording with a backing track.';
+        statusEl.textContent=isZh()?'音轨已就绪':'Track ready';
       } catch {
         if(id===epoch) statusEl.textContent=isZh()?'无法读取该文件，请尝试 WAV 或 MP3。':'Try a WAV or MP3 file.';
       }
@@ -961,7 +1042,7 @@ export function initVolocoStudio() {
   window.addEventListener('pagehide',()=>{
     epoch++;
     stopPlayback();
-    if (isRec) {
+    if (isRec||recStream||recBeatCtx) {
       try { mediaRec.stop(); } catch {}
       releaseMic();
     }
@@ -982,11 +1063,16 @@ export function initVolocoStudio() {
         updateTrackButtons();
       } catch {}
     },
+    protectCapture(){
+      if(!processingTake&&!isRec)return false;
+      mixHint.textContent=processingTake?tr('请等待录音处理完成。','Finishing this take. Please wait.'):tr('请先停止录制，保留本次人声后再切换。','Stop recording to keep this take before leaving.');
+      recBtn.scrollIntoView({block:'center'});return true;
+    },
     stopAll() {
       epoch++;
       if(picker.open)picker.close();
       stopPlayback();
-      if(isRec) {
+      if(isRec||recStream||recBeatCtx) {
         try { mediaRec.stop(); } catch {}
         releaseMic();
       }
@@ -995,4 +1081,42 @@ export function initVolocoStudio() {
       updateTrackButtons();
     },
   };
+}
+
+// Overlap-add with linked stereo offsets. Sample inside each grain at the
+// pitch ratio, but advance the next grain according to the requested tempo.
+export async function transformBacking(input,tempo,semitones,active=()=>true){
+  if(tempo===1&&!semitones)return input;
+  const sr=input.sampleRate,channels=Math.min(2,input.numberOfChannels),length=Math.round(input.length/tempo);
+  if(length*channels>32000000)throw Error('memory');
+  const result=new AudioBuffer({length,numberOfChannels:channels,sampleRate:sr});
+  const src=Array.from({length:channels},(_,c)=>input.getChannelData(c));
+  const dst=src.map((_,c)=>result.getChannelData(c));
+  const rate=2**(semitones/12),hop=Math.round(sr*.032),fade=Math.round(sr*.012),radius=Math.round(sr*.006);
+  for(let pos=0;pos<length;pos+=hop){
+    if(pos%(hop*48)===0){await new Promise(r=>setTimeout(r,0));if(!active())return null}
+    let start=Math.round(pos*tempo),best=-Infinity;
+    if(pos&&pos+fade<length&&start+radius+fade*rate<input.length){
+      const center=start;
+      for(let j=-radius;j<=radius;j+=2){
+        let dot=0,power=1e-8;
+        for(let i=0;i<fade;i+=10){
+          const val=src[0][center+j+Math.round(i*rate)];
+          dot+=val*dst[0][pos+i];power+=val*val;
+        }
+        const score=dot/Math.sqrt(power);
+        if(score>best){best=score;start=center+j}
+      }
+    }
+    for(let c=0;c<channels;c++){
+      const a=src[c],b=dst[c];
+      for(let i=0;i<hop+fade&&pos+i<length;i++){
+        const x=start+rate*i,k=Math.floor(x),f=x-k;
+        if(k+1>=a.length)break;
+        const y=a[k]*(1-f)+a[k+1]*f;
+        b[pos+i]=pos&&i<fade?b[pos+i]*(1-i/fade)+y*i/fade:y;
+      }
+    }
+  }
+  return result;
 }

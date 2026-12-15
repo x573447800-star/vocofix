@@ -1,3 +1,4 @@
+import { getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
 // Keep object URLs only for this tab. No upload or diagnosis.
 export function createPair(root, pauseLesson) {
   const pairs = new Map();
@@ -78,11 +79,9 @@ export function createPair(root, pauseLesson) {
       status(msg);
     }
     try {
-      if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
-        return finish(t('当前浏览器不支持录音，请用新版 Chrome 或 Safari。','Try a recent Chrome or Safari.'));
-      run.stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      run.stream=await getMic(true);
       if(session!==run) return release(run.stream);
-      const rec=run.rec=new MediaRecorder(run.stream), chunks=[];
+      const rec=run.rec=makeRecorder(run.stream), chunks=[];
       rec.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
       rec.onerror=()=>finish(t('录音中断，请重试。','Recording interrupted.'));
       rec.onstop=()=>{
@@ -105,8 +104,8 @@ export function createPair(root, pauseLesson) {
       }
       tick();
       run.timer=setInterval(tick,250);
-    } catch {
-      finish(t('请检查麦克风权限，关闭其他录音后重试。','Check microphone permissions and try again.'));
+    } catch(err) {
+      finish(micHint(err,zh,run.stream?'encoder':'input'));
     }
   }
   function open(key,chinese) {

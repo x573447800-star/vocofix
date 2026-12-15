@@ -1,0 +1,197 @@
+.vfFlex,.vfLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.vfFlex{padding:6px 0}.vfFlex button,.vfFlex a,.vfLine button,.vfFlex select,#vfBeatPicker input[type=search]{border:1px solid #8d9abc55;background:#7886b414;color:inherit;border-radius:13px;padding:9px 13px;font-weight:600;cursor:pointer;font-size:14px}
+.vfFlex button:hover,.vfLine button:hover,.vfFlex a:hover{background:#61efca25;border-color:#43bb9f}
+.vfFlex button:disabled{opacity:.55}.vfFlex select option{color:#111;background:white}.vfFlex input,.vfLine input{accent-color:#20b497;width:17px;height:17px;vertical-align:middle}
+.vfBox{padding:18px 20px;text-align:left;border:1px solid #929bc23d;border-radius:20px;background:linear-gradient(120deg,#60efce0e,#8f71e315);font-size:15px;line-height:1.8}.vfBox strong{font-size:18px}.vfLine{justify-content:space-between;margin-top:12px}
+#vfAIText,#vfCardStatus{white-space:pre-line;line-height:1.7;font-size:14px}#vfGuideInfo{overflow-wrap:anywhere;max-width:100%}
+.vfBars{display:flex;align-items:end;gap:5px;max-width:560px;overflow:auto;margin-top:10px}.vfBars div{flex:1;min-width:36px;max-width:58px;text-align:center}.vfBars i{display:block;background:linear-gradient(155deg,#62e6be,#4988c1);border-radius:5px}
+#vfTrack>.vfFlex{display:flex;flex-wrap:wrap}#vfTrack>.vfFlex small{width:100%;text-align:center}dialog .vfRow{display:flex!important;flex-wrap:wrap;align-items:center}dialog .vfRow button{min-width:0;overflow-wrap:anywhere}dialog .vfRow button:first-child{flex:1 1 150px}dialog input[type=search]{width:100%;padding:12px;color:inherit;background:#8484ac20;border-radius:12px}dialog label{display:block;padding:10px}
+#vfGuidePlay{max-width:100%}#reportSection .grid.grid-cols-4>div{padding-inline:4px}#reportSection .grid.grid-cols-4>div>div{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:540px){.vfFlex button,.vfFlex select{min-height:43px;padding:8px 10px}.vfBox{padding:12px}.vfLine{gap:4px}#reportSection .grid.grid-cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}#reportSection .grid.grid-cols-4>div>div:first-child{font-size:13px}}
+#vfMixHint:empty{display:none}
+#vfMixHint{color:var(--text-main);font-size:15px}
+#vfLibraryLink{display:none}
+#vfActions label:focus-within{outline:2px solid var(--tone1)}
+#vfCapture.busy #recordBtn,#vfMix.busy #fxRecordBtn{background:#b62950!important;color:white!important}
+@media(max-width:720px),(hover:none) and (max-height:500px){
+ html{--dock:calc(64px + env(safe-area-inset-bottom,0px));scroll-padding-top:calc(60px + env(safe-area-inset-top,0px))}
+ body .studio-header{padding-top:env(safe-area-inset-top,0px)}
+ .studio-header>div>div{height:52px;gap:4px}
+ .studio-header>div,#workArea main{padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+ .studio-header button,#sampleDemoBtn,#goalNoteSelect,#playGoalBtn,#vfCapture .vfFlex button,#studioPanel button,#studioPanel .mixActions>*,#toolsPanel button.subtool-btn,#historyList button,#waitlistModal button{min-height:44px}
+ .studio-header button,#vfTestMic,#vfClearGuide,#closeModalBtn{min-width:44px}
+ #brandHomeBtn{justify-content:flex-start}
+ #headerCtaBtn{display:none}
+ #brandHomeBtn span{display:inline;font-size:17px}
+ #workArea main{padding-top:12px;padding-bottom:calc(var(--dock) + 18px);min-width:0}
+ #rail .main-nav{padding:4px;gap:1px}
+ #rail .nav-btn{height:55px;font-size:12px;line-height:16px;gap:3px;min-width:0}
+ #rail .nav-btn svg{height:21px}
+ #vfCapture,#vfMix{display:flex;flex-direction:column;gap:10px}
+ #diagPanel>div#vfCapture{margin:10px auto 0;padding:12px}
+ #vfCapture>*,#vfMix>*,#vfTracks>*,#vfMix .mixActions>*{margin:0;min-width:0}
+ #vfStatusRow{order:-6;gap:4px}
+ #vfStatusRow>div{min-width:0}
+ #vfStatusRow>div:last-child{margin-left:auto;gap:4px}
+ #statusText{font-size:13px;line-height:1.45}
+ #sampleDemoBtn{padding:6px 9px}
+ #vfWave{order:-5}
+ #silkWaveCanvas{height:clamp(64px,13svh,118px)}
+ #vfClock{order:-4}
+ #timerDisplay{font-size:24px;line-height:1.2}
+ #vfActions{order:-3;padding:0;display:grid;grid-template-columns:1.2fr 1fr}
+ #diagPanel #vfActions>*{padding:9px 5px;min-height:48px;min-width:0;line-height:1.25;font-size:14px;white-space:normal}
+ #vfMicRow{order:-2;gap:4px;padding:0}
+ #vfTestResult:empty,#vfGuideInfo:empty{display:none}
+ #vfTestResult{width:100%;text-align:center}
+ #vfPrivacy{order:-1;text-align:center;line-height:1.55;font-size:13px}
+ #vfPrivacy svg{display:none}
+ #vfKeepRow label{display:flex;align-items:center;gap:8px;text-align:left;min-height:44px}
+ #vfKeepRow input{width:21px;height:21px;flex-shrink:0}
+ #vfTargets,#vfGuideRow,#vfKeepRow{padding:0;gap:6px}
+ #vfTargets{border-top:1px solid var(--border-soft);padding-top:10px}
+ #vfTargets select{max-width:100%}
+ #reportAudioPlayer,#vfGuidePlay{width:100%;min-width:0;max-width:100%}
+ #reportSection .issue-replay-btn,#reportSection .audit-replay-btn{min-height:44px;white-space:normal}
+ #studioPanel #vfMix{margin-top:0;padding:0;gap:12px}
+ #vfMix .mixActions{order:-5;border:0;padding:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #vfMix .mixActions>*{padding:9px 5px;white-space:normal;overflow-wrap:anywhere}
+ #vfMix .mixActions #fxRecordBtn{grid-column:1/-1;min-height:48px}
+ #vfMix .mixActions #vfBeatLauncher{grid-row:2;grid-column:1}
+ #vfMix #fxStatus,#vfMixHint{order:-4;overflow-wrap:anywhere}
+ #vfTracks{order:-3;display:flex;flex-direction:column;gap:10px}
+ #vfTracks #vfBeatLane{order:-1}
+ #vfTracks>div{padding:12px}
+ #vfQuick{margin-block:8px}
+ #vfMix #vfTrack .vfFlex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #vfTrack .vfFlex>:is(:nth-child(3),:nth-child(6),small){grid-column:1/-1}
+ #vfTrack .vfFlex>*{min-width:0}
+ #vfTrack footer{gap:4px}
+ #vfTrack output{order:-1;width:100%;text-align:center}
+ html body #workArea #studioPanel input[type=range]{margin:0;height:36px;background-clip:content-box;padding-block:15px;touch-action:pan-y}
+ #vfPresets{border-top:1px solid var(--border-soft);padding-top:16px}
+ #vfPresets>div{flex-wrap:wrap}
+ #vfKnobs{gap:8px}
+ #vfKnobs>div{padding:10px}
+ #workArea select,#vfBeatDialog input[type=search],#waitlistForm input,#installAddress{font-size:16px;max-width:100%}
+ #vfBeatDialog .vfRow>button:first-child{flex:1 0 100%;text-align:left}
+ #vfBeatDialog .vfRow>button+button{flex:1 1 auto;max-width:100%;overflow-wrap:anywhere}
+ #vfBeatDialog .vfRow{padding:8px 0;border-bottom:1px solid var(--border-soft)}
+ #vfBeatDialog input[type=search]{min-height:44px}
+ #vfBeatDialog label{min-height:44px}
+ #waitlistModal,#installModal,#warmupGuideModal{padding:12px;top:var(--vfOffset,0px);bottom:auto;height:var(--vfHeight,100dvh)}
+ #waitlistModal>div,#installModal .studio-card,#warmupGuideModal>div{max-height:calc(100% - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain;padding:16px}
+ #vfBeatDialog[open]{max-height:min(85dvh,calc(var(--vfHeight,100dvh) - 28px));overscroll-behavior:contain}
+ html:has(#vfBeatDialog[open],#waitlistModal.flex,#warmupGuideModal.flex,#installModal.flex){overflow:hidden}
+ #workArea main>footer{justify-content:center;text-align:center}
+ #workArea main>footer a,#checkBuild{display:inline-flex;align-items:center;min-height:44px}
+}
+@media(max-width:360px){
+ #brandHomeBtn span{font-size:15px}
+ #brandHomeBtn svg{display:none}
+ #vfActions svg{display:none}
+ #vfCapture #liveCents{font-size:11px}
+ #vfStatusRow>div:last-child{width:100%;justify-content:space-between}
+}
+@media(max-height:660px) and (max-width:720px){
+ #vfCapture #silkWaveCanvas{height:60px}
+ #vfCapture{gap:6px}
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:960px){
+ body .studio-header{position:static}
+ #workArea #diagPanel #vfCapture{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ #vfStatusRow,#vfPrivacy,#vfKeepRow{grid-column:1/-1}
+ #vfWave{grid-row:2/4;grid-column:1}
+ #vfClock,#vfActions{grid-column:2}
+ #rail .nav-btn{height:43px;flex-direction:row;font-size:13px}
+ #rail .nav-btn svg{height:18px;width:18px}
+ html{--dock:calc(53px + env(safe-area-inset-bottom,0px))}
+}
+
+@media(max-width:720px),(hover:none) and (max-height:500px){
+ #vfQuick{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px}
+ #vfQuick #vfLibraryLink{display:block;min-width:0;border:1px solid var(--border-soft);border-radius:12px;font-weight:600}
+ #vfQuick>small,#vfQuick>.vfSongs{grid-column:1/-1}
+ #vfActions label[inert]{opacity:.5}
+ #vfQuick .vfSong,.vfFlex button{touch-action:manipulation}
+ #vfCapture>div[hidden],#vfMix [hidden]{display:none!important}
+ #vfMix #vfTracks .vfSongs:empty{display:none}
+ #vfTrack .vfFlex button{line-height:1.3;overflow-wrap:anywhere}
+ #vfKeepRow label,#vfPrivacy{color:var(--text-sub)}
+ #vfCapture.busy #vfActions,#vfMix.busy .mixActions{position:sticky;top:calc(53px + env(safe-area-inset-top,0px));background:var(--bg-card);z-index:5}
+}
+@media(max-height:500px) and (orientation:landscape){#vfCapture.busy #vfActions,#vfMix.busy .mixActions{top:0}}
+
+/* Phone workflow. Keep desktop controls fully visible. */
+#vfReview{display:none}
+@media(max-width:720px),(hover:none) and (max-height:500px){
+ #vfQuick #vfLibraryLink{display:none!important}
+ #vfCapture #vfPrivacy{order:2;font-size:12px}
+ #vfCapture #vfTargets{border:0;padding-top:0}
+ #vfCapture #vfActions{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+ #vfCapture #vfActions #recordBtn,#vfMix .mixActions #fxRecordBtn{font-size:16px;min-height:54px}
+ #vfCapture.busy #vfActions label,#vfCapture.busy :is(#vfInputs,#vfTargets,#vfGuideRow,#vfKeepRow,#vfMicRow,#vfPrivacy,#sampleDemoBtn),
+ #vfMix.busy .mixActions>:not(#fxRecordBtn){display:none!important}
+ #vfCapture.busy #recordBtn,#vfMix.busy .mixActions #fxRecordBtn{grid-column:1/-1;grid-row:1}
+ #vfCapture.busy #liveNote,#vfCapture.busy #liveCents{font-size:18px}
+ #vfCapture.busy #timerDisplay{font-size:32px}
+ #vfReview{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+ #vfReview button,.mixActions .vfAdd{border-radius:12px;border:1px solid var(--border-soft);font-size:14px;font-weight:600;min-height:46px;background:var(--bg-well);color:var(--text-main)}
+ #vfReview #vfReplay{background:var(--action,#6741c7);color:var(--inverse,#fff)}
+ #reportSection>div:first-child{padding:14px}
+ #reportSection #vfStatsMain{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #vfMix .mixActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #vfMix .mixActions .vfAdd{grid-area:1/1}
+ #vfMix .mixActions #vfBeatLauncher{grid-area:1/2}
+ #vfMix .mixActions #fxRecordBtn{grid-area:2/1}
+ #vfMix .mixActions label{grid-area:2/2;justify-content:center}
+ #vfMix #vfTracks{order:1}
+ #vfMix :is(#vfPresets,#vfKnobs){order:0}
+ #vfMix #vfQuick{display:block}
+
+ #toolsPanel div:has(>button[data-subtool]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ #toolsPanel button[data-subtool]{padding:6px 2px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:720px) and (orientation:portrait){
+ 
+ #vfCapture:not(.busy) #liveNote:empty{display:none}
+ #vfCapture:not(.busy) #vfStatusRow>div:last-child>div{display:none}
+ #vfCapture:not(.busy) #vfStatusRow>div:last-child{width:auto}
+ #vfCapture #vfStatusRow #sampleDemoBtn{border:0;background:none;font-size:13px}
+ #vfCapture:not(.busy) #vfWave{margin-bottom:-4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #vfCapture :is(#vfInputs,#vfTargets,#vfGuideRow,#vfMicRow){grid-column:1/-1}
+}
+
+#diagPanel>div#vfCapture{margin-top:0}
+#vfInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#vfInputs .vfFlex{min-width:0;padding:0}
+#vfInputs .vfFlex>button:first-child{width:100%;min-height:44px}
+#vfInputs #vfGuidePlay{width:100%;min-width:0}
+#vfInputs:has(audio:not([hidden])){grid-template-columns:1fr}
+#vfInputs [hidden],#fxStatus:empty,#tunerStatus:empty{display:none!important}
+#vfCapture #vfTargets select{min-width:0;font-size:16px}
+#toolsPanel #warmupsPanel:not(.hidden){display:block}
+#warmupsPanel details{margin-top:16px}
+#vfDaily .vfLine button{min-height:44px}
+@media(max-width:720px),(hover:none) and (max-height:500px){
+ #vfCapture #vfInputs{order:-2}
+ #vfCapture #vfActions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #vfCapture #vfInputs button{font-size:14px;padding:8px 4px}
+ #vfCapture #vfWave canvas{height:clamp(56px,10svh,94px)}
+ #vfCapture #vfStatusRow{min-height:44px}
+ #vfMix #vfKnobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ html body #workArea #studioPanel #vfMix #vfKnobs>div{min-width:0;padding:10px}
+ #vfKnobs>div>div{flex-wrap:wrap;gap:3px;margin:0}
+ #vfKnobs input{min-width:0}
+ #vfMix #vfPresets{padding-top:10px}
+ #vfMix #vfPresets h3{display:none}
+ #vfMix .presetRack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ #vfMix .presetRack button{padding:5px 1px;white-space:normal;overflow-wrap:anywhere;min-width:0;font-size:13px}
+ #toolsPanel .subtool-btn{min-width:0}
+ #toolsPanel>section:not(.hidden){margin-top:12px}
+ #vfCapture #vfKeepRow label{font-size:13px}
+ #vfMix:has(#vfTrack:not([hidden])) #vfTracks{order:-2}
+}
