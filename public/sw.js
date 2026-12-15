@@ -1,21 +1,21 @@
-const CACHE_NAME = 'vocofix-app-v129-beatlib1';
+const CACHE_NAME = 'vocofix-app-v130';
 const CORE_ASSETS = [
-  './index.html?v=129',
+  './index.html?v=130',
   './layout.css?v=128',
   './studio.css?v=123',
-  './manifest.json?v=129',
+  './manifest.json?v=130',
   './voco-icon.svg?v=128',
   './apple-touch-icon.png?v=128',
   './icon-192.png?v=128',
   './icon-512.png?v=128',
-  './app.js?v=129',
+  './app.js?v=130',
   './take-pair.js?v=107',
   './i18n.js?v=129',
   './i18n.js?v=121',
   './coach-engine.js?v=129',
   './suno-features.js?v=128',
-  './piano-keyboard.js?v=121',
-  './voloco-studio.js?v=121',
+  './piano-keyboard.js?v=130',
+  './voloco-studio.js?v=130',
   './yin-pitch.js?v=129',
 ];
 
@@ -44,7 +44,7 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=129)) url.searchParams.set('v','129');
+    if(!(Number(url.searchParams.get('v'))>=130)) url.searchParams.set('v','130');
     event.respondWith((async()=>{
       try {
         const res=await fetch(url,{cache:'no-store'});
