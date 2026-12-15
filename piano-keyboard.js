@@ -280,7 +280,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   let isPaused = false;
   let timerId = null;
   let playSession = 0;
-  const inhaleMs = 1000;
+  const inhaleMs = 500;
   let curRootMidi = customStartMidi;
   let curPhase = 'chord';
   let curStepIdx = 0;
@@ -473,7 +473,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       }
 
       if (curPhase === 'inhale') {
-        if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '吸气 · 1 秒' : 'Inhale · 1 s';
+        if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '吸气 · 0.5 秒' : 'Inhale · 0.5 s';
         timerId = setTimeout(() => {
           if (!isPlaying || session !== playSession) return;
           curPhase = 'notes';
