@@ -1,10 +1,10 @@
-import {createPair} from './take-pair.js?v=107';
+import {createPair} from './take-pair.js?v=133';
 // VocoFix — 扩展功能模块（完整中英双语支持）：
 // 1. 专项练习（1:1 复刻参考站 3 列 × 2 行艺术环纹 6 卡 + 6 套原版跟练倒计时弹窗与示范音）
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 节拍器（40–210 BPM）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=128';
+import { isZh } from './i18n.js?v=133';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -128,7 +128,8 @@ export async function saveDiagnosisHistory(report, audioBlob = null, clipTitle =
     id,
     title: clipTitle || (isZh() ? '声乐练习录音' : 'Vocal Practice'),
     ts: new Date().toLocaleString(),
-    measurementVersion: report.version, overallScore: report.overallScore,
+    measurementVersion:report.version,overallScore:report.overallScore,reference:report.reference,
+    seconds:report.acousticStats?.durationSec,held:report.held,longWidth:report.longWidth,levelChange:report.levelChange,leaps:report.leaps,
     vocalRange: report.vocalRange,
     avgCents: report.avgCents,
     topIssue: report.issues?.[0]?.badge || (isZh() ? '声乐诊断' : 'Vocal Check'),
@@ -139,8 +140,12 @@ export async function saveDiagnosisHistory(report, audioBlob = null, clipTitle =
     scores: report.scores,
     hasAudio: savedAudio,
   });
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 30)));
+  try{localStorage.setItem(HISTORY_KEY,JSON.stringify(list.slice(0,30)))}
+  catch(err){if(savedAudio)await deleteAudioBlob(id);throw err}
+  for(const old of list.slice(30))if(old.hasAudio)await deleteAudioBlob(old.id);
   renderHistoryList();
+  document.dispatchEvent(new Event('vfHistory'));
+  if(audioBlob&&!savedAudio)throw Error('Audio storage unavailable');
 }
 
 function downloadTextFile(filename, content) {
@@ -156,8 +161,7 @@ function formatHistoryRecord(item, zh) {
   const lines = [
     `VocoFix — ${zh ? '声乐诊断报告' : 'Vocal Diagnostic Report'}`,
     `${zh ? '时间' : 'Date'}: ${item.ts}`,
-    `${item.measurementVersion?(zh?'音准达标率':'Within 25 cents'):(zh?'总分':'Overall Score')}: ${item.overallScore}${item.measurementVersion?'%':' / 100'}`,
-    `${zh ? '分项记录' : 'Scores'}: ${zh ? '音准' : 'Pitch'} ${item.scores?.pitchAccuracy ?? '--'} | ${zh ? '喉位' : 'Throat'} ${item.scores?.throatRelaxation ?? '--'} | ${zh ? '长音音量差' : 'Breath'} ${item.scores?.breathSupport ?? '--'} | ${zh ? '音高跳变' : 'Blend'} ${item.scores?.registerBlend ?? '--'}`,
+    item.measurementVersion===4?(item.reference+' ±25¢ · '+item.overallScore+(Number.isFinite(item.overallScore)?'%':'')):'Legacy · '+item.overallScore,
   ];
   if (item.coachSummary) lines.push(`${zh ? '教练总评' : 'Summary'}: ${item.coachSummary}`);
   if (item.issues?.length) {
@@ -224,19 +228,17 @@ export function renderHistoryList() {
     <div class="library-rows">${list.map(item=>{
       const id=Number(item.id);
       const title=esc(item.title || item.topIssue);
-      const metrics=[
-        [zh?'音准':'Pitch',item.scores?.pitchAccuracy],
-        [zh?'喉位':'Throat',item.scores?.throatRelaxation],
-        [zh?'气息':'Breath',item.scores?.breathSupport],
-        [zh?'换声':'Blend',item.scores?.registerBlend]
-      ];
+  const metrics=item.measurementVersion===4?[
+    [zh?'对照':'Reference',item.reference],[zh?'长音':'Hold',item.held?item.held+'s':'—'],
+    [zh?'长音跨度':'Spread',item.longWidth==null?'—':item.longWidth+'¢'],[zh?'跳进':'Leaps',item.leaps??'—']
+  ]:[[zh?'旧版报告':'Earlier version',item.measurementVersion||1]];
       return `<article class="history-dark-card">
         <div class="take-main">
           <button class="play-history-btn" data-play-id="${id}" ${item.hasAudio?'':'disabled'}>${ICON_PLAY}<span>${item.hasAudio?(zh?'播放':'Play'):(zh?'无音频':'No audio')}</span></button>
           <div class="take-title"><h3 title="${title}">${title}</h3>
             <div><time>${esc(item.ts)}</time><span>${esc(item.vocalRange)}</span></div>
           </div>
-          <div class="take-score"><strong>${esc(item.overallScore)}</strong><small>${item.measurementVersion?'%':' / 100'}</small></div>
+    <div class="take-score"><strong>${esc(item.overallScore)}</strong><small>${item.measurementVersion===4?(Number.isFinite(item.overallScore)?'%':''):(zh?'旧版':'Legacy')}</small></div>
         </div>
         <div class="take-tools">
           <button class="save-history-btn" data-save-id="${id}">${ICON_SAVE}${zh?'保存':'Save'}</button>
@@ -244,6 +246,7 @@ export function renderHistoryList() {
         </div>
         <details class="take-report"><summary>${zh?'查看详情':'Details'}</summary>
           <dl>${metrics.map(([name,val])=>`<div><dt>${name}</dt><dd>${esc(val)}</dd></div>`).join('')}</dl>
+    <p>${esc(item.coachSummary||'')}</p>
           ${item.drillName?`<p>${zh?'建议练习':'Suggested drill'} · ${esc(item.drillName)}</p>`:''}
         </details>
       </article>`;
@@ -322,7 +325,7 @@ export function renderHistoryList() {
       if (!confirm(zh?'删除这条练习记录和原声？':'Delete this recording and report?')) return;
       const id = Number(btn.getAttribute('data-del-id'));
       const next = getDiagnosisHistory().filter((x) => x.id !== id);
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    localStorage.setItem(HISTORY_KEY,JSON.stringify(next));document.dispatchEvent(new Event('vfHistory'));
       await deleteAudioBlob(id);
       renderHistoryList();
     });
@@ -331,7 +334,7 @@ export function renderHistoryList() {
   document.getElementById('clearAllHistoryBtn')?.addEventListener('click', async () => {
     stopHistoryAudio();
     if (!confirm(zh?'清空全部练习记录和录音？此操作无法撤销。':'Delete all recordings and reports? This cannot be undone.')) return;
-    localStorage.setItem(HISTORY_KEY, '[]');
+    localStorage.setItem(HISTORY_KEY,'[]');document.dispatchEvent(new Event('vfHistory'));
     await clearAllAudioBlobs();
     renderHistoryList();
   });
