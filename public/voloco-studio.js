@@ -482,6 +482,13 @@ export function initVolocoStudio() {
   const hint=make('small');
   const library=button('',()=>openPicker('all'));library.id='vfLibraryLink';
   quick.append(direct,library,hint,recent);
+  const narrow=window.matchMedia('(max-width:720px),(hover:none) and (max-height:500px)');
+  function placeImport(){
+    if(narrow.matches)launcher.before(direct);
+    else quick.prepend(direct);
+  }
+  placeImport();
+  narrow.addEventListener?.('change',()=>{placeImport();labels()});
   beatNameEl.parentElement.parentElement.after(quick,track);
   let revision=0;
   async function recentSongs(target,limit){
@@ -511,7 +518,7 @@ export function initVolocoStudio() {
   window.addEventListener('pageshow',()=>recentSongs(recent,3));
   let peaks=[],frame=0,importId=0,listId=0;
   function labels(){
-    direct.textContent=tr('＋ 从文件导入','＋ Import files');
+    direct.textContent=narrow.matches?tr('＋ 选伴奏','＋ Add beat'):tr('＋ 从文件导入','＋ Import files');
     library.textContent=tr('我的曲库','Library');library.disabled=isRec;
     hint.textContent=tr('选取文件 → 浏览 → 我的 iPhone 或 iCloud 云盘。导入后自动保存在本机。','Files → Browse → On My iPhone or iCloud Drive. Imported tracks stay in this browser.');
     applyBeat.textContent=tr('应用速度与升降调','Apply tempo & key');
@@ -520,7 +527,7 @@ export function initVolocoStudio() {
     for(const n of [applyBeat,speed,keyShift,setA,setB,cycle])n.disabled=isRec||transforming;
     showLoop();
     direct.disabled=isRec;quick.setAttribute('aria-disabled',String(isRec));
-    launcher.textContent=beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
+    launcher.textContent=narrow.matches?tr('曲库与导入','Library & more'):beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
     listen.textContent=isPlaying?tr('暂停','Pause'):tr('试听伴奏','Play beat');
     replace.textContent=tr('更换','Replace');
     seek.setAttribute('aria-label',tr('伴奏播放位置','Backing track position'));

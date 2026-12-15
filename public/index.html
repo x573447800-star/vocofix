@@ -629,6 +629,7 @@
           <span class="text-sm text-zinc-500 ml-1">/ 00:30</span>
         </div>
 
+<button type="button" class="vfFold" id="vfOptions" aria-expanded="false" aria-controls="vfTargets vfGuideRow vfKeepRow"><span data-zh="练习设置" data-en="Settings">练习设置</span><small id="vfMode"></small></button>
         <div id="vfTargets" class="flex flex-wrap items-center justify-center gap-2.5 text-xs">
           <span data-i18n="goal_label" class="text-zinc-400">对照音</span>
           <select id="goalNoteSelect" class="px-3.5 py-2 rounded-xl studio-well text-zinc-100 font-medium text-xs cursor-pointer focus:outline-none focus:border-[#61EFCA]"></select>
@@ -660,6 +661,7 @@
       <!-- FULL 4D DIAGNOSTIC REPORT -->
       <section id="reportSection" class="hidden space-y-5">
         <div class="studio-card rounded-3xl p-5 sm:p-6 space-y-5">
+<div id="vfReview"><button type="button" id="vfReplay"></button><button id="vfRetry" type="button" data-zh="再录一次" data-en="Record again">再录一次</button></div>
           <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.07]">
             <div>
               <div class="flex items-center gap-2 mb-1">
@@ -672,7 +674,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-4 gap-2 text-center w-full sm:w-auto">
+            <div id="vfStatsMain" class="grid grid-cols-4 gap-2 text-center w-full sm:w-auto">
               <div class="px-3 py-2 rounded-xl studio-well">
                 <div id="lblPitch" class="text-[10px] text-zinc-400">音准</div>
                 <div id="scorePitch" class="text-base font-bold text-[#61EFCA] font-mono">--</div>
@@ -697,7 +699,8 @@
             <audio id="reportAudioPlayer" controls class="flex-1 min-w-[200px] h-9"></audio>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+<button type="button" class="vfFold" id="vfMetrics" aria-expanded="false" aria-controls="vfStatsMain vfStatsMore"><span data-zh="声音数据" data-en="Voice metrics">声音数据</span></button>
+          <div id="vfStatsMore" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
             <div class="rounded-2xl studio-well p-3">
               <div data-i18n="stat_range" class="text-[11px] text-zinc-400">本段音域</div>
               <div id="vocalRange" class="text-base font-bold font-mono text-white mt-0.5">--</div>
@@ -982,6 +985,7 @@
         <p class="text-sm text-zinc-400" data-i18n="studio_intro">录制或上传清唱干声，一键切换棚录预设，A/B 对比干湿声，导出无损 WAV。</p>
       </div>
           <div id="vfMix" class="studio-card rounded-3xl p-4 sm:p-7 space-y-5">
+<button type="button" class="vfFold" id="vfEffects" aria-expanded="false" aria-controls="vfPresets vfKnobs"><span data-zh="音效与调节" data-en="Effects & controls">音效与调节</span></button>
             <div id="vfPresets" class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-bold" data-i18n="preset_title">一键棚录预设</h3>
               <div class="flex gap-2 items-center text-xs"><span data-i18n="ab_label">A/B 干湿对比</span><button id="fxAbBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition cursor-pointer">

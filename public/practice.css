@@ -129,3 +129,62 @@
  #vfCapture.busy #vfActions,#vfMix.busy .mixActions{position:sticky;top:calc(53px + env(safe-area-inset-top,0px));background:var(--bg-card);z-index:5}
 }
 @media(max-height:500px) and (orientation:landscape){#vfCapture.busy #vfActions,#vfMix.busy .mixActions{top:0}}
+
+/* Phone workflow. Keep desktop controls fully visible. */
+.vfFold,#vfReview{display:none}
+@media(max-width:720px),(hover:none) and (max-height:500px){
+ #vfCapture .vfFold,#vfMix .vfFold,#reportSection .vfFold{
+   display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:10px 12px;
+   border:1px solid var(--border-soft);border-radius:13px;color:var(--text-main);
+   background:var(--bg-well);font-size:14px;font-weight:600;text-align:left;touch-action:manipulation
+ }
+ .vfFold>span{flex-shrink:0}
+ .vfFold small{margin-left:auto;color:var(--text-sub);font-size:13px;text-align:right;overflow-wrap:anywhere}
+ .vfFold:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 4px auto;flex:none}
+ #vfOptions:after{margin-left:0}
+ .vfFold[aria-expanded=true]:after{transform:rotate(225deg);margin-bottom:-4px}
+ #vfOptions[aria-expanded=false]~:is(#vfTargets,#vfGuideRow,#vfKeepRow),
+ #vfEffects[aria-expanded=false]~:is(#vfPresets,#vfKnobs),
+ #vfMetrics[aria-expanded=false]~#vfStatsMore,
+ #reportSection:has(#vfMetrics[aria-expanded=false]) #vfStatsMain,
+ #vfShortcuts :is(#vfLog,#vfSing),#vfQuick #vfLibraryLink{display:none!important}
+ #vfCapture #vfPrivacy{order:2;font-size:12px}
+ #vfCapture #vfOptions{order:-1}
+ #vfCapture #vfTargets{border:0;padding-top:0}
+ #vfCapture #vfActions{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+ #vfCapture #vfActions #recordBtn,#vfMix .mixActions #fxRecordBtn{font-size:16px;min-height:54px}
+ #vfCapture.busy #vfActions label,#vfCapture.busy :is(#vfOptions,#vfTargets,#vfGuideRow,#vfKeepRow,#vfMicRow,#vfPrivacy,#sampleDemoBtn),
+ #vfCapture.busy~#vfShortcuts,#vfMix.busy .mixActions>:not(#fxRecordBtn){display:none!important}
+ #vfCapture.busy #recordBtn,#vfMix.busy .mixActions #fxRecordBtn{grid-column:1/-1;grid-row:1}
+ #vfCapture.busy #liveNote,#vfCapture.busy #liveCents{font-size:18px}
+ #vfCapture.busy #timerDisplay{font-size:32px}
+ #vfReview{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
+ #vfReview button,.mixActions .vfAdd{border-radius:12px;border:1px solid var(--border-soft);font-size:14px;font-weight:600;min-height:46px;background:var(--bg-well);color:var(--text-main)}
+ #vfReview #vfReplay{background:var(--action,#6741c7);color:var(--inverse,#fff)}
+ #reportSection>div:first-child{padding:14px}
+ #reportSection #vfStatsMain{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #vfMix .mixActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #vfMix .mixActions .vfAdd{grid-area:1/1}
+ #vfMix .mixActions #vfBeatLauncher{grid-area:1/2}
+ #vfMix .mixActions #fxRecordBtn{grid-area:2/1}
+ #vfMix .mixActions label{grid-area:2/2;justify-content:center}
+ #vfMix #vfEffects{order:-3}
+ #vfMix #vfTracks{order:1}
+ #vfMix :is(#vfPresets,#vfKnobs){order:0}
+ #vfMix #vfQuick{display:block}
+ #vfMix #vfQuick small{font-size:12px}
+ #toolsPanel div:has(>button[data-subtool]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ #toolsPanel button[data-subtool]{padding:6px 2px;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #vfCapture #vfMicRow{justify-content:center}
+ #vfMicRow #vfTestMic{border:0;background:none;color:var(--text-sub);font-size:13px}
+ #vfCapture:not(.busy) #liveNote:empty{display:none}
+ #vfCapture:not(.busy) #vfStatusRow>div:last-child>div{display:none}
+ #vfCapture:not(.busy) #vfStatusRow>div:last-child{width:auto}
+ #vfCapture #vfStatusRow #sampleDemoBtn{border:0;background:none;font-size:13px}
+ #vfCapture:not(.busy) #vfWave{margin-bottom:-4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #vfCapture :is(#vfOptions,#vfTargets,#vfGuideRow,#vfMicRow){grid-column:1/-1}
+}

@@ -171,6 +171,7 @@ function applyReportLanguageUI() {
   const langLabel = document.getElementById('langLabel');
   if (langLabel) langLabel.textContent = isZh ? 'EN' : '中文';
 
+  phoneLabels();
   document.documentElement.lang=isZh?'zh-CN':'en';
   document.querySelectorAll('[data-zh]').forEach(n=>n.textContent=isZh?n.dataset.zh:n.dataset.en);
   drawPractice();
@@ -535,6 +536,8 @@ let hasRenderedReport = false;
 function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true) {
   hasRenderedReport = true;
   lastReport = report;
+  if(audioBlob)elVF('vfMetrics').setAttribute('aria-expanded','false');
+  phoneLabels();
   lastPitchHistory = historySnapshot.slice();
 
   els.reportSection.classList.remove('hidden');
@@ -616,6 +619,7 @@ function referenceMidi() {
   return goalSelect?.value && goalSelect.value !== 'auto' ? Number(goalSelect.value) : null;
 }
 function refreshReport(){
+  phoneLabels();
   resetAI();if(lastMetrics)renderReport(localCoach(),null,'__demo__',lastPitchHistory,false);
 }
 // ======================== 录音分析 ========================
@@ -988,7 +992,7 @@ function updateRail() {
       shortLabel.setAttribute('aria-hidden','true');
       btn.append(shortLabel);
     }
-    shortLabel.textContent=zh ? (btn.dataset.view==='studio'?'人声特效':fullLabel)
+    shortLabel.textContent=zh ? ({diag:'分析',tools:'工具',warmups:'练声',studio:'伴奏',history:'记录'}[btn.dataset.view]||fullLabel)
       : ({diag:'Analyze',tools:'Tools',warmups:'Drills',studio:'Studio',history:'History'})[btn.dataset.view];
     if(mini) btn.title=fullLabel;
     else btn.removeAttribute('title');
@@ -1101,6 +1105,7 @@ document.getElementById('tunerGoDiagBtn')?.addEventListener('click', () => {
   const val = tunerTargetSelect?.value || 'auto';
   if (goalSelect) {
     goalSelect.value = val;
+      phoneLabels();
     playGoalBtn?.classList.toggle('hidden', val === 'auto');
   }
   switchMode('diag');
@@ -1241,12 +1246,14 @@ pianoCtrl = initPianoKeyboard({
   onRecordCheckStart(stdMidi) {
     if (goalSelect) {
       goalSelect.value = String(stdMidi);
+        phoneLabels();
       playGoalBtn?.classList.toggle('hidden', false);
     }
     switchMode('diag');
   },
 });
   setupPractice();
+  setupPhone();
   applyReportLanguageUI();
 
 // ======================== PWA 注册与一键桌面安装 ========================
@@ -1486,4 +1493,29 @@ function setupPractice(){
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=image.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
     elVF('vfCardStatus').textContent=t('已请求下载卡片，不含录音。','Download requested. No audio included.');
   };
+}
+
+function phoneLabels(){
+  const goal=goalSelect.value;
+  const mode=goal && goal!=='auto' ? goalSelect.selectedOptions[0]?.textContent||goal :
+    guide ? trVF('跟示范','Guide') : trVF('自由唱','Free');
+  elVF('vfMode').textContent=mode+(elVF('vfRemember').checked?trVF(' · 自动保存',' · Save on'):'');
+  const first=lastReport?.issues?.[0];
+  elVF('vfReplay').textContent=first?.timestamp
+    ? trVF('▶ 回听 ','▶ Replay ')+first.timestamp
+    : trVF('▶ 回听原声','▶ Replay');
+}
+
+function setupPhone(){
+  for(const id of ['vfOptions','vfEffects','vfMetrics']){
+    const btn=elVF(id);
+    btn.onclick=()=>btn.setAttribute('aria-expanded',String(btn.getAttribute('aria-expanded')!=='true'));
+  }
+  elVF('vfRemember').addEventListener('change',phoneLabels);
+  elVF('vfReplay').onclick=()=>seekAndPlayReportAudio(lastReport?.issues?.[0]?.timestampSec??0);
+  elVF('vfRetry').onclick=()=>{
+    elVF('vfCapture').scrollIntoView({block:'start',behavior:'instant'});
+    if(!isRecording&&!els.recordBtn.disabled)els.recordBtn.click();
+  };
+  phoneLabels();
 }
