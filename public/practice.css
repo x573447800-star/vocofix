@@ -1,0 +1,11 @@
+.vfFlex,.vfLine{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.vfFlex{padding:6px 0}.vfFlex button,.vfFlex a,.vfLine button,.vfFlex select,#vfBeatPicker input[type=search]{border:1px solid #8d9abc55;background:#7886b414;color:inherit;border-radius:13px;padding:9px 13px;font-weight:600;cursor:pointer;font-size:14px}
+.vfFlex button:hover,.vfLine button:hover,.vfFlex a:hover{background:#61efca25;border-color:#43bb9f}
+.vfFlex button:disabled{opacity:.55}.vfFlex select option{color:#111;background:white}.vfFlex input,.vfLine input{accent-color:#20b497;width:17px;height:17px;vertical-align:middle}
+.vfBox{padding:18px 20px;text-align:left;border:1px solid #929bc23d;border-radius:20px;background:linear-gradient(120deg,#60efce0e,#8f71e315);font-size:15px;line-height:1.8}.vfBox strong{font-size:18px}.vfLine{justify-content:space-between;margin-top:12px}
+#vfAIText,#vfCardStatus{white-space:pre-line;line-height:1.7;font-size:14px}#vfGuideInfo{overflow-wrap:anywhere;max-width:100%}
+.vfBars{display:flex;align-items:end;gap:5px;max-width:560px;overflow:auto;margin-top:10px}.vfBars div{flex:1;min-width:36px;max-width:58px;text-align:center}.vfBars i{display:block;background:linear-gradient(155deg,#62e6be,#4988c1);border-radius:5px}
+#vfTrack>.vfFlex{display:flex;flex-wrap:wrap}#vfTrack>.vfFlex small{width:100%;text-align:center}dialog .vfRow{display:flex!important;flex-wrap:wrap;align-items:center}dialog .vfRow button{min-width:0;overflow-wrap:anywhere}dialog .vfRow button:first-child{flex:1 1 150px}dialog input[type=search]{width:100%;padding:12px;color:inherit;background:#8484ac20;border-radius:12px}dialog label{display:block;padding:10px}
+#vfGuidePlay{max-width:100%}#reportSection .grid.grid-cols-4>div{padding-inline:4px}#reportSection .grid.grid-cols-4>div>div{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(max-width:540px){.vfFlex button,.vfFlex select{min-height:43px;padding:8px 10px}.vfBox{padding:12px}.vfLine{gap:4px}#reportSection .grid.grid-cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}#reportSection .grid.grid-cols-4>div>div:first-child{font-size:13px}}

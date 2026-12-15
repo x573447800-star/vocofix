@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html data-build="132" lang="zh-CN" class="dark">
+<html data-build="133" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>VocoFix — 声乐练习室 · AI Vocal Studio</title>
-  <meta name="description" content="唱一段，发现你的声音问题。30秒专业声乐诊断、实时音高曲线、4维打分与时间戳定位、61半音逐音核对、专项跟练、五度/八度/八度高音/十二度钢琴练声曲与棚录特效。" />
+  <meta name="description" content="Free pitch tracking, vocal warm-ups and backing track practice. 在线音高检测、钢琴练声与伴奏跟唱。" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#100e20" />
-  <link rel="manifest" href="./manifest.json?v=132" />
+  <link rel="manifest" href="./manifest.json?v=133" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
-  <meta property="og:description" content="30-second vocal diagnosis with 4D coaching scores, red-flagged timestamp playback, note-by-note pitch audit, custom Rossini vocal scales & studio FX." />
+  <meta property="og:description" content="Free pitch tracking, vocal warm-ups and backing track practice. 在线音高检测、钢琴练声与伴奏跟唱。" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://x573447800-star.github.io/vocofix/" />
   <meta property="og:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
@@ -20,7 +20,7 @@
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="VocoFix — Sing a Phrase, See Your Voice" />
-  <meta name="twitter:description" content="Instant 4D vocal diagnosis, live pitch curve, note-by-note audit & customizable vocal scales in your browser." />
+  <meta name="twitter:description" content="Free pitch tracking, vocal warm-ups and backing track practice. 在线音高检测、钢琴练声与伴奏跟唱。" />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
   <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=128" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=128" />
@@ -514,7 +514,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=133"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -539,9 +539,7 @@
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 4v16"/></svg>
         </button>
         <div class="flex items-center gap-2 sm:gap-3">
-          <button id="headerCtaBtn" type="button" data-i18n="header_trial" class="px-3 py-1.5 rounded-full bg-[#61EFCA]/12 hover:bg-[#61EFCA]/22 border border-[#61EFCA]/30 text-[#61EFCA] text-xs font-semibold transition cursor-pointer whitespace-nowrap">
-            免费试用 7 天
-          </button>
+          <button id="headerCtaBtn" type="button" data-i18n="header_trial" class="px-3 py-1.5 rounded-full bg-[#61EFCA]/12 hover:bg-[#61EFCA]/22 border border-[#61EFCA]/30 text-[#61EFCA] text-xs font-semibold transition cursor-pointer whitespace-nowrap">候补登记</button>
           <button id="installAppBtn" type="button" title="安装到手机/电脑桌面 App" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span id="installLabel">安装</span>
@@ -596,11 +594,9 @@
     <section id="diagPanel" class="space-y-6">
       <div class="text-center space-y-2 pt-1">
         <h1 id="heroTitle" class="text-3xl sm:text-[42px] font-bold tracking-[-0.03em] leading-tight text-white">
-          唱一段，<span class="mint-gradient-text">发现你的声音问题</span>
+          唱一段，<span class="mint-gradient-text">听清每个音</span>
         </h1>
-        <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">
-          录制或上传 5–30 秒清唱，本地 DSP 声学显微镜 + Gemini 联合真听音，精准定位音准、喉位、气息与换声秒数。
-        </p>
+        <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">清唱 5–30 秒，看音高曲线，点时间标记回听。</p><div class="vfFlex"><button id="vfToday" data-zh="今日练习" data-en="Daily practice">今日练习</button><button id="vfTuner" data-zh="实时音准" data-en="Live tuner">实时音准</button><button id="vfSing" data-zh="伴奏跟唱" data-en="Sing along">伴奏跟唱</button><button id="vfLog" data-zh="练习进度" data-en="Progress">练习进度</button></div><section id="vfDaily" class="vfBox" hidden></section>
       </div>
 
       <div class="studio-card rounded-3xl p-5 sm:p-7 space-y-5">
@@ -641,7 +637,8 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div class="vfFlex"><button id="vfGuide" data-zh="导入清唱示范" data-en="Load solo guide">导入清唱示范</button><input id="vfGuideFile" hidden type="file" accept="audio/*,.m4a,.mp3,.wav"><span id="vfGuideInfo" role="status"></span><button hidden id="vfClearGuide">×</button><audio controls hidden id="vfGuidePlay"></audio></div>
+<div class="vfFlex"><label><input type="checkbox" id="vfRemember"> <span  data-zh="保存本次及后续录音至本机（最近 30 条）" data-en="Keep recordings on this device (last 30)">保存本次及后续录音至本机（最近 30 条）</span></label></div><div class="flex flex-wrap items-center justify-center gap-3 pt-1">
           <button id="recordBtn" type="button" class="mint-cta min-w-[175px] px-7 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
             <span id="recordBtnText" data-i18n="btn_record">开始录音</span>
@@ -655,7 +652,7 @@
 
         <div class="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 pt-1">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-          <span data-i18n="privacy_short">本地 DSP 声学显微镜 + 云端即时 AI 联合听音（音频绝不存储或用于训练）</span>
+          <span data-i18n="privacy_short">默认在本机分析前 30 秒。只有确认获取 AI 建议后才发送音频。</span>
         </div>
       </div>
 
@@ -701,7 +698,7 @@
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
             <div class="rounded-2xl studio-well p-3">
-              <div data-i18n="stat_range" class="text-[11px] text-zinc-400">主要音域</div>
+              <div data-i18n="stat_range" class="text-[11px] text-zinc-400">本段音域</div>
               <div id="vocalRange" class="text-base font-bold font-mono text-white mt-0.5">--</div>
             </div>
             <div class="rounded-2xl studio-well p-3">
@@ -732,7 +729,7 @@
             </div>
           </div>
 
-          <p id="coachSummary" class="text-sm text-zinc-200 leading-relaxed pt-1"></p>
+          <p id="coachSummary" class="text-sm text-zinc-200 leading-relaxed pt-1"></p><div class="vfFlex"><button id="vfAI" data-zh="获取云端 AI 练习建议" data-en="Request cloud AI ideas">获取云端 AI 练习建议</button><button id="vfCard" data-zh="分享练习卡" data-en="Share practice card">分享练习卡</button></div><p id="vfAIText" role="status"></p><p id="vfCardStatus" role="status"></p>
         </div>
 
         <div id="issuesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -748,9 +745,7 @@
         <div class="studio-card rounded-3xl p-6 border-[#61EFCA]/25">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
             <div id="reportDrillHeading" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">下一步怎么练 · 专属 2 分钟急救处方</div>
-            <button id="jumpDrillBtn" type="button" data-i18n="btn_go_drill" class="px-3.5 py-1.5 rounded-full mint-cta text-xs font-bold transition cursor-pointer">
-              立即开始 2 分钟跟练 →
-            </button>
+            <button id="jumpDrillBtn" type="button" data-i18n="btn_go_drill" class="px-3.5 py-1.5 rounded-full mint-cta text-xs font-bold transition cursor-pointer">打开跟练</button>
           </div>
           <h4 id="drillName" class="text-lg font-bold text-white mb-3">--</h4>
           <ol id="drillSteps" class="space-y-2 text-sm text-zinc-300 list-decimal list-inside"></ol>
@@ -758,7 +753,7 @@
       </section>
 
       <!-- Collapsible Coach 6 Golden Cues -->
-      <details open class="studio-card rounded-3xl p-5 sm:p-6 group">
+      <details class="studio-card rounded-3xl p-5 sm:p-6 group">
         <summary class="flex items-center justify-between cursor-pointer select-none list-none">
           <div class="flex items-center gap-2.5">
             <svg class="w-4 h-4 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
@@ -779,13 +774,11 @@
       <!-- Bottom Compact Conversion Strip -->
       <div class="studio-card rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-[#61EFCA]/20">
         <div class="space-y-1 max-w-xl">
-          <div data-i18n="cta_badge" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">7 天定制声音修复计划</div>
-          <div data-i18n="cta_title" class="text-base font-bold text-white">比 $80/小时私教更快解决你的声音问题</div>
-          <p data-i18n="cta_desc" class="text-xs text-zinc-400">解锁无限次诊断、每日 2 分钟急救练声与进步追踪，仅 $9.9/月（年付低至 $4.99/月），创始会员限时 5 折 $4.95/月。</p>
+          <div data-i18n="cta_badge" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA]">VocoFix Pro · 开发中</div>
+          <div data-i18n="cta_title" class="text-base font-bold text-white">想参与新功能测试？</div>
+          <p data-i18n="cta_desc" class="text-xs text-zinc-400">基础音高分析、练声与伴奏工具可免费使用。登记后可接收新功能通知。</p>
         </div>
-        <button id="unlockPlanBtn" type="button" data-i18n="cta_btn" class="mint-cta px-5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer shrink-0">
-          解锁 7 天声音修复计划 →
-        </button>
+        <button id="unlockPlanBtn" type="button" data-i18n="cta_btn" class="mint-cta px-5 py-3 rounded-2xl text-xs font-bold transition cursor-pointer shrink-0">加入候补名单</button>
       </div>
     </section>
 
@@ -1069,14 +1062,14 @@
         <h2 data-i18n="history_title" class="text-xl font-bold text-white">我的练习记录</h2>
         <p data-i18n="history_desc" class="text-xs text-zinc-400 mt-1">最近 30 次分析保存在此浏览器中。</p>
       </div>
-      <div id="historyList" class="space-y-3"></div>
+      <div class="vfBox" id="vfStats"></div><div id="historyList" class="space-y-3"></div>
     </section>
 
     <footer class="pt-6 border-t border-white/[0.06] flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
-      <span data-i18n="privacy_note">隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。</span>
+      <span data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</span><div class="vfFlex"><a href="./privacy.html">隐私与条款 · Privacy & Terms</a><a href="./pitch.html">Pitch trainer</a><a href="./warmups.html">Warm-ups</a><a href="./backing.html">Backing tracks</a></div>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v132 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v133 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1116,19 +1109,15 @@
   <div id="waitlistModal" class="fixed inset-0 bg-black/75 backdrop-blur-md hidden items-center justify-center p-4 z-50">
     <div class="studio-card rounded-3xl max-w-md w-full p-7 relative">
       <button id="closeModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
-      <div data-i18n="modal_badge" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA] mb-1">创始会员 · 限时 5 折</div>
-      <h3 data-i18n="modal_title" class="text-xl font-bold text-white mb-2">锁定 $4.95/月 创始会员价</h3>
-      <p data-i18n="modal_desc" class="text-xs text-zinc-400 mb-5 leading-relaxed">
-        留下你的邮箱锁定 $4.95/月创始特惠价（原价 $9.9/月，年付低至 $4.99/月），并立即领取你的专属 7 天声音修复计划。
-      </p>
+      <div data-i18n="modal_badge" class="text-[11px] font-bold uppercase tracking-wider text-[#61EFCA] mb-1">VocoFix Pro</div>
+      <h3 data-i18n="modal_title" class="text-xl font-bold text-white mb-2">加入测试候补名单</h3>
+      <p data-i18n="modal_desc" class="text-xs text-zinc-400 mb-5 leading-relaxed">仅登记，不收费。提交后邮箱和选填目标将由 FormSubmit 转交 VocoFix，用于测试邀请。可通过页底邮箱申请删除。</p>
       <form id="waitlistForm" class="space-y-3">
         <input id="leadEmail" type="email" required placeholder="you@example.com" class="w-full px-4 py-3 rounded-xl studio-well text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#61EFCA]" />
-        <input id="leadGoal" type="text" placeholder="你最想解决的声音问题（如高音挤卡）" class="w-full px-4 py-3 rounded-xl studio-well text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#61EFCA]" />
-        <button type="submit" data-i18n="modal_submit" class="w-full py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">
-          立即锁定创始资格
-        </button>
+        <input id="leadGoal" maxlength="300" type="text" placeholder="你最想解决的声音问题（如高音挤卡）" class="w-full px-4 py-3 rounded-xl studio-well text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-[#61EFCA]" />
+        <button type="submit" data-i18n="modal_submit" class="w-full py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">同意并提交</button>
       </form>
-      <p id="waitlistFeedback" class="text-xs text-[#61EFCA] mt-3 hidden"></p>
+      <p id="waitlistFeedback" role="status" class="text-xs text-[#61EFCA] mt-3 hidden"></p>
     </div>
   </div>
 
@@ -1153,6 +1142,6 @@
   </div>
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#6435be;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=132"></script>
+  <script type="module" src="./app.js?v=133"></script>
 </body>
 </html>
