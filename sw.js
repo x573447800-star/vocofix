@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vocofix-app-v129';
+const CACHE_NAME = 'vocofix-app-v129-inhale1';
 const CORE_ASSETS = [
   './index.html?v=129',
   './layout.css?v=128',
