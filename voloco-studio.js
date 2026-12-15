@@ -402,6 +402,16 @@ export function initVolocoStudio() {
   #vfBeatDialog .vfLead,#vfTrack .vfLead{background:#6741ca;color:white}
   #vfBeatDialog .vfLead:hover,#vfTrack .vfLead:hover{background:#5632b8}
   #vfBeatDialog .vfRow>button+button{flex-shrink:0}
+  #vfQuick{font-size:13px;margin:12px 0;min-width:0}
+  #vfQuick .vfAdd{display:block;min-height:44px;width:100%;border-radius:12px;background:#6641c7;color:white;font-weight:650;cursor:pointer;padding:8px}
+  #vfQuick>small{display:block;line-height:1.55;margin-top:6px;opacity:.8}
+  .vfSongs{min-width:0;max-width:100%}
+  .vfSongs .vfCaption{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;margin-top:5px}
+  .vfSongs .vfCaption button{cursor:pointer;min-height:40px;padding:6px 10px;color:inherit}
+  #vfQuick .vfSong,#vfBeatDialog .vfSong{width:100%;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;min-height:44px;padding:8px 12px;border-radius:10px;margin:4px 0;background:#8b70ed17;color:inherit;cursor:pointer}
+  .vfSong span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vfSong small{font-variant-numeric:tabular-nums;opacity:.8}
+  #vfQuick[aria-disabled=true]{opacity:.5;pointer-events:none}
   #vfTrack{margin:12px 0;min-width:0}
   #vfTrack footer{flex-wrap:wrap;padding:0;border:0;margin:6px 0}
   #vfTrack output{font:12px ui-monospace,monospace}
@@ -422,7 +432,9 @@ export function initVolocoStudio() {
   const video=make('input');video.type='file';video.accept='video/*,.mov,.mp4,.m4v';
   // iOS treats audio/* and some extensions (notably .webm) as movie capture.
   beatUpload.accept='audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/flac,audio/aiff,audio/x-aiff,audio/x-caf,audio/ogg';
+  beatUpload.multiple=true;
   const unfiltered=make('input');unfiltered.type='file'; // no accept: include uncommon file types
+  unfiltered.multiple=true;
   for(const input of [beatUpload,video,unfiltered]){input.hidden=true;input.style.display='none';document.body.append(input)}
   const track=make('section');track.id='vfTrack';track.hidden=true;
   const wave=make('canvas');wave.width=900;wave.height=108;wave.setAttribute('aria-hidden','true');
@@ -431,9 +443,43 @@ export function initVolocoStudio() {
   const listen=button('',()=>{if(isPlaying)stopPlayback();else startPlayback(true,Number(seek.value))},'vfLead');
   const replace=button('',()=>openPicker());
   controls.append(listen,time,replace);track.append(wave,seek,controls);
-  beatNameEl.parentElement.parentElement.after(track);
+  const quick=make('section');quick.id='vfQuick';
+  const direct=button('',()=>{if(!isRec){beatUpload.value='';beatUpload.click()}},'vfAdd');
+  const recent=make('div','','vfSongs');
+  const hint=make('small');
+  quick.append(direct,hint,recent);
+  beatNameEl.parentElement.parentElement.after(quick,track);
+  let revision=0;
+  async function recentSongs(target,limit){
+    const token=++revision;
+    target.datasetToken=token;
+    try{
+      const rows=await catalog('readonly',s=>s.getAll());
+      if(target.datasetToken!==token)return;
+      target.replaceChildren();
+      if(!rows.length)return;
+      rows.sort((a,b)=>b.used-a.used);
+      const caption=make('div',tr('最近使用','Recently used'),'vfCaption');
+      caption.append(button(tr('全部','All')+' ('+rows.length+')',()=>openPicker('all')));
+      target.append(caption);
+      for(const row of rows.slice(0,limit)){
+        const song=button('',()=>{
+          if(isRec)return;
+          if(picker.open)picker.close();
+          return loadBeat(row.audio,false,row);
+        },'vfSong');
+        song.append(make('span',row.name),make('small',clock(row.duration)));
+        target.append(song);
+      }
+    }catch{target.replaceChildren()}
+  }
+  recentSongs(recent,3);
+  window.addEventListener('pageshow',()=>recentSongs(recent,3));
   let peaks=[],frame=0,importId=0,listId=0;
   function labels(){
+    direct.textContent=tr('＋ 从文件导入（可多选）','＋ Import files (multi-select)');
+    hint.textContent=tr('首次可从 iCloud 云盘多选伴奏。下次直接点歌名。','Select tracks once in Files, then tap a saved title below.');
+    direct.disabled=isRec;quick.setAttribute('aria-disabled',String(isRec));
     launcher.textContent=beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
     listen.textContent=isPlaying?tr('暂停','Pause'):tr('试听伴奏','Play beat');
     replace.textContent=tr('更换','Replace');
@@ -441,7 +487,7 @@ export function initVolocoStudio() {
     for(const el of [launcher,listen,seek,replace])el.disabled=isRec;
     track.hidden=!beatBuffer;
   }
-  new MutationObserver(labels).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  new MutationObserver(()=>{labels();recentSongs(recent,3)}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   labels();
   function progress(seconds){
     if(!beatBuffer)return;
@@ -505,8 +551,10 @@ export function initVolocoStudio() {
     const option=(a,b,fn,cls='')=>{const el=button(a,fn,'vfPick '+cls);el.append(make('small',b));return el};
     const choose=input=>{picker.close();input.value='';input.click()};
     if(page==='home'){
-      picker.append(
-        option(tr('选择音频文件','Choose audio file'),tr('MP3、M4A、WAV 等 · 在「文件」里搜索歌名','MP3, M4A, WAV · Search Files or Downloads'),()=>choose(beatUpload),'vfLead'),
+      const top=make('div','','vfSongs');
+      recentSongs(top,3);
+      picker.append(top,
+        option(tr('选择音频文件（可多选）','Choose audio file'),tr('首次可从 iCloud 云盘批量选择，以后直接点上方歌名','MP3, M4A, WAV · Search Files or Downloads'),()=>choose(beatUpload),'vfLead'),
         option(tr('找不到伴奏？显示所有文件','Browse all files'),tr('不限制格式。若出现菜单，点「选取文件」，再从「浏览」选择 iCloud 云盘或「我的 iPhone」。','No filter. Choose Files, then Browse to iCloud Drive or On My iPhone.'),()=>choose(unfiltered)),
         option(tr('从视频提取音频','Extract audio from video'),tr('选择带声音的 MP4 或 MOV，兼容性取决于浏览器','MP4 or MOV with audio, where supported'),()=>choose(video)),
         option(tr('最近使用','Recently used'),tr('最近导入的 5 首，不含手机里的其他文件','Open the last 5 tracks'),()=>openPicker('recent')),
@@ -527,7 +575,7 @@ export function initVolocoStudio() {
         });
         const remove=button(tr('移除','Remove'),async()=>{
           if(!confirm(tr('从本机伴奏库移除「','Remove “')+row.name+tr('」？原文件不受影响。','” from this browser? The original stays intact.')))return;
-          try{await catalog('readwrite',s=>s.delete(row.id));if(current===listId&&picker.open)openPicker(page)}
+          try{await catalog('readwrite',s=>s.delete(row.id));recentSongs(recent,3);if(current===listId&&picker.open)openPicker(page)}
           catch{remove.textContent=tr('移除失败','Failed')}
         });
         line.append(select,remove);list.append(line);
@@ -604,7 +652,7 @@ export function initVolocoStudio() {
     new DataView(mdat.buffer).setUint32(0,total+8);
     return new Blob([ftyp,moov,mdat,...chunks],{type:'audio/mp4'});
   }
-  async function loadBeat(file,fromVideo=false,saved=null){
+  async function loadBeat(file,fromVideo=false,saved=null,storeOnly=false){
     if(!file||isRec)return;
     const job=++importId,session=epoch;
     const active=()=>job===importId&&session===epoch&&!isRec;
@@ -625,27 +673,46 @@ export function initVolocoStudio() {
       return;
     }
     if(!active())return;
+    if(!storeOnly){
     stopPlayback();beatBuffer=audio;
     beatNameEl.textContent=name;beatNameEl.title=name;
     showWave();updateTrackButtons();
     statusEl.textContent=tr('伴奏已就绪，可试听或戴耳机跟唱。','Ready. Preview or record with headphones.');
+    }
     try{
       const id=saved?.id||JSON.stringify([name,file.size,file.lastModified]);
       const data=saved?.audio||extracted||(fromVideo?encodeWav(audio):new Blob([file],{type:file.type}));
       await catalog('readwrite',s=>s.put({id,name,audio:data,duration:audio.duration,used:Date.now()}));
+      if(!storeOnly)recentSongs(recent,3);
+      return 'saved';
     }catch{
-      if(active())statusEl.textContent=tr('可试听，未能保存到本机伴奏库。请检查可用空间。','Ready for playback. Not saved locally. Check available storage.');
+      if(!storeOnly&&active())statusEl.textContent=tr('可试听，未能保存到本机伴奏库。请检查可用空间。','Ready for playback. Not saved locally. Check available storage.');
+      return storeOnly?'failed':'loaded';
     }
   }
-  beatUpload.onchange=()=>{const file=beatUpload.files[0];return loadBeat(file,/^video\//.test(file?.type||''))};
-  unfiltered.onchange=()=>{
-    const file=unfiltered.files?.[0];
-    if(!file)return;
-    if(/^image\//i.test(file.type)||/\.(zip|rar|7z|pdf|docx?|jpe?g|png|heic)$/i.test(file.name)){
-      statusEl.textContent=tr('请选择音频文件。压缩包请先在「文件」里解压。','Select audio. Unzip archives in Files first.');return;
+  async function importSelection(input){
+    const files=Array.from(input.files||[]);
+    if(!files.length||isRec)return;
+    let saved=0,loaded=false;
+    const session=epoch;
+    for(const file of files){
+      const job=importId+1;
+      if(/^image\//i.test(file.type)||/\.(zip|rar|7z|pdf|docx?|jpe?g|png|heic)$/i.test(file.name)){
+        if(files.length===1)statusEl.textContent=tr('请选择音频文件，压缩包请先解压。','Select audio. Unzip archives first.');
+        continue;
+      }
+      const result=await loadBeat(file,/^video\//i.test(file.type)||/\.(mp4|mov|m4v|webm)$/i.test(file.name),null,loaded);
+      if(job!==importId||session!==epoch||isRec)return;
+      if(result==='saved')saved++;
+      if(result==='saved'||result==='loaded')loaded=true;
     }
-    return loadBeat(file,/^video\//i.test(file.type)||/\.(mp4|mov|m4v|webm)$/i.test(file.name));
-  };
+    if(files.length>1){
+      recentSongs(recent,3);
+      statusEl.textContent=tr('已保存 '+saved+' / '+files.length+' 首到本机伴奏库。','Saved '+saved+' / '+files.length+' locally.')+(saved<files.length?tr(' 部分未保存，请检查格式和存储空间。',' Check formats and free space.'):'');
+    }
+  }
+  beatUpload.onchange=()=>importSelection(beatUpload);
+  unfiltered.onchange=()=>importSelection(unfiltered);
   video.onchange=()=>loadBeat(video.files[0],true);
 
   let endTimer;
