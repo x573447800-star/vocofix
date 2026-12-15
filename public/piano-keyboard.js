@@ -80,7 +80,7 @@ function ensureAudioCtx() {
   return sharedAudioCtx;
 }
 
-async function synthPianoNote(stdMidi, holdSec = 1.4) {
+async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null) {
   const ctx = ensureAudioCtx();
   if (ctx.state !== 'running') {
     try { await ctx.resume(); } catch {}
@@ -111,6 +111,7 @@ async function synthPianoNote(stdMidi, holdSec = 1.4) {
     osc.frequency.setValueAtTime(freq * p.mult, now);
     g.gain.value = p.gain;
     osc.connect(g).connect(filter);
+    if (onEnded && p.mult === 1) osc.onended = onEnded;
     osc.start(now);
     osc.stop(now + holdSec + 0.04);
   });
@@ -278,6 +279,8 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   let isPlaying = false;
   let isPaused = false;
   let timerId = null;
+  let playSession = 0;
+  const inhaleMs = 1000;
   let curRootMidi = customStartMidi;
   let curPhase = 'chord';
   let curStepIdx = 0;
@@ -409,6 +412,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   };
 
   const stopDrill = (resetToStart = true) => {
+    playSession++;
     clearTimeout(timerId);
     timerId = null;
     isPlaying = false;
@@ -442,6 +446,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     renderDrillPiano();
     syncStatusAndButtons();
 
+    const session = ++playSession;
     const tick = () => {
       if (!isPlaying) return;
       const stepMs = getStepMs();
@@ -454,13 +459,26 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
         renderScoreBar();
         const hold = Math.max(0.45, (stepMs / 1000) * 1.15);
         [0, 4, 7].forEach((iv) => {
-          synthPianoNote(curRootMidi + iv, hold);
+          // Wait for the final chord tone to finish, including its release.
+          synthPianoNote(curRootMidi + iv, hold, iv !== 7 ? null : () => {
+            if (!isPlaying || session !== playSession) return;
+            curPhase = 'inhale';
+            tick();
+          });
           flashKey(drillKeyMap, curRootMidi + iv, Math.min(420, stepMs));
         });
         syncStatusAndButtons(curRootMidi);
-        curPhase = 'notes';
         curStepIdx = 0;
-        timerId = setTimeout(tick, Math.round(stepMs * 1.45));
+        return;
+      }
+
+      if (curPhase === 'inhale') {
+        if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '吸气 · 1 秒' : 'Inhale · 1 s';
+        timerId = setTimeout(() => {
+          if (!isPlaying || session !== playSession) return;
+          curPhase = 'notes';
+          tick();
+        }, inhaleMs);
         return;
       }
 
