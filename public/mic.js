@@ -3,9 +3,9 @@ export function micHint(error,zh=true,phase='input'){
   const t=(a,b)=>zh?a:b;
   const name=error?.name||'Error';
   const messages={
-    PreviewBlocked:t('当前预览窗口不允许录音。请下载后用 Chrome 或 Safari 单独打开。','Open the downloaded file directly in Chrome or Safari.'),
+    PreviewBlocked:t('预览窗口没有麦克风权限。请在 Safari 或 Chrome 打开网站，或上传已有录音。','Open the site in Safari or Chrome, or upload a recording.'),
     ContextBlocked:t('此页面无法请求麦克风，请用浏览器打开 HTTPS 页面或本机文件。','Use HTTPS or open a local file in your browser.'),
-    NotAllowedError:t('未获得麦克风权限。请在浏览器和系统设置中允许麦克风，再重试。','Allow microphone access in browser and system settings, then retry.'),
+    NotAllowedError:t('麦克风权限被拒绝。请在浏览器的网站设置中允许麦克风，再重试。','Allow microphone access in browser and system settings, then retry.'),
     NotFoundError:t('没有找到麦克风。请连接或选择系统输入设备。','Connect a microphone and select it as the audio input.'),
     NotReadableError:t('无法读取麦克风。请先停止其他录音，再检查系统输入设备。','Stop other recordings and check the audio input device.'),
     AbortError:t('录音被中断，请重试。','Capture interrupted. Retry.'),
@@ -40,6 +40,11 @@ export function makeRecorder(stream){
     throw e;
   }
 }
+export function primeAudio(){
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  if(ctx.state!=='running')ctx.resume().catch(()=>{});
+  return ctx;
+}
 export async function resumeMic(ctx){
   if(ctx.state==='running')return;
   let timer;
@@ -61,10 +66,11 @@ export function meterTest(button,status,lang,busy){
     const run=current={};let phase='input';
     status.textContent=text('请允许麦克风权限…','Allow microphone access…');
     try{
-      const stream=await getMic();
+      phase='audio';const ctx=run.ctx=primeAudio();phase='input';
+    const stream=await getMic();
       if(current!==run){stream.getTracks().forEach(t=>t.stop());return}
       run.stream=stream;phase='audio';
-      const ctx=run.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  
       await resumeMic(ctx);if(current!==run)return;
       const meter=ctx.createAnalyser(),src=ctx.createMediaStreamSource(stream);src.connect(meter);
       const samples=new Float32Array(meter.fftSize);let peak=0,count=0;

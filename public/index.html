@@ -596,11 +596,11 @@
         <h1 id="heroTitle" class="text-3xl sm:text-[42px] font-bold tracking-[-0.03em] leading-tight text-white">
           唱一段，<span class="mint-gradient-text">听清每个音</span>
         </h1>
-        <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">清唱 5–30 秒，看音高曲线，点时间标记回听。</p><div class="vfFlex"><button id="vfToday" data-zh="今日练习" data-en="Daily practice">今日练习</button><button id="vfTuner" data-zh="实时音准" data-en="Live tuner">实时音准</button><button id="vfSing" data-zh="伴奏跟唱" data-en="Sing along">伴奏跟唱</button><button id="vfLog" data-zh="练习进度" data-en="Progress">练习进度</button></div><section id="vfDaily" class="vfBox" hidden></section>
+        <p id="heroSub" data-i18n="hero_sub" class="text-xs sm:text-sm text-zinc-400">清唱 5–30 秒，看音高曲线，点时间标记回听。</p><div id="vfShortcuts" class="vfFlex"><button id="vfToday" data-zh="今日练习" data-en="Daily practice">今日练习</button><button id="vfTuner" data-zh="实时音准" data-en="Live tuner">实时音准</button><button id="vfSing" data-zh="伴奏跟唱" data-en="Sing along">伴奏跟唱</button><button id="vfLog" data-zh="练习进度" data-en="Progress">练习进度</button></div><section id="vfDaily" class="vfBox" hidden></section>
       </div>
 
-      <div class="studio-card rounded-3xl p-5 sm:p-7 space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <div id="vfCapture" class="studio-card rounded-3xl p-5 sm:p-7 space-y-5">
+        <div id="vfStatusRow" class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs">
             <span id="statusDot" class="w-2 h-2 rounded-full bg-[#61EFCA]"></span>
             <span id="statusText" role="status" style="overflow-wrap:anywhere" data-i18n="status_ready" class="text-zinc-300 font-medium">准备就绪</span>
@@ -617,19 +617,19 @@
           </div>
         </div>
 
-        <div class="relative rounded-2xl overflow-hidden studio-well">
+        <div id="vfWave" class="relative rounded-2xl overflow-hidden studio-well">
           <canvas id="silkWaveCanvas" width="900" height="230" class="w-full h-44 sm:h-52 block"></canvas>
           <div id="livePitchOverlay" class="pointer-events-none absolute top-3 left-3 hidden px-2.5 py-1 rounded-lg bg-black/55 backdrop-blur text-[11px] font-mono text-[#61EFCA] border border-[#61EFCA]/25">
             LIVE PITCH
           </div>
         </div>
 
-        <div class="text-center font-mono">
+        <div id="vfClock" class="text-center font-mono">
           <span id="timerDisplay" class="text-3xl sm:text-4xl font-bold tracking-wider text-white">00:00</span>
           <span class="text-sm text-zinc-500 ml-1">/ 00:30</span>
         </div>
 
-        <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs">
+        <div id="vfTargets" class="flex flex-wrap items-center justify-center gap-2.5 text-xs">
           <span data-i18n="goal_label" class="text-zinc-400">对照音</span>
           <select id="goalNoteSelect" class="px-3.5 py-2 rounded-xl studio-well text-zinc-100 font-medium text-xs cursor-pointer focus:outline-none focus:border-[#61EFCA]"></select>
           <button id="playGoalBtn" type="button" class="hidden px-3 py-2 rounded-xl bg-[#61EFCA]/15 hover:bg-[#61EFCA]/25 border border-[#61EFCA]/30 text-[#61EFCA] text-xs font-semibold transition cursor-pointer">
@@ -637,21 +637,21 @@
           </button>
         </div>
 
-        <div class="vfFlex"><button id="vfGuide" data-zh="导入清唱示范" data-en="Load solo guide">导入清唱示范</button><input id="vfGuideFile" hidden type="file" accept="audio/*,.m4a,.mp3,.wav"><span id="vfGuideInfo" role="status"></span><button hidden id="vfClearGuide">×</button><audio controls hidden id="vfGuidePlay"></audio></div>
-<div class="vfFlex"><button type="button" id="vfTestMic" data-zh="测试麦克风 · 3 秒" data-en="Test microphone · 3s">测试麦克风 · 3 秒</button><span id="vfTestResult" role="status"></span></div>
-<div class="vfFlex"><label><input type="checkbox" id="vfRemember"> <span  data-zh="保存本次及后续录音至本机（最近 30 条）" data-en="Keep recordings on this device (last 30)">保存本次及后续录音至本机（最近 30 条）</span></label></div><div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div id="vfGuideRow" class="vfFlex"><button id="vfGuide" data-zh="导入清唱示范" data-en="Load solo guide">导入清唱示范</button><input id="vfGuideFile" hidden type="file" accept="audio/*,.m4a,.mp3,.wav"><span id="vfGuideInfo" role="status"></span><button hidden aria-label="移除示范 / Remove guide" id="vfClearGuide">×</button><audio controls hidden id="vfGuidePlay"></audio></div>
+<div id="vfMicRow" class="vfFlex"><button type="button" id="vfTestMic" data-zh="测试麦克风 · 3 秒" data-en="Test microphone · 3s">测试麦克风 · 3 秒</button><span id="vfTestResult" aria-live="polite" role="status"></span></div>
+<div id="vfKeepRow" class="vfFlex"><label><input type="checkbox" id="vfRemember"> <span  data-zh="保存本次及后续录音至本机（最近 30 条）" data-en="Keep recordings on this device (last 30)">保存本次及后续录音至本机（最近 30 条）</span></label></div><div id="vfActions" class="flex flex-wrap items-center justify-center gap-3 pt-1">
           <button id="recordBtn" type="button" class="mint-cta min-w-[175px] px-7 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
             <span id="recordBtnText" data-i18n="btn_record">开始录音</span>
           </button>
-          <label class="min-w-[155px] px-6 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-zinc-100 font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition">
+          <label for="fileInput" class="min-w-[155px] px-6 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-zinc-100 font-semibold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition">
             <svg class="w-4 h-4 shrink-0 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
             <span data-i18n="upload_audio">上传音频</span>
-            <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac" class="hidden" />
+            <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac" class="sr-only" />
           </label>
         </div>
 
-        <div class="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 pt-1">
+        <div id="vfPrivacy" class="flex items-center justify-center gap-1.5 text-[11px] text-zinc-500 pt-1">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span data-i18n="privacy_short">默认在本机分析前 30 秒。只有确认获取 AI 建议后才发送音频。</span>
         </div>
@@ -978,11 +978,11 @@
 
     <!-- ==================== TAB 4: 练习记录 ==================== -->
     <section id="studioPanel" aria-labelledby="tabStudioBtn" class="hidden space-y-6">
-      <div class="text-center space-y-2 pt-2">
+      <div id="vfStudioIntro" class="text-center space-y-2 pt-2">
         <p class="text-sm text-zinc-400" data-i18n="studio_intro">录制或上传清唱干声，一键切换棚录预设，A/B 对比干湿声，导出无损 WAV。</p>
       </div>
-          <div class="studio-card rounded-3xl p-4 sm:p-7 space-y-5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="vfMix" class="studio-card rounded-3xl p-4 sm:p-7 space-y-5">
+            <div id="vfPresets" class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-bold" data-i18n="preset_title">一键棚录预设</h3>
               <div class="flex gap-2 items-center text-xs"><span data-i18n="ab_label">A/B 干湿对比</span><button id="fxAbBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition cursor-pointer">
                 棚录特效已开启
@@ -996,7 +996,7 @@
               </div>
 
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div id="vfKnobs" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5">
                 <div class="flex justify-between text-xs mb-2"><span id="lblReverb" data-i18n="fx_k_reverb" class="font-semibold text-zinc-300">空间混响</span><span id="fxReverbVal" class="font-mono text-[#61EFCA]">38%</span></div>
                 <input aria-labelledby="lblReverb" id="fxReverb" type="range" min="0" max="100" value="38" class="w-full cursor-pointer" />
@@ -1014,8 +1014,8 @@
                 <input aria-labelledby="lblDouble" id="fxDouble" type="range" min="0" max="100" value="35" class="w-full cursor-pointer" />
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2.5">
+            <div id="vfTracks" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div id="vfVoiceLane" class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <div data-i18n="fx_t1_lbl" class="text-sm font-bold uppercase tracking-wider text-[#61EFCA]">音轨 1 · 主唱人声</div>
@@ -1026,7 +1026,7 @@
                 <label class="flex justify-between text-xs" for="fxVocalVol"><span data-i18n="track_volume">音量</span><output id="fxVocalVolVal"></output></label>
                 <input id="fxVocalVol" type="range" min="0" max="150" value="100" class="w-full cursor-pointer" />
               </div>
-              <div class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2.5">
+              <div id="vfBeatLane" class="rounded-xl bg-white/[0.03] border border-white/[0.06] p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <div data-i18n="fx_t2_lbl" class="text-sm font-bold uppercase tracking-wider text-sky-400">音轨 2 · 伴奏轨</div>
@@ -1040,7 +1040,7 @@
                 <input id="fxBeatVol" type="range" min="0" max="120" value="65" class="w-full cursor-pointer" />
               </div>
             </div>
-            <p id="fxStatus" role="status" class="text-sm text-zinc-400"></p>
+            <p id="fxStatus" role="status" class="text-sm text-zinc-400"></p><p id="vfMixHint" role="status"></p>
             <input id="fxBeatUpload" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/flac,audio/aiff,audio/x-aiff,audio/x-caf,audio/ogg" hidden style="display:none" />
             <div class="mixActions">
               <button id="fxRecordBtn" type="button" data-i18n="fx_rec" class="px-4 py-2.5 rounded-xl mint-cta font-bold text-xs transition cursor-pointer">录制人声</button>

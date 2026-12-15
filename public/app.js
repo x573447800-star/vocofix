@@ -1,4 +1,4 @@
-import { getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
+import { primeAudio, getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
 // VocoFix v129 — 双引擎声乐练习室核心交互引擎（DSP 声学显微镜 + Cloudflare Worker Gemini 联合真听音 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=133';
 import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=133';
@@ -289,9 +289,14 @@ const els = {
 // ======================== 3D 流动丝绸声波画布（待机优雅流动 + 录音实时响应音量） ========================
 let silkPhase = 0;
 let isRecording = false;
-function animateSilkWave() {
+let lastWaveTime=-Infinity;
+const lowMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+function animateSilkWave(time=0) {
+  const delay=isRecording?32:lowMotion.matches?1000:80;
+  if(time-lastWaveTime<delay){requestAnimationFrame(animateSilkWave);return}
+  lastWaveTime=time;
   const c = els.silkCanvas;
-  if (c && !document.getElementById('diagPanel')?.classList.contains('hidden')) {
+  if (c && !document.hidden && !document.getElementById('diagPanel')?.classList.contains('hidden') && c.getBoundingClientRect().bottom>0) {
     const g = c.getContext('2d');
     const w = c.width;
     const h = c.height;
@@ -335,7 +340,7 @@ function animateSilkWave() {
       g.stroke();
     }
     g.globalAlpha = 1;
-    silkPhase += isRecording ? 0.065 : 0.022;
+    if(!lowMotion.matches)silkPhase += isRecording ? 0.09 : 0.042;
   }
   requestAnimationFrame(animateSilkWave);
 }
@@ -602,7 +607,7 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   if (clipTitle!=='__demo__' && audioBlob && report.usable && elVF('vfRemember').checked) {
     saveDiagnosisHistory(report,audioBlob,clipTitle).then(drawPractice).catch(()=>elVF('vfCardStatus').textContent=trVF('本机记录保存失败','Could not save history'));
   }
-  if (shouldScroll) {
+  if (shouldScroll&&!elVF('diagPanel').classList.contains('hidden')&&!document.hidden) {
     els.reportSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
@@ -626,7 +631,15 @@ let timerId = null;
 let startTime = 0;
 
 const stopMicTest=meterTest(elVF('vfTestMic'),elVF('vfTestResult'),()=>currentLang==='zh',()=>isRecording||els.recordBtn.disabled);
+function captureUI(running){
+  elVF('vfCapture').classList.toggle('busy',running);
+  for(const id of ['sampleDemoBtn','vfGuide','vfClearGuide','vfTestMic','fileInput','playGoalBtn','goalNoteSelect','langToggleBtn']){
+    const node=elVF(id);if(node)node.disabled=running;
+  }
+  elVF('vfActions').querySelector('label').toggleAttribute('inert',running);
+}
 function failedCapture(err,phase){
+  captureUI(false);
   isRecording=false;
   clearInterval(timerId);cancelAnimationFrame(rafId);
   if(mediaRecorder?.state==='recording')try{mediaRecorder.stop()}catch{}
@@ -644,10 +657,11 @@ async function startRecording() {
   els.recordBtn.disabled=true;resetAI();analyzeReqSeq++;
   try {
     els.statusText.textContent=trVF('正在请求麦克风权限…','Requesting microphone…');
+    phase='audio';audioCtx=primeAudio();phase='input';
     mediaStream=await getMic();phase='audio';
-    if(elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());return}
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());audioCtx.close().catch(()=>{});return}
     await resumeMic(audioCtx);
+    if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());audioCtx.close().catch(()=>{});return}
     const source = audioCtx.createMediaStreamSource(mediaStream);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 4096;
@@ -660,6 +674,10 @@ async function startRecording() {
     mediaRecorder.onerror=e=>{if(isRecording)failedCapture(e.error||new Error('Recorder error'),'encoder')};
     mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
     mediaRecorder.start();phase="analysis";
+    captureUI(true);
+    const takeRecorder=mediaRecorder;
+    takeRecorder.onstop=()=>{if(isRecording&&mediaRecorder===takeRecorder)stopRecording()};
+    els.timerDisplay.textContent='00:00';
 
     isRecording = true;
     startTime = Date.now();
@@ -712,6 +730,7 @@ async function stopRecording() {
   if (!isRecording) return;
   isRecording = false;
   els.recordBtn.disabled=true;
+  captureUI(false);
   try{
   liveRmsLevel = 0.08;
   cancelAnimationFrame(rafId);
@@ -720,14 +739,14 @@ async function stopRecording() {
   els.recordBtn.classList.remove('pulse-ring');
   els.livePitchOverlay?.classList.add('hidden');
 
-  const durationSec = (Date.now() - startTime) / 1000;
+  els.statusText.textContent=trVF("正在处理录音…","Preparing recording…");
   await new Promise((resolve) => {
     if(mediaRecorder.state==='inactive'){resolve();return}
     mediaRecorder.onstop = resolve;
     mediaRecorder.stop();
   });
   mediaStream.getTracks().forEach((t) => t.stop());
-  if (audioCtx) audioCtx.close();
+  if (audioCtx) audioCtx.close().catch(()=>{});
 
   const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
   const micTitle = currentLang === 'zh' ? '麦克风清唱录音' : 'Mic Vocal Recording';
@@ -998,14 +1017,19 @@ document.getElementById('recentItems').addEventListener('click', e=>{
   }
 });
 function switchMode(mode) {
+  if(volocoCtrl?.protectCapture())return false;
+  if(isRecording){
+    els.statusText.textContent=trVF('请先停止录音并生成报告，再切换页面。','Stop recording before switching tabs.');
+    els.recordBtn.scrollIntoView({block:'center'});return false;
+  }
   stopMicTest();
+  elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();
   stopHistoryAudio();
   window.scrollTo(0,0);
   if (mode !== 'diag' || location.hash) {
     const hash = mode === 'diag' ? '' : '#' + mode;
     window.history.replaceState(null,'',location.pathname+location.search+hash);
   }
-  if (isRecording) stopRecording();
   if (tunerActive) stopTuner();
   if (volocoCtrl) volocoCtrl.stopAll();
   if (pianoCtrl) pianoCtrl.stopAll();
@@ -1034,6 +1058,7 @@ function switchMode(mode) {
 }
 
 function switchSubTool(sub) {
+  if(isRecording||volocoCtrl?.protectCapture())return;
   if (tunerActive) stopTuner();
   if (volocoCtrl) volocoCtrl.stopAll();
   if (pianoCtrl) pianoCtrl.stopAll();
@@ -1115,11 +1140,13 @@ function renderDetectedNotes() {
 async function startTuner() {
   let phase='input';els.tunerToggleBtn.disabled=true;
   try {
+    phase='audio';tunerAudioCtx=primeAudio();phase='input';
     tunerStream=await getMic();
-    if(elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerStream.getTracks().forEach(t=>t.stop());return}
+    if(document.hidden||elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerStream.getTracks().forEach(t=>t.stop());tunerAudioCtx.close().catch(()=>{});return}
     phase='audio';
-    tunerAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
     await resumeMic(tunerAudioCtx);phase="analysis";
+    if(document.hidden||elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerActive=true;stopTuner();return}
     const source = tunerAudioCtx.createMediaStreamSource(tunerStream);
     tunerAnalyser = tunerAudioCtx.createAnalyser();
     tunerAnalyser.fftSize = 4096;
@@ -1380,6 +1407,30 @@ function drawPractice(){
   stats.querySelector('button').onclick=()=>{if(confirm(t('清除全部打卡？不删除录音。','Clear all check-ins? Recordings stay.'))){localStorage.removeItem('vfPracticeDays');drawPractice()}};
 }
 function setupPractice(){
+  const phone=matchMedia('(max-width:720px),(hover:none) and (max-height:500px)');
+  function positionShortcuts(){
+    const row=elVF('vfShortcuts'),daily=elVF('vfDaily');
+    if(phone.matches)elVF('vfCapture').after(row,daily);
+    else elVF('heroSub').after(row,daily);
+  }
+  positionShortcuts();
+  phone.addEventListener?.('change',positionShortcuts);
+  const v=window.visualViewport;
+  function fitKeyboard(){
+    if(!v)return;
+    const s=document.documentElement.style;
+    s.setProperty('--vfHeight',v.height+'px');
+    s.setProperty('--vfOffset',v.offsetTop+'px');
+  }
+  fitKeyboard();v?.addEventListener('resize',fitKeyboard);v?.addEventListener('scroll',fitKeyboard);
+  function interrupt(){
+    if(isRecording)stopRecording();
+    if(tunerActive)stopTuner();
+    elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();
+    stopMicTest();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
+  window.addEventListener('pagehide',interrupt);
   const t=trVF;
   elVF('vfRemember').checked=localStorage.getItem('vfKeep')==='1';
   elVF('vfRemember').onchange=e=>localStorage.setItem('vfKeep',e.target.checked?'1':'0');
