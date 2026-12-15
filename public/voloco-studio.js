@@ -469,19 +469,17 @@ export function initVolocoStudio() {
     if(loopB-loopA<.3){statusEl.textContent=tr('拖动进度条，先设 A 再设 B，至少相隔 0.3 秒。','Scrub to A and B at least 0.3s apart.');return}
     loopOn=true;showLoop();startPlayback(true,loopA);
   });
-  const loopNote=make('small');
   function showLoop(){
     setA.textContent='A '+clock(loopA);setB.textContent='B '+clock(loopB);
     cycle.textContent=loopOn?tr('取消循环','Loop off'):tr('循环试听','Loop A–B');
   }
   function resetLoop(){loopOn=false;loopA=0;loopB=beatBuffer.duration;showLoop()}
-  tools.append(speed,keyShift,applyBeat,setA,setB,cycle,loopNote);track.append(tools);
+  tools.append(speed,keyShift,applyBeat,setA,setB,cycle);track.append(tools);
   const quick=make('section');quick.id='vfQuick';
   const direct=button('',()=>{if(!isRec){unfiltered.value='';unfiltered.click()}},'vfAdd');
   const recent=make('div','','vfSongs');
-  const hint=make('small');
   const library=button('',()=>openPicker('all'));library.id='vfLibraryLink';
-  quick.append(direct,library,hint,recent);
+  quick.append(direct,library,recent);
   const narrow=window.matchMedia('(max-width:720px),(hover:none) and (max-height:500px)');
   function placeImport(){
     if(narrow.matches)launcher.before(direct);
@@ -520,10 +518,8 @@ export function initVolocoStudio() {
   function labels(){
     direct.textContent=narrow.matches?tr('＋ 选伴奏','＋ Add beat'):tr('＋ 从文件导入','＋ Import files');
     library.textContent=tr('我的曲库','Library');library.disabled=isRec;
-    hint.textContent=tr('选取文件 → 浏览 → 我的 iPhone 或 iCloud 云盘。导入后自动保存在本机。','Files → Browse → On My iPhone or iCloud Drive. Imported tracks stay in this browser.');
     applyBeat.textContent=tr('应用速度与升降调','Apply tempo & key');
     keyShift.setAttribute('aria-label',tr('移调半音','Semitones'));speed.setAttribute('aria-label',tr('速度','Tempo'));
-    loopNote.textContent=tr('拖动设 A、B，仅伴奏试听循环。变速和升降调会用于混音，请先调整再录音。','Scrub to set A and B for beat preview only. Set tempo and semitones before recording.');
     for(const n of [applyBeat,speed,keyShift,setA,setB,cycle])n.disabled=isRec||transforming;
     showLoop();
     direct.disabled=isRec;quick.setAttribute('aria-disabled',String(isRec));
@@ -741,7 +737,7 @@ export function initVolocoStudio() {
       stopPlayback();beatBuffer=originalBeat=audio;speed.value='1';keyShift.value='0';resetLoop();
     beatNameEl.textContent=name;beatNameEl.title=name;
     showWave();updateTrackButtons();
-    statusEl.textContent=tr('伴奏已就绪，可试听或戴耳机跟唱。','Ready. Preview or record with headphones.');
+    statusEl.textContent=tr('伴奏已就绪','Backing ready');
     }
     try{
       const id=saved?.id||JSON.stringify([name,file.size,file.lastModified]);
@@ -965,7 +961,7 @@ export function initVolocoStudio() {
       updateTrackButtons();
       recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
       recBtn.classList.add('pulse-ring');
-      statusEl.textContent=zh?(beatBuffer?'正在跟伴奏录音，请戴耳机。':'正在录制干声，唱完后点击停止录制。'):'Recording. Use headphones with backing tracks.';
+      statusEl.textContent=zh?(beatBuffer?'跟唱录音中…':'人声录音中…'):'Recording…';
     } catch(err) {
       if(id===epoch) {
         releaseMic();
@@ -989,7 +985,7 @@ export function initVolocoStudio() {
         vocalBuffer=audio; customTake=true;
         vocalNameEl.textContent=file.name+' · '+audio.duration.toFixed(1)+'s';
         updateTrackButtons();
-        statusEl.textContent=isZh()?'音轨已就绪。跟伴奏录音时请戴耳机。':'Ready. Use headphones when recording with a backing track.';
+        statusEl.textContent=isZh()?'音轨已就绪':'Track ready';
       } catch {
         if(id===epoch) statusEl.textContent=isZh()?'无法读取该文件，请尝试 WAV 或 MP3。':'Try a WAV or MP3 file.';
       }

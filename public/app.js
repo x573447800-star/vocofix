@@ -181,13 +181,6 @@ function applyReportLanguageUI() {
     if (dict[key]) el.textContent = dict[key];
   });
 
-  const hero = document.getElementById('heroTitle');
-  if (hero) {
-    hero.innerHTML = isZh
-      ? '唱一段，<span class="mint-gradient-text">听清每个音</span>'
-      : 'Sing a Phrase, <span class="mint-gradient-text">See Your Voice</span>';
-  }
-
   const map = {
     reportTitleLabel: trVF('音高达标率 · ±25 音分','On pitch · ±25 cents'),reportUnitLabel:'%',
     lblPitch:trVF('长音时长','Hold'),lblThroat:trVF('音高跨度','Spread'),
@@ -536,7 +529,6 @@ let hasRenderedReport = false;
 function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true) {
   hasRenderedReport = true;
   lastReport = report;
-  if(audioBlob)elVF('vfMetrics').setAttribute('aria-expanded','false');
   phoneLabels();
   lastPitchHistory = historySnapshot.slice();
 
@@ -1039,9 +1031,14 @@ function switchMode(mode) {
   if (pianoCtrl) pianoCtrl.stopAll();
   if (metroCtrl) metroCtrl.stop();
 
+  if(mode==='warmups'){
+    mode='tools';
+    switchSubTool('warmups');
+  }else if(mode==='tools'&&!elVF('warmupsPanel').classList.contains('hidden')){
+    switchSubTool('keyboard');
+  }
   const panels = {
     diag: document.getElementById('diagPanel'),
-    warmups: document.getElementById('warmupsPanel'),
     tools: document.getElementById('toolsPanel'),
     history: document.getElementById('historyPanel'),
     studio: document.getElementById('studioPanel'),
@@ -1068,7 +1065,11 @@ function switchSubTool(sub) {
   if (pianoCtrl) pianoCtrl.stopAll();
   if (metroCtrl) metroCtrl.stop();
 
+  if(!elVF('toolsPanel').classList.contains('hidden') && (sub==='warmups'||location.hash==='#warmups')){
+    window.history.replaceState(null,'',location.pathname+location.search+(sub==='warmups'?'#warmups':'#tools'));
+  }
   const subs = {
+    warmups: document.getElementById('warmupsPanel'),
     pitch: document.getElementById('pitchPanel'),
     keyboard: document.getElementById('keyboardPanel'),
     metro: document.getElementById('metroPanel'),
@@ -1081,6 +1082,7 @@ function switchSubTool(sub) {
 
   document.querySelectorAll('.subtool-btn').forEach((btn) => {
     const active = btn.getAttribute('data-subtool') === sub;
+    btn.setAttribute('aria-pressed',String(active));
     btn.classList.toggle('sub-pill-active', active);
     btn.classList.toggle('bg-white/[0.03]', !active);
     btn.classList.toggle('text-zinc-300', !active);
@@ -1093,13 +1095,6 @@ document.querySelectorAll('.nav-btn').forEach((btn) => {
 document.getElementById('brandHomeBtn')?.addEventListener('click', () => switchMode('diag'));
 document.querySelectorAll('.subtool-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchSubTool(btn.getAttribute('data-subtool')));
-});
-document.getElementById('warmupsToScalesBtn')?.addEventListener('click', () => {
-  switchMode('tools');
-  switchSubTool('scales');
-});
-document.getElementById('kbToScalesBtn')?.addEventListener('click', () => {
-  switchSubTool('scales');
 });
 document.getElementById('tunerGoDiagBtn')?.addEventListener('click', () => {
   const val = tunerTargetSelect?.value || 'auto';
@@ -1161,7 +1156,7 @@ async function startTuner() {
     tunerWindow = [];
     pendingNote = null;
     if (tunerToggleText) tunerToggleText.textContent = currentLang === 'zh' ? '停止检测' : 'Stop Detection';
-    els.tunerStatus.textContent = currentLang === 'zh' ? '正在监听… 唱一个长音，观察指针是否靠近中线。' : 'Listening... Hold a note and watch the needle center on 0.';
+    els.tunerStatus.textContent = trVF('正在监听…','Listening…');
 
     const buf = new Float32Array(tunerAnalyser.fftSize);
     const tick = () => {
@@ -1225,7 +1220,7 @@ function stopTuner() {
   if (tunerStream) tunerStream.getTracks().forEach((t) => t.stop());
   if(tunerAudioCtx&&tunerAudioCtx.state!=='closed')tunerAudioCtx.close().catch(()=>{});
   if (tunerToggleText) tunerToggleText.textContent = currentLang === 'zh' ? '开始检测' : 'Start Detection';
-  els.tunerStatus.textContent = currentLang === 'zh' ? '唱一个长音，观察指针是否靠近中线。' : 'Hold a steady note and watch the needle center on 0.';
+  els.tunerStatus.textContent = '';
 }
 
 els.tunerToggleBtn?.addEventListener('click', () => (tunerActive ? stopTuner() : startTuner()));
@@ -1401,10 +1396,9 @@ function drawPractice(){
   });
   daily.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
     if(i===0)switchMode('warmups');
-    else if(i===1)elVF('vfTuner').click();
-    else els.recordBtn.scrollIntoView({block:'center'});
+    else if(i===1){switchMode('tools');switchSubTool('pitch')}
+    else switchMode('diag');
   });
-  elVF('vfToday').textContent=t('今日练习 ','Daily ')+lines.filter((_,i)=>mask&(1<<i)).length+'/3';
   const records=getDiagnosisHistory().filter(r=>r.measurementVersion===4);
   const points=records.filter(r=>Number.isFinite(r.overallScore)&&['最近半音','Nearest semitone'].includes(r.reference)).slice(0,10).reverse();
   const stats=elVF('vfStats');
@@ -1414,14 +1408,6 @@ function drawPractice(){
   stats.querySelector('button').onclick=()=>{if(confirm(t('清除全部打卡？不删除录音。','Clear all check-ins? Recordings stay.'))){localStorage.removeItem('vfPracticeDays');drawPractice()}};
 }
 function setupPractice(){
-  const phone=matchMedia('(max-width:720px),(hover:none) and (max-height:500px)');
-  function positionShortcuts(){
-    const row=elVF('vfShortcuts'),daily=elVF('vfDaily');
-    if(phone.matches)elVF('vfCapture').after(row,daily);
-    else elVF('heroSub').after(row,daily);
-  }
-  positionShortcuts();
-  phone.addEventListener?.('change',positionShortcuts);
   const v=window.visualViewport;
   function fitKeyboard(){
     if(!v)return;
@@ -1441,10 +1427,6 @@ function setupPractice(){
   const t=trVF;
   elVF('vfRemember').checked=localStorage.getItem('vfKeep')==='1';
   elVF('vfRemember').onchange=e=>localStorage.setItem('vfKeep',e.target.checked?'1':'0');
-  elVF('vfToday').onclick=()=>{drawPractice();elVF('vfDaily').hidden=!elVF('vfDaily').hidden};
-  elVF('vfTuner').onclick=()=>{switchMode('tools');switchSubTool('pitch')};
-  elVF('vfLog').onclick=()=>switchMode('history');
-  elVF('vfSing').onclick=()=>switchMode('studio');
   document.addEventListener('vfHistory',drawPractice);
   window.addEventListener('pageshow',drawPractice);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawPractice()});
@@ -1496,10 +1478,6 @@ function setupPractice(){
 }
 
 function phoneLabels(){
-  const goal=goalSelect.value;
-  const mode=goal && goal!=='auto' ? goalSelect.selectedOptions[0]?.textContent||goal :
-    guide ? trVF('跟示范','Guide') : trVF('自由唱','Free');
-  elVF('vfMode').textContent=mode+(elVF('vfRemember').checked?trVF(' · 自动保存',' · Save on'):'');
   const first=lastReport?.issues?.[0];
   elVF('vfReplay').textContent=first?.timestamp
     ? trVF('▶ 回听 ','▶ Replay ')+first.timestamp
@@ -1507,11 +1485,6 @@ function phoneLabels(){
 }
 
 function setupPhone(){
-  for(const id of ['vfOptions','vfEffects','vfMetrics']){
-    const btn=elVF(id);
-    btn.onclick=()=>btn.setAttribute('aria-expanded',String(btn.getAttribute('aria-expanded')!=='true'));
-  }
-  elVF('vfRemember').addEventListener('change',phoneLabels);
   elVF('vfReplay').onclick=()=>seekAndPlayReportAudio(lastReport?.issues?.[0]?.timestampSec??0);
   elVF('vfRetry').onclick=()=>{
     elVF('vfCapture').scrollIntoView({block:'start',behavior:'instant'});
