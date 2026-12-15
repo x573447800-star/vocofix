@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="129" lang="zh-CN" class="dark">
+<html data-build="130" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#100e20" />
-  <link rel="manifest" href="./manifest.json?v=129" />
+  <link rel="manifest" href="./manifest.json?v=130" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="30-second vocal diagnosis with 4D coaching scores, red-flagged timestamp playback, note-by-note pitch audit, custom Rossini vocal scales & studio FX." />
   <meta property="og:type" content="website" />
@@ -1047,16 +1047,14 @@
               </div>
             </div>
             <p id="fxStatus" role="status" class="text-sm text-zinc-400"></p>
+            <input id="fxBeatUpload" type="file" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,.webm" hidden style="display:none" />
             <div class="mixActions">
               <button id="fxRecordBtn" type="button" data-i18n="fx_rec" class="px-4 py-2.5 rounded-xl mint-cta font-bold text-xs transition cursor-pointer">录制人声</button>
               <label class="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.1] cursor-pointer transition">
                 <span data-i18n="fx_up_vocal">上传人声</span>
                 <input id="fxVocalUpload" type="file" accept="audio/*" class="sr-only" />
               </label>
-              <label class="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.1] cursor-pointer transition">
-                <span data-i18n="fx_import_beat">+ 导入伴奏</span>
-                <input id="fxBeatUpload" type="file" accept="audio/*" class="sr-only" />
-              </label>
+              <button type="button" id="vfBeatLauncher" disabled class="px-4 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 text-xs font-semibold border border-white/[0.1] cursor-pointer transition">导入伴奏 · 曲库</button>
               <button id="fxPlayBtn" type="button" data-i18n="fx_preview" disabled class="px-4 py-2.5 rounded-xl bg-white text-zinc-950 disabled:opacity-40 font-bold text-xs transition cursor-pointer">▶ 预览混音</button>
               <button id="fxExportBtn" type="button" data-i18n="fx_export" disabled class="sm:ml-auto px-4 py-2.5 rounded-xl bg-[#61EFCA]/15 hover:bg-[#61EFCA]/25 disabled:opacity-40 text-[#61EFCA] border border-[#61EFCA]/30 font-bold text-xs transition cursor-pointer">导出 WAV</button>
             </div>
@@ -1078,7 +1076,7 @@
       <span data-i18n="privacy_note">隐私保障：所有声音均在你的浏览器本地安全分析，绝不外泄或出售。</span>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v128 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v130 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1155,6 +1153,6 @@
   </div>
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#6435be;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=129"></script>
+  <script type="module" src="./app.js?v=130"></script>
 </body>
 </html>

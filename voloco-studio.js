@@ -413,8 +413,12 @@ export function initVolocoStudio() {
   document.head.append(css);
   const make=(tag,txt='',cls='')=>{const el=document.createElement(tag);el.textContent=txt;el.className=cls;return el};
   const button=(txt,fn,cls='')=>{const b=make('button',txt,cls);b.type='button';b.onclick=fn;return b};
-  const launcher=button('',()=>openPicker(),beatUpload.closest('label').className);
-  beatUpload.closest('label').replaceWith(launcher);
+  const oldLabel=beatUpload.closest('label');
+  const launcher=document.getElementById('vfBeatLauncher')||button('',()=>openPicker(),oldLabel?.className||'');
+  if(oldLabel)oldLabel.replaceWith(launcher);
+  launcher.onclick=e=>{e.preventDefault();e.stopPropagation();openPicker()};
+  launcher.setAttribute('aria-haspopup','dialog');
+  launcher.disabled=false;
   const video=make('input');video.type='file';video.accept='video/*,.mov,.mp4,.m4v';
   beatUpload.accept='.mp3,.m4a,.wav,.aac,.flac,.ogg,.webm';
   for(const input of [beatUpload,video]){input.hidden=true;input.style.display='none';document.body.append(input)}
@@ -428,7 +432,7 @@ export function initVolocoStudio() {
   beatNameEl.parentElement.parentElement.after(track);
   let peaks=[],frame=0,importId=0,listId=0;
   function labels(){
-    launcher.textContent=beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('＋ 导入伴奏','＋ Import beat');
+    launcher.textContent=beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
     listen.textContent=isPlaying?tr('暂停','Pause'):tr('试听伴奏','Play beat');
     replace.textContent=tr('更换','Replace');
     seek.setAttribute('aria-label',tr('伴奏播放位置','Backing track position'));
@@ -500,7 +504,7 @@ export function initVolocoStudio() {
     const choose=input=>{picker.close();input.value='';input.click()};
     if(page==='home'){
       picker.append(
-        option(tr('从文件导入伴奏','Choose audio file'),tr('MP3、M4A、WAV · 在「文件」里搜索歌名或查看「下载」','MP3, M4A, WAV · Search Files or Downloads'),()=>choose(beatUpload),'vfLead'),
+        option(tr('从文件导入伴奏','Choose audio file'),tr('MP3、M4A、WAV · 若弹出系统菜单，请点「选取文件」','MP3, M4A, WAV · Search Files or Downloads'),()=>choose(beatUpload),'vfLead'),
         option(tr('从视频提取音频','Extract audio from video'),tr('选择带声音的 MP4 或 MOV，兼容性取决于浏览器','MP4 or MOV with audio, where supported'),()=>choose(video)),
         option(tr('最近使用','Recently used'),tr('快速打开最近 5 首','Open the last 5 tracks'),()=>openPicker('recent')),
         option(tr('我的伴奏库','My backing tracks'),tr('查找、试听或移除已保存的伴奏','Find, preview or remove saved tracks'),()=>openPicker('all')),

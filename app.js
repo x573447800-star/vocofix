@@ -9,8 +9,8 @@ import {
   openWarmupModalById,
   initMetronome,
 } from './suno-features.js?v=128';
-import { initVolocoStudio } from './voloco-studio.js?v=121';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=121';
+import { initVolocoStudio } from './voloco-studio.js?v=130';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=130';
 import { FULL_I18N } from './i18n.js?v=129';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
