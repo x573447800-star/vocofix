@@ -420,8 +420,10 @@ export function initVolocoStudio() {
   launcher.setAttribute('aria-haspopup','dialog');
   launcher.disabled=false;
   const video=make('input');video.type='file';video.accept='video/*,.mov,.mp4,.m4v';
-  beatUpload.accept='.mp3,.m4a,.wav,.aac,.flac,.ogg,.webm';
-  for(const input of [beatUpload,video]){input.hidden=true;input.style.display='none';document.body.append(input)}
+  // iOS treats audio/* and some extensions (notably .webm) as movie capture.
+  beatUpload.accept='audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/flac,audio/aiff,audio/x-aiff,audio/x-caf,audio/ogg';
+  const unfiltered=make('input');unfiltered.type='file'; // no accept: include uncommon file types
+  for(const input of [beatUpload,video,unfiltered]){input.hidden=true;input.style.display='none';document.body.append(input)}
   const track=make('section');track.id='vfTrack';track.hidden=true;
   const wave=make('canvas');wave.width=900;wave.height=108;wave.setAttribute('aria-hidden','true');
   const seek=make('input');seek.type='range';seek.min='0';seek.step='0.01';seek.value='0';
@@ -504,10 +506,11 @@ export function initVolocoStudio() {
     const choose=input=>{picker.close();input.value='';input.click()};
     if(page==='home'){
       picker.append(
-        option(tr('从文件导入伴奏','Choose audio file'),tr('MP3、M4A、WAV · 若弹出系统菜单，请点「选取文件」','MP3, M4A, WAV · Search Files or Downloads'),()=>choose(beatUpload),'vfLead'),
+        option(tr('选择音频文件','Choose audio file'),tr('MP3、M4A、WAV 等 · 在「文件」里搜索歌名','MP3, M4A, WAV · Search Files or Downloads'),()=>choose(beatUpload),'vfLead'),
+        option(tr('找不到伴奏？显示所有文件','Browse all files'),tr('不限制格式。若出现菜单，点「选取文件」，再从「浏览」选择 iCloud 云盘或「我的 iPhone」。','No filter. Choose Files, then Browse to iCloud Drive or On My iPhone.'),()=>choose(unfiltered)),
         option(tr('从视频提取音频','Extract audio from video'),tr('选择带声音的 MP4 或 MOV，兼容性取决于浏览器','MP4 or MOV with audio, where supported'),()=>choose(video)),
-        option(tr('最近使用','Recently used'),tr('快速打开最近 5 首','Open the last 5 tracks'),()=>openPicker('recent')),
-        option(tr('我的伴奏库','My backing tracks'),tr('查找、试听或移除已保存的伴奏','Find, preview or remove saved tracks'),()=>openPicker('all')),
+        option(tr('最近使用','Recently used'),tr('最近导入的 5 首，不含手机里的其他文件','Open the last 5 tracks'),()=>openPicker('recent')),
+        option(tr('我的伴奏库','My backing tracks'),tr('仅显示导入过的伴奏，可试听或移除','Find, preview or remove saved tracks'),()=>openPicker('all')),
         make('p',tr('导入后自动保存在本机浏览器，只保存音频。清除网站数据会移除伴奏，请保留原文件。','Audio is saved in this browser only. Clearing site data removes it. Keep your originals.')));
       return;
     }
@@ -618,7 +621,7 @@ export function initVolocoStudio() {
       if(!audio)audio=await decode(file);
       if(!audio?.duration)throw Error('empty');
     }catch{
-      if(active())statusEl.textContent=fromVideo?tr('未能提取音频。请确认视频有声音，或先转为 MP3 / M4A。','No readable audio. Try an MP3 or M4A instead.'):tr('无法读取伴奏，请试试 MP3、M4A 或 WAV。','Try an MP3, M4A or WAV.');
+      if(active())statusEl.textContent=fromVideo?tr('未能提取音频。请确认视频有声音，或先转为 MP3 / M4A。','No readable audio. Try an MP3 or M4A instead.'):tr('无法解码这个文件。请先在「文件」中下载完整音频并确认能播放，或转为 MP3、M4A、WAV。','Try an MP3, M4A or WAV.');
       return;
     }
     if(!active())return;
@@ -635,6 +638,14 @@ export function initVolocoStudio() {
     }
   }
   beatUpload.onchange=()=>{const file=beatUpload.files[0];return loadBeat(file,/^video\//.test(file?.type||''))};
+  unfiltered.onchange=()=>{
+    const file=unfiltered.files?.[0];
+    if(!file)return;
+    if(/^image\//i.test(file.type)||/\.(zip|rar|7z|pdf|docx?|jpe?g|png|heic)$/i.test(file.name)){
+      statusEl.textContent=tr('请选择音频文件。压缩包请先在「文件」里解压。','Select audio. Unzip archives in Files first.');return;
+    }
+    return loadBeat(file,/^video\//i.test(file.type)||/\.(mp4|mov|m4v|webm)$/i.test(file.name));
+  };
   video.onchange=()=>loadBeat(video.files[0],true);
 
   let endTimer;
