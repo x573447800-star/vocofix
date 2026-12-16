@@ -195,3 +195,28 @@
  #vfCapture #vfKeepRow label{font-size:13px}
  #vfMix:has(#vfTrack:not([hidden])) #vfTracks{order:-2}
 }
+
+/* The compact bottom navigation has its own artwork. */
+#rail #primaryNav .vf-dock-icon{display:none}
+@media(max-width:900px),(hover:none) and (max-height:500px){
+  #rail #primaryNav .nav-btn>svg:first-child{display:none}
+  #rail #primaryNav .nav-btn{--dock-ink:#bbb9d0;--dock-focus:#c5adff;background:transparent;color:var(--dock-ink);font-size:13px;font-weight:600;line-height:17px;gap:3px}
+  html.theme-light #rail #primaryNav .nav-btn{--dock-ink:#5e5973;--dock-focus:#6436c7}
+  #rail #primaryNav .nav-btn .vf-dock-icon{
+    display:block;flex:none;box-sizing:content-box;width:26px;height:26px;padding:4px 14px;border-radius:20px;
+    color:inherit;stroke-width:2.15;transition:transform .16s ease,box-shadow .16s ease
+  }
+  #rail #primaryNav .nav-btn .vf-accent{color:var(--tone)}
+  #rail #primaryNav .nav-btn.top-tab-active{color:var(--dock-focus);font-weight:750;background:transparent}
+  #rail #primaryNav .nav-btn.top-tab-active .vf-dock-icon{
+    background:linear-gradient(115deg,#583bd2 0%,#8040db 60%,#a638be 100%);color:#fff;
+    box-shadow:0 3px 9px #6b3ec82e,inset 0 1px 0 #ffffff38
+  }
+  #rail #primaryNav .nav-btn.top-tab-active .vf-accent{color:#fff}
+  #rail #primaryNav .nav-btn:focus-visible{outline:2px solid var(--dock-focus);outline-offset:-2px}
+  @media (prefers-reduced-motion:no-preference){#rail #primaryNav .nav-btn:active .vf-dock-icon{transform:scale(.92)}}
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:960px){
+  #rail #primaryNav .nav-btn{gap:6px}
+  #rail #primaryNav .nav-btn .vf-dock-icon{width:22px;height:22px;padding:4px 9px}
+}
