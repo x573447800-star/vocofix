@@ -1,18 +1,18 @@
-const CACHE_NAME = 'vocofix-app-v135';
+const CACHE_NAME = 'vocofix-app-v136';
 const CORE_ASSETS = [
-  './index.html?v=135',
+  './index.html?v=136',
   './layout.css?v=128',
   './studio.css?v=123',
-  './manifest.json?v=135',
+  './manifest.json?v=136',
   './voco-icon.svg?v=128',
   './apple-touch-icon.png?v=128',
   './icon-192.png?v=128',
   './icon-512.png?v=128',
-  './app.js?v=133',
+  './app.js?v=136',
   './mic.js?v=133',
   './take-pair.js?v=133',
   './i18n.js?v=133',
-  './practice.css?v=135',
+  './practice.css?v=136',
   './privacy.html',
   './coach-engine.js?v=133',
   './suno-features.js?v=133',
@@ -46,7 +46,7 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=135)) url.searchParams.set('v','135');
+    if(!(Number(url.searchParams.get('v'))>=136)) url.searchParams.set('v','136');
     event.respondWith((async()=>{
       try {
         const res=await fetch(url,{cache:'no-store'});
