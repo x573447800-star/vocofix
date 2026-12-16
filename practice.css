@@ -220,3 +220,53 @@
   #rail #primaryNav .nav-btn{gap:6px}
   #rail #primaryNav .nav-btn .vf-dock-icon{width:22px;height:22px;padding:4px 9px}
 }
+
+/* Analysis: recorder, comparison controls, and local saving. */
+#workArea #diagPanel #vfCapture{
+ display:flex;flex-direction:column;align-items:stretch;gap:0;
+ max-width:640px;margin:0 auto;padding:12px clamp(14px,4vw,26px) 16px;
+ border-radius:24px;box-shadow:none
+}
+#vfCapture>*{margin:0!important;min-width:0}
+#vfCapture #vfStatusRow{order:0;min-height:44px;gap:5px}
+#vfCapture #vfStatusRow>div:last-child{margin-left:auto}
+#vfCapture:not(.busy) #vfStatusRow>div:last-child>div{display:none}
+#vfCapture #vfStatusRow #sampleDemoBtn{padding:0 4px;min-height:44px;background:none;border:0;color:var(--text-sub);font-size:13px}
+#vfCapture #vfWave{order:1;background:transparent!important;border:0!important;box-shadow:none}
+#vfCapture #vfWave canvas{height:clamp(86px,14svh,146px)}
+#vfCapture #vfClock{order:2;padding:5px 0 18px;line-height:1.15;font-variant-numeric:tabular-nums}
+#vfCapture #timerDisplay{font-size:clamp(30px,6vw,38px);letter-spacing:-.04em}
+#vfCapture #vfClock>span+span{font-size:14px;color:var(--text-dim)}
+#diagPanel #vfCapture #vfActions{order:3;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;padding:0}
+#diagPanel #vfCapture #vfActions>*{min-width:0;min-height:52px;padding:10px 4px;gap:6px;border-radius:15px;font-size:15px}
+#diagPanel #vfCapture #vfActions svg{display:block;width:17px;height:17px;color:inherit}
+#vfCapture #vfInputs{order:4;gap:0;padding:5px 0 1px}
+#vfCapture #vfInputs .vfFlex>button:first-child{border:0;background:none;font-size:13px;font-weight:500;min-height:44px;color:var(--text-sub)}
+#vfCapture #vfInputs .vfFlex>button:first-child:hover{color:var(--tone2)}
+#vfCapture #vfInputs :is(#vfTestResult,#vfGuideInfo):empty{display:none}
+#vfCapture #vfTargets{order:5;display:flex;justify-content:space-between;align-items:center;gap:6px;border-top:1px solid var(--border-soft);padding:6px 0 0;font-size:14px}
+#vfCapture #vfTargets select{background:transparent!important;box-shadow:none!important;border:0!important;min-height:44px;max-width:100%;padding:5px 4px;margin-left:auto;text-align:right;font-size:15px}
+#vfCapture #playGoalBtn{min-height:44px;margin-left:auto}
+#vfCapture #vfKeepRow{order:6;padding:0}
+#vfCapture #vfKeepRow label{width:100%;display:flex;flex-direction:row-reverse;justify-content:space-between;gap:10px;align-items:center;min-height:44px;font-size:14px;color:var(--text-sub);cursor:pointer}
+#vfCapture #vfRemember{appearance:none;-webkit-appearance:none;flex-shrink:0;width:40px;height:24px;border:0;border-radius:16px;margin:0;background:radial-gradient(circle at 12px center,#fff 9px,transparent 10px),#8886a280;cursor:pointer}
+#vfCapture #vfRemember:checked{background:radial-gradient(circle at 28px center,#fff 9px,transparent 10px),#7446df}
+#vfCapture #vfRemember:focus-visible{outline:2px solid var(--tone2);outline-offset:3px}
+#vfCapture #vfPrivacy{order:7;text-align:center;color:var(--text-dim);font-size:12px;line-height:1.5;padding:8px 0 0}
+#vfCapture.busy :is(#vfInputs,#vfTargets,#vfKeepRow,#vfPrivacy,#sampleDemoBtn,#vfActions label){display:none!important}
+#vfCapture.busy #recordBtn{grid-column:1/-1}
+#diagPanel #vfJoin{display:flex;justify-content:center;margin:8px auto 0}
+#diagPanel #unlockPlanBtn{background:none;border:0;min-height:44px;font-size:13px;color:var(--text-dim);cursor:pointer}
+#diagPanel #unlockPlanBtn:hover{text-decoration:underline}
+#diagPanel:has(#vfCapture.busy) #vfJoin{display:none}
+#workArea main:has(#diagPanel:not(.hidden))>footer{margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px 16px;padding:4px 0;flex-wrap:wrap}
+#workArea main:has(#diagPanel:not(.hidden))>footer :is(.vfFlex a:not(:first-child),[data-i18n="privacy_note"]){display:none}
+#workArea main:has(#diagPanel:not(.hidden))>footer .vfFlex a:first-child{border:0;background:none;font-size:12px;padding:0;font-weight:400}
+#workArea main:has(#diagPanel:not(.hidden))>footer>div{padding:0;margin:0;gap:12px;font-size:12px}
+@media(max-width:360px){#diagPanel #vfCapture #vfActions svg{display:none}#vfCapture #vfWave canvas{height:72px}}
+@media(max-height:500px) and (orientation:landscape){
+ #workArea #diagPanel #vfCapture{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;align-items:center}
+ #vfCapture #vfWave{grid-column:1;grid-row:2/4}
+ #vfCapture #vfClock,#vfCapture #vfActions{grid-column:2}
+ #vfCapture :is(#vfInputs,#vfTargets,#vfKeepRow,#vfPrivacy,#vfStatusRow){grid-column:1/-1}
+}
