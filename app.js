@@ -526,9 +526,50 @@ function renderNoteAuditTable(history) {
 // ======================== 渲染完整 4 维报告 ========================
 let hasRenderedReport = false;
 
+function renderFour(r){
+  const t=trVF, change=r.levelChange, issue=k=>r.issues.find(i=>i.key===k);
+  const pitch=issue('pitch'), hold=issue('hold'), jump=issue('jump');
+  const cents=r.rows.find(x=>x.start.toFixed(2)===pitch?.timestampSec.toFixed(2))?.cents;
+  const free=r.goal==null && ['最近半音','Nearest semitone'].includes(r.reference);
+  const off=pitch && Math.abs(cents)>25;
+  const focus=!r.usable?t('人声太短，请清唱 5 秒','Sing solo for 5 seconds'):
+    off&&free?t('音准 · 先听与最近半音的差别','Pitch · Compare to nearest semitone'):off?t('先练音准 · 回听偏差最大的音','Pitch · Replay the largest offset'):
+    Math.abs(change)>=5?t('先练气息 · 试着唱稳尾音','Breath · Try an even ending'):
+    jump?t('先听换声 · 留意音色是否连贯','Register · Listen for a change in tone'):
+    t('再唱一次 · 对比长音','Repeat and compare a held note');
+  elVF('vFocus').textContent=focus;
+  const lines=elVF('vAdvice').children;
+  function show(i,label,tip,mark){
+    const line=lines[i], btn=line.querySelector('button');
+    line.querySelector('strong').textContent=label;
+    line.querySelector('p').textContent=tip;
+    btn.hidden=!mark;
+    btn.textContent=mark?'▶ '+mark.timestamp:'';
+    btn.onclick=mark?()=>seekAndPlayReportAudio(mark.timestampSec):null;
+  }
+  show(0,pitch?r.reference+' · '+(cents>0?'+' : '')+cents+'¢':t('可比音段不足','Need more notes'),
+    !pitch?t('先听对照音，再用「啊」模唱 3 秒。','Listen, then echo on “ah” for 3 seconds.'):
+    free&&!off?t('轻哼后再唱。核对原曲旋律需导入示范。','Hum, then sing. Load a guide to check melody.'):
+    free?t('若要唱稳这个半音，轻哼后再唱'+(cents>0?'低':'高')+'一点。','To match this semitone, sing slightly '+(cents>0?'lower.':'higher.')):
+    off?(cents>0?t('这个音偏高。先哼准，再轻轻唱低一点。','Sharp here. Hum the target, then sing slightly lower.'):t('这个音偏低。先哼准，再轻轻唱高一点。','Flat here. Hum the target, then sing slightly higher.')):
+    t('贴近对照音。换成歌词，保持同样音高。','Close to target. Keep the pitch when adding lyrics.'),pitch);
+  show(1,change==null?t('需要长音','Hold a note'):t('尾音音量 ','End level ')+(change>0?'+':'')+change+' dB',
+    change==null?t('麦距不变，用「呜」平稳唱 3 秒。','Hold “oo” for 3 seconds at a fixed mic distance.'):
+    change<=-5?t('若非刻意渐弱，试着让最后一拍和前面一样响。','If the fade was unintended, keep the last beat even.'):
+    change>=5?t('若非刻意渐强，收尾时少推一点气。','If the swell was unintended, ease off at the end.'):
+    t('保持麦距，延长一拍，听音量能否保持平稳。','Keep mic distance fixed. Add a beat at steady volume.'),hold);
+  show(2,t('自查 · 录音无法测量','Self-check only'),
+    t('轻哼「嗯」再开口唱「啊」。若喉咙发紧，减小音量，别刻意压喉。','Hum, then open to “ah”. If tight, sing softer without forcing the larynx down.'));
+  show(3,jump?t('跳进回听','Check a leap'):t('滑音自查','Try a glide'),
+    jump?t('跳进不等于破音。若音色突然断开，换「呜」轻滑过去。','A leap can be intentional. If the tone breaks, slide through on “oo”.'):
+    t('用「呜」从低到高再滑回来，听衔接处是否突然变重。','Glide up and back on “oo”. Listen for a sudden heavier tone.'),jump);
+}
+
 function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true) {
   hasRenderedReport = true;
   lastReport = report;
+  if(shouldScroll) elVF('vDetails').open=false;
+  renderFour(report);
   phoneLabels();
   lastPitchHistory = historySnapshot.slice();
 
