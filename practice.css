@@ -292,3 +292,26 @@
 #reportSection #vDetails{margin-top:6px}
 #vDetails summary{cursor:pointer;text-align:center;padding:14px;font-size:14px;color:var(--text-sub)}
 #vDetails>div{margin-bottom:12px}
+
+/* Guided voice check */
+#diagPanel #vfCheck30{
+ display:flex;align-items:center;gap:13px;max-width:640px;margin:0 auto 12px;
+ padding:14px clamp(15px,4vw,25px);border-radius:21px;text-decoration:none;color:#fff;
+ background:linear-gradient(110deg,#5142c7,#7132bd 60%,#aa2b80)
+}
+#vfCheck30 .checkDial{width:40px;height:40px;color:#bcfff6}
+#vfCheck30 svg{flex:none}
+#vfCheck30 span{display:grid;gap:2px;flex:1;line-height:1.4}
+#vfCheck30 b{font-size:17px;font-weight:680}
+#vfCheck30 small{font-size:13px;color:#f3edff}
+#vfCheck30:is(:hover,:focus-visible){filter:brightness(1.1)}
+#vfCheck30:focus-visible{outline:3px solid var(--text-main);outline-offset:3px}
+#vfCheck30:active{filter:brightness(.94)}
+#diagPanel:has(#vfCapture.busy) #vfCheck30{display:none}
+#vfCheckDialog{
+ position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
+ margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;background:#100e20;color:#fff
+}
+#vfCheckDialog::backdrop{background:#100e20}
+html:has(#vfCheckDialog[open]){overflow:hidden}
+@media(max-height:700px){#diagPanel #vfCheck30{margin-bottom:8px;padding-block:9px}#vfCheck30 .checkDial{width:34px;height:34px}}

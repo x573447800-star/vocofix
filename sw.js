@@ -1,19 +1,21 @@
-const CACHE_NAME = 'vocofix-app-v139';
+const CACHE_NAME = 'vocofix-app-v140';
 const CORE_ASSETS = [
-  './index.html?v=139',
+  './index.html?v=140',
+  './check30.html?v=140',
+  './check30.js?v=140',
   './layout.css?v=128',
   './studio.css?v=123',
-  './manifest.json?v=139',
+  './manifest.json?v=140',
   './voco-icon.svg?v=128',
   './apple-touch-icon.png?v=128',
   './icon-192.png?v=128',
   './icon-512.png?v=128',
-  './app.js?v=139',
+  './app.js?v=140',
   './practice-audio.js?v=139',
   './mic.js?v=133',
   './take-pair.js?v=133',
   './i18n.js?v=133',
-  './practice.css?v=139',
+  './practice.css?v=140',
   './privacy.html',
   './coach-engine.js?v=133',
   './suno-features.js?v=139',
@@ -47,13 +49,22 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=139)) url.searchParams.set('v','139');
+    if(!(Number(url.searchParams.get('v'))>=140)) url.searchParams.set('v','140');
     event.respondWith((async()=>{
       try {
         const res=await fetch(url,{cache:'no-store'});
         if(res.ok) return res;
       } catch {}
       return (await caches.match(shell.href,{cacheName:CACHE_NAME})) || Response.error();
+    })());
+  } else if(req.mode==='navigate' && url.pathname===new URL('./check30.html',scope).pathname) {
+    // An existing classroom QR has no version query. Keep it usable offline too.
+    event.respondWith((async()=>{
+      try {
+        const res=await fetch(req,{cache:'no-store'});
+        if(res.ok)return res;
+      }catch{}
+      return (await caches.match(new URL('./check30.html?v=140',scope).href,{cacheName:CACHE_NAME})) || Response.error();
     })());
   } else if(assets.has(req.url)) {
     event.respondWith(caches.match(req,{cacheName:CACHE_NAME}).then(hit=>hit || fetch(req)));

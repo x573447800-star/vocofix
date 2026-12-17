@@ -1536,3 +1536,48 @@ function setupPhone(){
   };
   phoneLabels();
 }
+
+// Keep the free recording and its report mounted while the guided check is open.
+const checkEntry=elVF('vfCheck30'), checkDialog=elVF('vfCheckDialog');
+let showVoiceCheck;
+async function openVoiceCheck(){
+  if(isRecording || els.recordBtn.disabled || checkDialog.open )return;
+  if(volocoCtrl?.protectCapture())return;
+  stopMicTest();
+  elVF('vfGuidePlay').pause();
+  els.reportAudioPlayer.pause();
+  stopHistoryAudio();
+  checkDialog.showModal();
+  if(!history.state?.voiceCheck)history.pushState({voiceCheck:true},'','#check30');
+  if(!showVoiceCheck){
+    const host=elVF('vfCheckHost');
+    host.textContent=trVF('正在打开体检…','Loading…');
+    try{
+      const {mountVoiceCheck}=await import('./check30.js?v=140');
+      showVoiceCheck??=mountVoiceCheck(host,checkDialog);
+    }catch{
+      if(checkDialog.open){
+        checkDialog.close();
+        location.assign(checkEntry.href);
+      }
+      return;
+    }
+  }
+  if(checkDialog.open)showVoiceCheck();
+}
+checkDialog.addEventListener('close',()=>{
+  if(history.state?.voiceCheck)history.back();
+});
+window.addEventListener('popstate',()=>{
+  if(history.state?.voiceCheck)openVoiceCheck();
+  else if(checkDialog.open)checkDialog.close();
+});
+if(location.hash==='#check30' && checkDialog.showModal){
+  history.replaceState(null,'',location.pathname+location.search);
+  openVoiceCheck();
+}
+checkEntry.addEventListener('click',e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!checkDialog.showModal)return;
+  e.preventDefault();
+  openVoiceCheck();
+});
