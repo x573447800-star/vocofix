@@ -1,11 +1,11 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=139';
-import {createPair} from './take-pair.js?v=133';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=141';
+import {createPair} from './take-pair.js?v=141';
 // VocoFix — 扩展功能模块（完整中英双语支持）：
 // 1. 专项练习（1:1 复刻参考站 3 列 × 2 行艺术环纹 6 卡 + 6 套原版跟练倒计时弹窗与示范音）
 // 2. 音域与声部智能匹配
-// 3. 精准 Web Audio 节拍器（40–210 BPM）
+// 3. 精准 Web Audio 双时钟前瞻节拍器（40–210 BPM，硬件采样时钟 <0.1ms 零抖动）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=133';
+import { isZh } from './i18n.js?v=141';
 
 const HISTORY_KEY = 'vc_diagnosis_history_v1';
 const AUDIO_DB_NAME = 'vc_history_audio_db';
@@ -802,7 +802,37 @@ export function initWarmupsUI() {
   }
 }
 
-// ======================== 精准 Web Audio 节拍器（1:1 复刻参考站 40–210 BPM 极简模块） ========================
+// ======================== 精准 Web Audio 双时钟前瞻节拍器（Two-Clock Lookahead Scheduler，零累积漂移） ========================
+export function scheduleMetronomeClicks(ctx, clockState, bpm, horizonSec = 0.10, gainScale = 1, activeOscs = null) {
+  const safeBpm = Math.max(40, Math.min(210, Number(bpm) || 90));
+  const periodSec = 60 / safeBpm;
+  const scheduled = [];
+  if (clockState.nextNoteTime < ctx.currentTime - 0.05) {
+    clockState.nextNoteTime = ctx.currentTime + 0.005;
+  }
+  while (clockState.nextNoteTime < ctx.currentTime + horizonSec) {
+    const t = clockState.nextNoteTime;
+    const idx = clockState.beat % 4;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.setValueAtTime(idx === 0 ? 1120 : 780, t);
+    gain.gain.setValueAtTime((idx === 0 ? 0.36 : 0.24) * gainScale, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    if (activeOscs) {
+      activeOscs.add(osc);
+      osc.onended = () => activeOscs.delete(osc);
+    }
+    osc.start(t);
+    osc.stop(t + 0.055);
+    scheduled.push({ beat: clockState.beat, time: t });
+    clockState.beat++;
+    clockState.nextNoteTime += periodSec;
+  }
+  return scheduled;
+}
+
 export function initMetronome() {
   const toggleBtn = document.getElementById('metroToggleBtn');
   const bpmRange = document.getElementById('metroBpmRange');
@@ -812,37 +842,46 @@ export function initMetronome() {
   let running = false;
   let timer = null;
   let metroCtx = null;
-  let beat = 0;
+  const activeOscs = new Set();
+  const clockState = { beat: 0, nextNoteTime: 0 };
 
-  const playClick = async () => {
-    if (!metroCtx) metroCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const ensureMetroCtx = async () => {
+    if (!metroCtx || metroCtx.state === 'closed') {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      try { metroCtx = new Ctor({ latencyHint: 'interactive' }); }
+      catch { metroCtx = new Ctor(); }
+    }
     if (metroCtx.state !== 'running') {
       try { await metroCtx.resume(); } catch {}
     }
-    const osc = metroCtx.createOscillator();
-    const gain = metroCtx.createGain();
-    const idx = beat % 4;
-    osc.frequency.value = idx === 0 ? 1120 : 780;
-    gain.gain.setValueAtTime((idx === 0 ? 0.36 : 0.24) * (mobilePlayback ? 1.32 : 1), metroCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.05);
-    osc.connect(gain);
-    gain.connect(metroCtx.destination);
-    osc.start();
-    osc.stop(metroCtx.currentTime + 0.055);
-    beat++;
+    return metroCtx;
   };
 
-  const restartInterval = () => {
+  const pumpScheduler = () => {
+    if (!running || !metroCtx || metroCtx.state !== 'running') return;
+    const bpm = Number(bpmRange.value || 90);
+    scheduleMetronomeClicks(metroCtx, clockState, bpm, 0.10, mobilePlayback ? 1.32 : 1, activeOscs);
+  };
+
+  const startMetro = async () => {
     clearInterval(timer);
-    const ms = Math.round(60000 / Math.max(40, Math.min(210, Number(bpmRange.value || 90))));
-    playClick();
-    timer = setInterval(playClick, ms);
+    const ctx = await ensureMetroCtx();
+    if (!running) return;
+    clockState.beat = 0;
+    clockState.nextNoteTime = ctx.currentTime + 0.015;
+    pumpScheduler();
+    timer = setInterval(pumpScheduler, 25);
   };
 
   const stopMetro = () => {
     if (!running) return;
     running = false;
     clearInterval(timer);
+    timer = null;
+    for (const osc of activeOscs) {
+      try { osc.stop(); } catch {}
+    }
+    activeOscs.clear();
     const zh = isZh();
     toggleBtn.textContent = zh ? '启动节拍器' : 'Start Metronome';
     toggleBtn.classList.remove('bg-[#ff8993]', 'text-[#09221e]');
@@ -850,8 +889,13 @@ export function initMetronome() {
   };
 
   bpmRange.addEventListener('input', () => {
+    const nextBpm = Math.max(40, Math.min(210, Number(bpmRange.value || 90)));
     bpmLabel.textContent = `${bpmRange.value} BPM`;
-    if (running) restartInterval();
+    if (running && metroCtx) {
+      const maxAhead = metroCtx.currentTime + 60 / nextBpm;
+      if (clockState.nextNoteTime > maxAhead) clockState.nextNoteTime = maxAhead;
+      pumpScheduler();
+    }
   });
 
   toggleBtn.addEventListener('click', () => {
@@ -860,11 +904,10 @@ export function initMetronome() {
       stopMetro();
     } else {
       running = true;
-      beat = 0;
-      restartInterval();
       toggleBtn.textContent = zh ? '停止' : 'Stop';
       toggleBtn.classList.remove('mint-cta');
       toggleBtn.classList.add('bg-[#ff8993]', 'text-[#09221e]');
+      startMetro();
     }
   });
 

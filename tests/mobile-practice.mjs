@@ -58,7 +58,7 @@ let replay=-1,takes=0;
 const goal={value:'auto'};
 const setup=new Function('elVF','goalSelect','els','seekAndPlayReportAudio',
   'const trVF=(a,b)=>a,guide=null,lastReport={issues:[{timestamp:"00:03",timestampSec:3}]};let isRecording=false;'+
-  app.slice(app.indexOf('function phoneLabels()'))+
+  app.slice(app.indexOf('function phoneLabels()'),app.indexOf('// Keep the free recording'))+
   ';setupPhone();return {busy(){isRecording=true},phoneLabels}')(get,goal,{recordBtn:{click(){takes++}}},sec=>replay=sec);
 get('vfReplay').onclick();assert.equal(replay,3);
 get('vfRetry').onclick();setup.busy();get('vfRetry').onclick();assert.equal(takes,1);

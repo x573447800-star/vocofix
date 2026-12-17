@@ -1,8 +1,8 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=139';
-import { primeAudio, getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
-// VocoFix v129 — 双引擎声乐练习室核心交互引擎（DSP 声学显微镜 + Cloudflare Worker Gemini 联合真听音 + 5合1练声工具 + PWA）
-import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=133';
-import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=133';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=141';
+import { primeAudio, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=141';
+// VocoFix v141 — 双引擎声乐练习室核心交互引擎（Google Web Audio 端侧保真与低延迟同步 + DSP 声学显微镜 + PWA）
+import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=141';
+import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=141';
 import {
   getDiagnosisHistory, saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=139';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=133';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=139';
-import { FULL_I18N } from './i18n.js?v=133';
+} from './suno-features.js?v=141';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=141';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=141';
+import { FULL_I18N } from './i18n.js?v=141';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -688,8 +688,10 @@ function failedCapture(err,phase){
   els.recordBtnText.textContent=trVF('开始录音','Start Recording');
   els.recordBtn.classList.remove('pulse-ring');
   els.livePitchOverlay?.classList.add('hidden');
+  if (recWakeHeld) { recWakeHeld = false; releaseWakeLock(); }
   els.statusText.textContent=micHint(err,currentLang==='zh',phase);
 }
+let recWakeHeld = false;
 async function startRecording() {
   stopMicTest();elVF('vfTestResult').textContent='';
   let phase='input';
@@ -697,11 +699,12 @@ async function startRecording() {
   els.recordBtn.disabled=true;resetAI();analyzeReqSeq++;
   try {
     els.statusText.textContent=trVF('正在请求麦克风权限…','Requesting microphone…');
-    phase='audio';audioCtx=primeAudio();phase='input';
-    mediaStream=await getMic();phase='audio';
+    phase='audio';audioCtx=primeAudio(true);muteSink(audioCtx);phase='input';
+    mediaStream=await getMic(false);phase='audio';
     if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());audioCtx.close().catch(()=>{});return}
     await resumeMic(audioCtx);
     if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());audioCtx.close().catch(()=>{});return}
+    const trackDiag = inspectInputTrack(mediaStream, currentLang === 'zh');
     const source = audioCtx.createMediaStreamSource(mediaStream);
     analyser = audioCtx.createAnalyser();
     analyser.fftSize = 4096;
@@ -714,6 +717,8 @@ async function startRecording() {
     mediaRecorder.onerror=e=>{if(isRecording)failedCapture(e.error||new Error('Recorder error'),'encoder')};
     mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
     mediaRecorder.start();phase="analysis";
+    recWakeHeld = true;
+    holdWakeLock();
     captureUI(true);
     const takeRecorder=mediaRecorder;
     takeRecorder.onstop=()=>{if(isRecording&&mediaRecorder===takeRecorder)stopRecording()};
@@ -724,7 +729,7 @@ async function startRecording() {
     els.recordBtnText.textContent = currentLang === 'zh' ? '停止并生成报告' : 'Stop & Diagnose';
     els.recordBtn.classList.add('pulse-ring');
     els.livePitchOverlay?.classList.remove('hidden');
-    els.statusText.textContent = currentLang === 'zh' ? '正在录音监听… 清唱 10–30 秒' : 'Recording... Sing 10–30 seconds';
+    els.statusText.textContent = trackDiag.warning || (currentLang === 'zh' ? '正在录音监听… 清唱 10–30 秒' : 'Recording... Sing 10–30 seconds');
 
     const buf = new Float32Array(analyser.fftSize);
     const loop = () => {
@@ -769,6 +774,7 @@ async function startRecording() {
 async function stopRecording() {
   if (!isRecording) return;
   isRecording = false;
+  if (recWakeHeld) { recWakeHeld = false; releaseWakeLock(); }
   els.recordBtn.disabled=true;
   captureUI(false);
   try{
@@ -1181,26 +1187,30 @@ function renderDetectedNotes() {
     : (zh ? `已测音域 ${lo} – ${hi}` : `Detected Range ${lo} – ${hi}`);
 }
 
+let tunerWakeHeld = false;
 async function startTuner() {
   let phase='input';els.tunerToggleBtn.disabled=true;
   try {
-    phase='audio';tunerAudioCtx=primeAudio();phase='input';
-    tunerStream=await getMic();
+    phase='audio';tunerAudioCtx=primeAudio(true);muteSink(tunerAudioCtx);phase='input';
+    tunerStream=await getMic(false);
     if(document.hidden||elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerStream.getTracks().forEach(t=>t.stop());tunerAudioCtx.close().catch(()=>{});return}
     phase='audio';
 
     await resumeMic(tunerAudioCtx);phase="analysis";
     if(document.hidden||elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerActive=true;stopTuner();return}
+    const trackDiag = inspectInputTrack(tunerStream, currentLang === 'zh');
     const source = tunerAudioCtx.createMediaStreamSource(tunerStream);
     tunerAnalyser = tunerAudioCtx.createAnalyser();
     tunerAnalyser.fftSize = 4096;
     source.connect(tunerAnalyser);
 
     tunerActive = true;
+    tunerWakeHeld = true;
+    holdWakeLock();
     tunerWindow = [];
     pendingNote = null;
     if (tunerToggleText) tunerToggleText.textContent = currentLang === 'zh' ? '停止检测' : 'Stop Detection';
-    els.tunerStatus.textContent = trVF('正在监听…','Listening…');
+    els.tunerStatus.textContent = trackDiag.warning || trVF('正在监听…','Listening…');
 
     const buf = new Float32Array(tunerAnalyser.fftSize);
     const tick = () => {
@@ -1260,6 +1270,7 @@ async function startTuner() {
 function stopTuner() {
   if (!tunerActive) return;
   tunerActive = false;
+  if (tunerWakeHeld) { tunerWakeHeld = false; releaseWakeLock(); }
   cancelAnimationFrame(tunerRafId);
   if (tunerStream) tunerStream.getTracks().forEach((t) => t.stop());
   if(tunerAudioCtx&&tunerAudioCtx.state!=='closed')tunerAudioCtx.close().catch(()=>{});
@@ -1553,7 +1564,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开体检…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=140');
+      const {mountVoiceCheck}=await import('./check30.js?v=141');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){

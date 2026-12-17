@@ -36,9 +36,9 @@ assert.equal(alternating.absCents,34);
 assert.equal(alternating.within,0);
 for(const sampleRate of [44100,48000,96000]){
   for(const m of [36,45,57,60,64,69,72,84,96]){
-    const x=Float32Array.from({length:sampleRate},(_,i)=>.12*Math.sin(i*2*Math.PI*440*2**((m-69)/12)/sampleRate));
+    const x=Float32Array.from({length:Math.ceil(sampleRate*1.25)},(_,i)=>.12*Math.sin(i*2*Math.PI*440*2**((m-69)/12)/sampleRate));
     const frames=scanRecording({length:x.length,numberOfChannels:2,sampleRate,getChannelData:c=>c?x:new Float32Array(x.length)},detectPitchYIN);
-    const r=buildLocalCoachReport(measureTake(frames,1),'en',m);
+    const r=buildLocalCoachReport(measureTake(frames,1.25),'en',m);
     assert.ok(r.absCents!==null&&r.absCents<8);
     assert.equal(r.within,100);
   }
@@ -88,11 +88,18 @@ assert.equal(fade.levelChange,-6);
   const rGood = evalClip(synth([{ midi: 60, dur: 1.2 }, { midi: 64, dur: 1.4 }, { midi: 67, dur: 1.4 }]));
   const rBad = evalClip(synth([{ midi: 60, dur: 1.2 }, { midi: 62 - 0.36, dur: 1.2 }, { midi: 69 - 0.38, dur: 1.6, harsh: true, vib: 0.025, vibHz: 8.5 }]));
   const rAir = evalClip(synth([{ midi: 60, dur: 1.2, noise: 0.3 }, { midi: 64, dur: 1.8, noise: 0.45, drop: 0.8, drift: -0.35 }]));
-  console.log('v129 DSP contrast:', { good: rGood.overallScore, bad: rBad.overallScore, badThroat: rBad.scores.throatRelaxation, airBreath: rAir.scores.breathSupport, goodBreath: rGood.scores.breathSupport });
-  assert.ok(rGood.overallScore >= 88, `Good take >= 88, got ${rGood.overallScore}`);
+  console.log('DSP acoustic contrast:', {
+    goodPitch: rGood.overallScore,
+    badPitch: rBad.overallScore,
+    goodHarshDb: rGood.acousticDigest.avgHarshDb,
+    badHarshDb: rBad.acousticDigest.avgHarshDb,
+    goodHnrDb: rGood.acousticDigest.avgHnrDb,
+    airHnrDb: rAir.acousticDigest.avgHnrDb,
+  });
+  assert.ok(rGood.overallScore >= 95, `Good take >= 95, got ${rGood.overallScore}`);
   assert.ok(rBad.overallScore <= 68, `Strained off-pitch take <= 68, got ${rBad.overallScore}`);
-  assert.ok(rBad.scores.throatRelaxation < rGood.scores.throatRelaxation - 20, 'Throat score must drop on harsh strain');
-  assert.ok(rAir.scores.breathSupport < rGood.scores.breathSupport - 20, 'Breath score must drop on breathy fade');
+  assert.ok(rBad.acousticDigest.avgHarshDb > rGood.acousticDigest.avgHarshDb + 14, 'Harshness dB must spike on strained harmonics');
+  assert.ok(rAir.acousticDigest.avgHnrDb < rGood.acousticDigest.avgHnrDb - 10, 'HNR dB must drop on breathy noise');
   assert.ok(rGood.acousticDigest && rGood.acousticDigest.noteSpans.length >= 3, 'acousticDigest ready for Gemini');
-  console.log('v129 DSP spectral contrast & digest assertions passed!');
+  console.log('DSP spectral contrast & digest assertions passed!');
 }

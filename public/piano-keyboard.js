@@ -1,8 +1,9 @@
-import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=139';
-// VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎：
+import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=141';
+import { holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=141';
+// VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎（硬件双时钟前瞻排程 + MediaSession 锁屏耳机控制）：
 // 1. 独立「键盘」：C1–C3 / C2–C4(默认) / C3–C5 / C4–C6 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
 // 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
-import { isZh } from './i18n.js?v=133';
+import { isZh } from './i18n.js?v=141';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
@@ -76,37 +77,36 @@ const VOCAL_EXERCISES = [
 
 let sharedAudioCtx = null;
 function ensureAudioCtx() {
-  if (!sharedAudioCtx) sharedAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume();
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    const Ctor = window.AudioContext || window.webkitAudioContext;
+    try { sharedAudioCtx = new Ctor({ latencyHint: 'interactive' }); }
+    catch { sharedAudioCtx = new Ctor(); }
+  }
+  if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
   return sharedAudioCtx;
 }
 
-async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null, chord = false) {
-  const ctx = ensureAudioCtx();
-  if (ctx.state !== 'running') {
-    try { await ctx.resume(); } catch {}
-  }
-  const now = ctx.currentTime;
+function schedulePianoVoice(ctx, stdMidi, startAt, holdSec = 1.4, chord = false, activeOscs = null, onEnded = null) {
+  const start = Math.max(ctx.currentTime, startAt);
   const freq = stdMidiToFreq(stdMidi);
 
   const masterGain = ctx.createGain();
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(Math.min(7500, freq * 8), now);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 2.2), now + holdSec * 0.72);
+  filter.frequency.setValueAtTime(Math.min(7500, freq * 8), start);
+  filter.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 2.2), start + holdSec * 0.72);
 
-  masterGain.gain.setValueAtTime(0.0001, now);
+  masterGain.gain.setValueAtTime(0.0001, start);
   if (mobilePlayback) {
     const level = chord ? 0.54 : 1;
-    // A little more overtone energy in the bottom octaves for small speakers.
-    masterGain.gain.linearRampToValueAtTime(0.88 * level, now + 0.008);
-    masterGain.gain.exponentialRampToValueAtTime(0.53 * level, now + Math.min(0.16, holdSec * 0.38));
-    masterGain.gain.exponentialRampToValueAtTime(0.20 * level, now + holdSec * 0.73);
+    masterGain.gain.linearRampToValueAtTime(0.88 * level, start + 0.008);
+    masterGain.gain.exponentialRampToValueAtTime(0.53 * level, start + Math.min(0.16, holdSec * 0.38));
+    masterGain.gain.exponentialRampToValueAtTime(0.20 * level, start + holdSec * 0.73);
   } else {
-    masterGain.gain.linearRampToValueAtTime(0.48, now + 0.008);
-    masterGain.gain.exponentialRampToValueAtTime(0.22, now + 0.16);
+    masterGain.gain.linearRampToValueAtTime(0.48, start + 0.008);
+    masterGain.gain.exponentialRampToValueAtTime(0.22, start + 0.16);
   }
-  masterGain.gain.exponentialRampToValueAtTime(0.0008, now + holdSec);
+  masterGain.gain.exponentialRampToValueAtTime(0.0008, start + holdSec);
 
   [
     { mult: 1, type: 'triangle', gain: 0.72 },
@@ -117,15 +117,64 @@ async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null, chord = fa
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = p.type;
-    osc.frequency.setValueAtTime(freq * p.mult, now);
+    osc.frequency.setValueAtTime(freq * p.mult, start);
     g.gain.value = p.gain * (mobilePlayback && freq < 280 && p.mult > 1 ? 1.22 : 1);
     osc.connect(g).connect(filter);
-    if (onEnded && p.mult === 1) osc.onended = onEnded;
-    osc.start(now);
-    osc.stop(now + holdSec + 0.04);
+    if (activeOscs) activeOscs.add(osc);
+    osc.onended = () => {
+      if (activeOscs) activeOscs.delete(osc);
+      if (onEnded && p.mult === 1) onEnded();
+    };
+    osc.start(start);
+    osc.stop(start + holdSec + 0.04);
   });
 
   filter.connect(masterGain).connect(instrumentOutput(ctx));
+}
+
+async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null, chord = false) {
+  const ctx = ensureAudioCtx();
+  if (ctx.state !== 'running') {
+    try { await ctx.resume(); } catch {}
+  }
+  schedulePianoVoice(ctx, stdMidi, ctx.currentTime, holdSec, chord, null, onEnded);
+}
+
+// 供自动化测试与双时钟调度器共用的纯确定性步进状态机（零累积漂移）
+export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustainOn = true, inhaleSec = 0.5) {
+  const stepSec = 60 / Math.max(60, Math.min(180, Number(bpm) || 95));
+  const at = cursor.nextTime;
+  if (cursor.phase === 'chord') {
+    const hold = Math.max(0.45, stepSec * 1.15);
+    cursor.phase = 'inhale';
+    cursor.stepIdx = 0;
+    cursor.nextTime = at + hold + 0.04;
+    return { kind: 'chord', time: at, rootMidi: cursor.rootMidi, notes: [0, 4, 7].map((iv) => cursor.rootMidi + iv), hold };
+  }
+  if (cursor.phase === 'inhale') {
+    cursor.phase = 'notes';
+    cursor.stepIdx = 0;
+    cursor.nextTime = at + inhaleSec;
+    return { kind: 'inhale', time: at, rootMidi: cursor.rootMidi, duration: inhaleSec };
+  }
+  if (cursor.stepIdx < pattern.length) {
+    const idx = cursor.stepIdx;
+    const noteMidi = cursor.rootMidi + pattern[idx];
+    const hold = sustainOn ? Math.max(0.36, stepSec * 1.18) : Math.max(0.24, stepSec * 0.72);
+    cursor.stepIdx++;
+    cursor.nextTime = at + stepSec;
+    return { kind: 'note', time: at, rootMidi: cursor.rootMidi, stepIdx: idx, noteMidi, hold, stepSec };
+  }
+  const prevRoot = cursor.rootMidi;
+  let nextRoot = prevRoot;
+  if (startMidi === endMidi) nextRoot = startMidi;
+  else if (endMidi > startMidi) nextRoot = prevRoot >= endMidi ? startMidi : prevRoot + 1;
+  else nextRoot = prevRoot <= endMidi ? startMidi : prevRoot - 1;
+  cursor.rootMidi = nextRoot;
+  cursor.phase = 'chord';
+  cursor.stepIdx = 0;
+  cursor.nextTime = at + stepSec * 1.25;
+  return { kind: 'rest', time: at, rootMidi: nextRoot };
 }
 
 // 构建 1:1 参考站同款 25 键（15 白 + 10 黑）高颜值大钢琴键盘
@@ -420,10 +469,63 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     }
   };
 
+  const activeScaleOscs = new Set();
+  const uiQueue = [];
+  let drillWakeHeld = false;
+
+  const updateScaleMediaSession = (state) => {
+    const zh = isZh();
+    const ex = getEx();
+    if (state === 'none') {
+      clearMediaSession();
+      return;
+    }
+    setMediaSession(
+      {
+        title: `${zh ? ex.titleZh : ex.titleEn} · ${stdMidiToVocalLabel(curRootMidi)}`,
+        artist: zh ? 'VocoFix 钢琴练声曲' : 'VocoFix Piano Scales',
+        album: `${getGroupIndex(curRootMidi)} / ${getGroupTotal()}`,
+        state,
+      },
+      {
+        play: () => { if (!isPlaying) startOrPauseDrill(); },
+        pause: () => { if (isPlaying) stopDrill(false); },
+        stop: () => stopDrill(true),
+        previoustrack: () => shiftActiveRoot(-1),
+        nexttrack: () => shiftActiveRoot(1),
+      }
+    );
+  };
+
+  const shiftActiveRoot = (dir) => {
+    const lo = Math.min(customStartMidi, customEndMidi);
+    const hi = Math.max(customStartMidi, customEndMidi);
+    const step = customEndMidi >= customStartMidi ? dir : -dir;
+    curRootMidi = Math.max(lo, Math.min(hi, curRootMidi + step));
+    curPhase = 'chord';
+    curStepIdx = 0;
+    if (isPlaying) {
+      stopDrill(false);
+      startOrPauseDrill();
+    } else {
+      renderDrillPiano();
+      syncStatusAndButtons();
+    }
+  };
+
   const stopDrill = (resetToStart = true) => {
     playSession++;
-    clearTimeout(timerId);
+    clearInterval(timerId);
     timerId = null;
+    uiQueue.length = 0;
+    for (const osc of activeScaleOscs) {
+      try { osc.stop(); } catch {}
+    }
+    activeScaleOscs.clear();
+    if (drillWakeHeld) {
+      drillWakeHeld = false;
+      releaseWakeLock();
+    }
     isPlaying = false;
     if (resetToStart) {
       isPaused = false;
@@ -431,20 +533,21 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       curPhase = 'chord';
       curStepIdx = 0;
       activeScoreStep = -1;
+      updateScaleMediaSession('none');
     } else {
       isPaused = true;
+      updateScaleMediaSession('paused');
     }
     renderScoreBar();
     syncStatusAndButtons();
   };
 
-  const startOrPauseDrill = () => {
+  const startOrPauseDrill = async () => {
     if (isPlaying) {
       stopDrill(false);
       return;
     }
 
-    const ex = getEx();
     if (!isPaused) {
       curRootMidi = customStartMidi;
       curPhase = 'chord';
@@ -452,72 +555,110 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     }
     isPlaying = true;
     isPaused = false;
+    const session = ++playSession;
     renderDrillPiano();
     syncStatusAndButtons();
 
-    const session = ++playSession;
-    const tick = () => {
-      if (!isPlaying) return;
-      const stepMs = getStepMs();
+    const ctx = ensureAudioCtx();
+    if (ctx.state !== 'running') {
+      try { await ctx.resume(); } catch {}
+    }
+    if (!isPlaying || session !== playSession) return;
 
-      const desiredBase = computeDrillKeyboardBase(curRootMidi);
-      if (desiredBase !== drillStartMidi) renderDrillPiano();
+    drillWakeHeld = true;
+    holdWakeLock();
+    updateScaleMediaSession('playing');
 
-      if (curPhase === 'chord') {
-        activeScoreStep = -1;
-        renderScoreBar();
-        const hold = Math.max(0.45, (stepMs / 1000) * 1.15);
-        [0, 4, 7].forEach((iv) => {
-          // Wait for the final chord tone to finish, including its release.
-          synthPianoNote(curRootMidi + iv, hold, iv !== 7 ? null : () => {
-            if (!isPlaying || session !== playSession) return;
-            curPhase = 'inhale';
-            tick();
-          }, true);
-          flashKey(drillKeyMap, curRootMidi + iv, Math.min(420, stepMs));
-        });
-        syncStatusAndButtons(curRootMidi);
-        curStepIdx = 0;
-        return;
-      }
+    const cursor = {
+      rootMidi: curRootMidi,
+      phase: curPhase,
+      stepIdx: curStepIdx,
+      nextTime: ctx.currentTime + 0.02,
+    };
 
-      if (curPhase === 'inhale') {
-        if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '吸气 · 0.5 秒' : 'Inhale · 0.5 s';
-        timerId = setTimeout(() => {
-          if (!isPlaying || session !== playSession) return;
-          curPhase = 'notes';
-          tick();
-        }, inhaleMs);
-        return;
-      }
-
-      if (curStepIdx < ex.pattern.length) {
-        const noteMidi = curRootMidi + ex.pattern[curStepIdx];
-        const hold = sustainOn ? Math.max(0.36, (stepMs / 1000) * 1.18) : Math.max(0.24, (stepMs / 1000) * 0.72);
-        activeScoreStep = curStepIdx;
-        renderScoreBar();
-        synthPianoNote(noteMidi, hold);
-        flashKey(drillKeyMap, noteMidi, Math.max(180, stepMs - 40));
-        syncStatusAndButtons(noteMidi);
-        curStepIdx++;
-        timerId = setTimeout(tick, stepMs);
-      } else {
-        activeScoreStep = -1;
-        renderScoreBar();
-        if (customStartMidi === customEndMidi) {
-          curRootMidi = customStartMidi;
-        } else if (customEndMidi > customStartMidi) {
-          curRootMidi = curRootMidi >= customEndMidi ? customStartMidi : curRootMidi + 1;
-        } else {
-          curRootMidi = curRootMidi <= customEndMidi ? customStartMidi : curRootMidi - 1;
-        }
-        curPhase = 'chord';
-        curStepIdx = 0;
-        timerId = setTimeout(tick, Math.round(stepMs * 1.25));
+    const flushVisualQueue = () => {
+      const now = ctx.currentTime;
+      while (uiQueue.length && uiQueue[0].time <= now + 0.012) {
+        const evt = uiQueue.shift();
+        curRootMidi = evt.nextRootState.rootMidi;
+        curPhase = evt.nextRootState.phase;
+        curStepIdx = evt.nextRootState.stepIdx;
+        evt.apply();
       }
     };
 
-    tick();
+    const pumpScaleClock = () => {
+      if (!isPlaying || session !== playSession) return;
+      const ex = getEx();
+      if (cursor.nextTime < ctx.currentTime - 0.08) {
+        cursor.nextTime = ctx.currentTime + 0.015;
+      }
+      while (cursor.nextTime < ctx.currentTime + 0.11) {
+        const evt = stepScaleCursor(
+          cursor,
+          ex.pattern,
+          customStartMidi,
+          customEndMidi,
+          currentBpm,
+          sustainOn,
+          inhaleMs / 1000
+        );
+        const snapshot = { rootMidi: cursor.rootMidi, phase: cursor.phase, stepIdx: cursor.stepIdx };
+        if (evt.kind === 'chord') {
+          evt.notes.forEach((m) => schedulePianoVoice(ctx, m, evt.time, evt.hold, true, activeScaleOscs));
+          uiQueue.push({
+            time: evt.time,
+            nextRootState: { rootMidi: evt.rootMidi, phase: 'inhale', stepIdx: 0 },
+            apply: () => {
+              const desiredBase = computeDrillKeyboardBase(evt.rootMidi);
+              if (desiredBase !== drillStartMidi) renderDrillPiano();
+              activeScoreStep = -1;
+              renderScoreBar();
+              const stepMs = getStepMs();
+              evt.notes.forEach((m) => flashKey(drillKeyMap, m, Math.min(420, stepMs)));
+              syncStatusAndButtons(evt.rootMidi);
+              updateScaleMediaSession('playing');
+            },
+          });
+        } else if (evt.kind === 'inhale') {
+          uiQueue.push({
+            time: evt.time,
+            nextRootState: { rootMidi: evt.rootMidi, phase: 'notes', stepIdx: 0 },
+            apply: () => {
+              if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '吸气 · 0.5 秒' : 'Inhale · 0.5 s';
+            },
+          });
+        } else if (evt.kind === 'note') {
+          schedulePianoVoice(ctx, evt.noteMidi, evt.time, evt.hold, false, activeScaleOscs);
+          uiQueue.push({
+            time: evt.time,
+            nextRootState: snapshot,
+            apply: () => {
+              const desiredBase = computeDrillKeyboardBase(evt.rootMidi);
+              if (desiredBase !== drillStartMidi) renderDrillPiano();
+              activeScoreStep = evt.stepIdx;
+              renderScoreBar();
+              flashKey(drillKeyMap, evt.noteMidi, Math.max(180, Math.round(evt.stepSec * 1000) - 40));
+              syncStatusAndButtons(evt.noteMidi);
+            },
+          });
+        } else if (evt.kind === 'rest') {
+          uiQueue.push({
+            time: evt.time,
+            nextRootState: snapshot,
+            apply: () => {
+              activeScoreStep = -1;
+              renderScoreBar();
+              syncStatusAndButtons();
+            },
+          });
+        }
+      }
+      flushVisualQueue();
+    };
+
+    pumpScaleClock();
+    timerId = setInterval(pumpScaleClock, 25);
   };
 
   startKeySelect?.addEventListener('change', () => {

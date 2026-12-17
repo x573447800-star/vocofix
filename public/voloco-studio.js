@@ -1,6 +1,6 @@
-import { primeAudio, getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
-// VocalCheck — Vocal FX Studio（完整中英双语支持）
-import { isZh } from './i18n.js?v=133';
+import { primeAudio, getMic, makeRecorder, micHint, resumeMic, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=141';
+// VocalCheck — Vocal FX Studio（完整中英双语支持 + 伴奏跟唱 RTL 硬件延迟自动对齐）
+import { isZh } from './i18n.js?v=141';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -205,10 +205,30 @@ function buildVocalChain(ctx, params) {
   };
 }
 
+// 计算人声相对伴奏的样本级精确对齐计划（负 syncMs 裁剪跟唱录音前导硬件延迟 RTL，正 syncMs 延后人声）
+export function computeVocalSyncPlan(syncMs, vocalDuration = 0, beatPresent = true, beatOffsetSec = 0) {
+  const effectiveShiftSec = beatPresent ? (Math.max(-220, Math.min(100, Number(syncMs) || 0)) / 1000) : 0;
+  const targetOffsetInVocal = beatOffsetSec - effectiveShiftSec;
+  if (targetOffsetInVocal >= 0) {
+    return {
+      shiftSec: effectiveShiftSec,
+      vocalDelaySec: 0,
+      vocalOffsetSec: vocalDuration > 0 ? Math.min(targetOffsetInVocal, Math.max(0, vocalDuration - 0.002)) : targetOffsetInVocal,
+    };
+  }
+  return {
+    shiftSec: effectiveShiftSec,
+    vocalDelaySec: -targetOffsetInVocal,
+    vocalOffsetSec: 0,
+  };
+}
+
 // 将 AudioBuffer 编码为标准 16-bit PCM WAV Blob
 export function mixDuration(vocal, beat, settings) {
   const tail = settings.bypass ? 0 : settings.reverb ? 2.25 : 0.1;
-  return Math.max(vocal ? vocal.duration + tail : 0, beat?.duration || 0);
+  const shiftSec = beat && Number.isFinite(Number(settings?.syncMs)) ? (Number(settings.syncMs) / 1000) : 0;
+  const vocalEnd = vocal ? Math.max(0, vocal.duration + shiftSec) + tail : 0;
+  return Math.max(vocalEnd, beat?.duration || 0);
 }
 
 export function encodeWav(audioBuffer) {
@@ -271,6 +291,8 @@ export function initVolocoStudio() {
   const airEl = document.getElementById('fxAir');
   const dblEl = document.getElementById('fxDouble');
   const vocalVolEl = document.getElementById('fxVocalVol');
+  const vocalSyncEl = document.getElementById('fxVocalSync');
+  const vocalSyncValEl = document.getElementById('fxVocalSyncVal');
   const beatVolEl = document.getElementById('fxBeatVol');
 
   if (!recBtn) return;
@@ -285,6 +307,8 @@ export function initVolocoStudio() {
     bypass: false,
     vocalVol: 1.0,
     beatVol: 0.65,
+    syncMs: 0,
+    autoSyncMs: 0,
   };
 
   let vocalBuffer = null;
@@ -320,6 +344,11 @@ export function initVolocoStudio() {
 
     document.getElementById('fxVocalVolVal').textContent = vocalVolEl.value + '%';
     document.getElementById('fxBeatVolVal').textContent = beatVolEl.value + '%';
+    if (vocalSyncValEl) {
+      const ms = Math.round(state.syncMs);
+      const autoTag = ms !== 0 && ms === state.autoSyncMs ? (isZh() ? ' · 自动' : ' · auto') : '';
+      vocalSyncValEl.textContent = `${ms > 0 ? '+' : ''}${ms} ms${autoTag}`;
+    }
     abBtn.setAttribute('aria-pressed',String(!state.bypass));
     if (activeChain) activeChain.update(state);
     if (vocalGainNode) vocalGainNode.gain.value = state.vocalVol;
@@ -366,6 +395,19 @@ export function initVolocoStudio() {
   airEl.addEventListener('input', () => { state.air = Number(airEl.value); syncLabels(); });
   dblEl.addEventListener('input', () => { state.dbl = Number(dblEl.value); syncLabels(); });
   vocalVolEl.addEventListener('input', () => { state.vocalVol = Number(vocalVolEl.value) / 100; syncLabels(); });
+  if (vocalSyncEl) {
+    vocalSyncEl.addEventListener('input', () => {
+      state.syncMs = Number(vocalSyncEl.value) || 0;
+      syncLabels();
+      if (isPlaying && vocalBuffer && beatBuffer) startPlayback(false, 0);
+    });
+    vocalSyncEl.addEventListener('dblclick', () => {
+      state.syncMs = state.autoSyncMs || 0;
+      vocalSyncEl.value = String(state.syncMs);
+      syncLabels();
+      if (isPlaying && vocalBuffer && beatBuffer) startPlayback(false, 0);
+    });
+  }
   beatVolEl.addEventListener('input', () => { state.beatVol = Number(beatVolEl.value) / 100; syncLabels(); });
 
   abBtn.addEventListener('click', () => {
@@ -777,11 +819,20 @@ export function initVolocoStudio() {
   video.onchange=()=>loadBeat(video.files[0],true);
 
   let endTimer;
+  const setVocalSyncMs = (ms, isAuto = false) => {
+    const clamped = Math.max(-220, Math.min(100, Math.round((Number(ms) || 0) / 5) * 5));
+    state.syncMs = clamped;
+    state.autoSyncMs = isAuto ? clamped : state.autoSyncMs;
+    if (!isAuto && ms === 0) state.autoSyncMs = 0;
+    if (vocalSyncEl) vocalSyncEl.value = String(clamped);
+    syncLabels();
+  };
   const stopPlayback = () => {
     if (isPlaying) statusEl.textContent = '';
     clearTimeout(endTimer);
     cancelAnimationFrame(frame);
     isPlaying = false; labels();
+    clearMediaSession();
     try { vocalSrc?.stop(); } catch {}
     try { beatSrc?.stop(); } catch {}
     try { activeChain?.stopLfo(); } catch {}
@@ -813,6 +864,7 @@ export function initVolocoStudio() {
     stopPlayback();
     customTake = false;
     vocalBuffer = null;
+    setVocalSyncMs(0, false);
     vocalUpload.value = '';
     updateTrackButtons();
     statusEl.textContent = isZh()
@@ -862,14 +914,31 @@ export function initVolocoStudio() {
     }
 
     const start = playCtx.currentTime + 0.025;
-    if (voice) vocalSrc.start(start);
+    if (voice) {
+      const plan = computeVocalSyncPlan(state.syncMs, voice.duration, Boolean(beatBuffer), offset);
+      if (plan.vocalOffsetSec < voice.duration - 0.005) {
+        vocalSrc.start(start + plan.vocalDelaySec, plan.vocalOffsetSec);
+      }
+    }
     if(beatBuffer){
       if(onlyBeat&&loopOn&&loopB>loopA){beatSrc.loop=true;beatSrc.loopStart=loopA;beatSrc.loopEnd=loopB;if(offset<loopA||offset>=loopB)offset=loopA}
       beatSrc.start(start,offset);follow(context,start,offset)
     }
-    const duration=mixDuration(voice,beatBuffer,state)-offset;
+    const duration=Math.max(0.05, mixDuration(voice,beatBuffer,state)-offset);
     if(!onlyBeat||!loopOn)endTimer=setTimeout(()=>{stopPlayback();if(beatBuffer)progress(0)},1000*(duration+.05));
     isPlaying = true; labels();
+    setMediaSession(
+      {
+        title: beatNameEl?.textContent || vocalNameEl?.textContent || 'VocoFix Mix',
+        artist: zh ? 'VocoFix 人声工作室' : 'VocoFix Vocal Studio',
+        state: 'playing',
+      },
+      {
+        play: () => { if (!isPlaying) startPlayback(onlyBeat, offset); },
+        pause: () => stopPlayback(),
+        stop: () => stopPlayback(),
+      }
+    );
     playBtn.textContent = zh ? '⏹ 停止预览' : '⏹ Stop Preview';
     statusEl.textContent = voice && beatBuffer
       ? (zh ? '正在预览人声 + 伴奏混音，可实时调节旋钮或点击“清空”重录人声。' : 'Playing vocal + beat mix — tweak knobs or click "Clear" on Track 1 to re-record.')
@@ -896,8 +965,10 @@ export function initVolocoStudio() {
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){finishTake();if(isPlaying)stopPlayback()}
   });
+  let studioWakeHeld = false;
   function releaseMic() {
     document.getElementById('vfMix').classList.remove('busy');mixHint.textContent='';
+    if (studioWakeHeld) { studioWakeHeld = false; releaseWakeLock(); }
     try { recBeatSrc?.stop(); } catch {}
     recBeatCtx?.close().catch(()=>{});
     recBeatCtx = recBeatSrc = null;cancelAnimationFrame(frame);if(beatBuffer)progress(0);
@@ -918,10 +989,12 @@ export function initVolocoStudio() {
     stopPlayback();
     recBtn.disabled=true;
     let phase="input";try {
-      if(beatBuffer){phase='audio';recBeatCtx=primeAudio();phase='input'}
-      const stream=await getMic();
+      if(beatBuffer){phase='audio';recBeatCtx=primeAudio(true);phase='input'}
+      const stream=await getMic(false);
       if(id!==epoch||document.hidden) { stream.getTracks().forEach(t=>t.stop());if(id===epoch)releaseMic();return; }
       recStream=stream;phase="encoder";
+      const trackDiag = inspectInputTrack(stream, zh);
+      let measuredRtlMs = 0;
       const chunks=[];
       const recorder=mediaRec=makeRecorder(stream);
       recorder.onerror=()=>{if(id===epoch){++epoch;releaseMic();recBtn.disabled=false;statusEl.textContent=tr('录音中断，请重试。','Recording interrupted. Retry.')}};
@@ -936,18 +1009,24 @@ export function initVolocoStudio() {
           if(id!==epoch) return;
           customTake=true;
           vocalBuffer=decoded;
+          setVocalSyncMs(measuredRtlMs, measuredRtlMs !== 0);
           vocalNameEl.textContent=(zh?'麦克风录音 · ':'Mic · ')+decoded.duration.toFixed(1)+'s';
-          statusEl.textContent=zh?'录制完成，点击预览混音试听。':'Ready to preview.';
+          const syncNote = measuredRtlMs < 0
+            ? (zh ? `（已自动补偿跟唱延迟 ${measuredRtlMs} ms，可微调滑块）` : ` (Auto latency offset ${measuredRtlMs} ms applied)`)
+            : '';
+          statusEl.textContent=(zh?'录制完成，点击预览混音试听。':'Ready to preview.') + syncNote;
           updateTrackButtons();
         } catch {
           if(id===epoch) statusEl.textContent=zh?'录音无法读取，请再录一段。':'Recording could not be read. Try again.';
         } finally {processingTake=false;mixHint.textContent="";if(id===epoch) recBtn.disabled=false; }
       };
       if(beatBuffer) {
-        if(!recBeatCtx)recBeatCtx=primeAudio();
+        if(!recBeatCtx)recBeatCtx=primeAudio(true);
         phase='audio';
         await resumeMic(recBeatCtx);
         if(id!==epoch||document.hidden){if(id===epoch)releaseMic();return}
+        const rtlSec = readOutputLatencySec(recBeatCtx);
+        measuredRtlMs = rtlSec > 0 ? -Math.round((rtlSec * 1000) / 5) * 5 : 0;
         phase='encoder';
         recBeatSrc=recBeatCtx.createBufferSource();
         recBeatSrc.buffer=beatBuffer;
@@ -956,12 +1035,15 @@ export function initVolocoStudio() {
         recBeatSrc.connect(gain).connect(recBeatCtx.destination);
       }
       recorder.start();
+      studioWakeHeld = true;
+      holdWakeLock();
       recBeatSrc?.start();if(recBeatCtx)follow(recBeatCtx,recBeatCtx.currentTime);
       isRec=true;document.getElementById("vfMix").classList.add("busy");
       updateTrackButtons();
       recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
       recBtn.classList.add('pulse-ring');
-      statusEl.textContent=zh?(beatBuffer?'跟唱录音中…':'人声录音中…'):'Recording…';
+      const baseRecMsg = zh ? (beatBuffer ? '跟唱录音中…' : '人声录音中…') : 'Recording…';
+      statusEl.textContent = trackDiag.warning ? `${baseRecMsg} ${trackDiag.warning}` : baseRecMsg;
     } catch(err) {
       if(id===epoch) {
         releaseMic();
@@ -983,6 +1065,7 @@ export function initVolocoStudio() {
         if(id!==epoch) return;
         stopPlayback();
         vocalBuffer=audio; customTake=true;
+        setVocalSyncMs(0, false);
         vocalNameEl.textContent=file.name+' · '+audio.duration.toFixed(1)+'s';
         updateTrackButtons();
         statusEl.textContent=isZh()?'音轨已就绪':'Track ready';
@@ -1014,7 +1097,10 @@ export function initVolocoStudio() {
       vGain.gain.value = state.vocalVol;
       vSrc.connect(chain.input);
       chain.output.connect(vGain).connect(offline.destination);
-      vSrc.start(0);
+      const plan = computeVocalSyncPlan(state.syncMs, vocalBuffer.duration, Boolean(beatBuffer), 0);
+      if (plan.vocalOffsetSec < vocalBuffer.duration - 0.005) {
+        vSrc.start(plan.vocalDelaySec, plan.vocalOffsetSec);
+      }
     }
 
     if (beatBuffer) {
@@ -1057,6 +1143,7 @@ export function initVolocoStudio() {
         const audio=await decode(blob);
         if(customTake || isRec) return;
         vocalBuffer=audio;
+        setVocalSyncMs(0, false);
         if (vocalNameEl) {
           vocalNameEl.textContent = label || (isZh() ? `最近一次分析 (${vocalBuffer.duration.toFixed(1)}秒)` : `Latest Analysis (${vocalBuffer.duration.toFixed(1)}s)`);
         }
