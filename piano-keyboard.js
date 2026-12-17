@@ -1,3 +1,4 @@
+import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=139';
 // VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎：
 // 1. 独立「键盘」：C1–C3 / C2–C4(默认) / C3–C5 / C4–C6 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
 // 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
@@ -80,7 +81,7 @@ function ensureAudioCtx() {
   return sharedAudioCtx;
 }
 
-async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null) {
+async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null, chord = false) {
   const ctx = ensureAudioCtx();
   if (ctx.state !== 'running') {
     try { await ctx.resume(); } catch {}
@@ -95,8 +96,16 @@ async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null) {
   filter.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 2.2), now + holdSec * 0.72);
 
   masterGain.gain.setValueAtTime(0.0001, now);
-  masterGain.gain.linearRampToValueAtTime(0.48, now + 0.008);
-  masterGain.gain.exponentialRampToValueAtTime(0.22, now + 0.16);
+  if (mobilePlayback) {
+    const level = chord ? 0.54 : 1;
+    // A little more overtone energy in the bottom octaves for small speakers.
+    masterGain.gain.linearRampToValueAtTime(0.88 * level, now + 0.008);
+    masterGain.gain.exponentialRampToValueAtTime(0.53 * level, now + Math.min(0.16, holdSec * 0.38));
+    masterGain.gain.exponentialRampToValueAtTime(0.20 * level, now + holdSec * 0.73);
+  } else {
+    masterGain.gain.linearRampToValueAtTime(0.48, now + 0.008);
+    masterGain.gain.exponentialRampToValueAtTime(0.22, now + 0.16);
+  }
   masterGain.gain.exponentialRampToValueAtTime(0.0008, now + holdSec);
 
   [
@@ -109,14 +118,14 @@ async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null) {
     const g = ctx.createGain();
     osc.type = p.type;
     osc.frequency.setValueAtTime(freq * p.mult, now);
-    g.gain.value = p.gain;
+    g.gain.value = p.gain * (mobilePlayback && freq < 280 && p.mult > 1 ? 1.22 : 1);
     osc.connect(g).connect(filter);
     if (onEnded && p.mult === 1) osc.onended = onEnded;
     osc.start(now);
     osc.stop(now + holdSec + 0.04);
   });
 
-  filter.connect(masterGain).connect(ctx.destination);
+  filter.connect(masterGain).connect(instrumentOutput(ctx));
 }
 
 // 构建 1:1 参考站同款 25 键（15 白 + 10 黑）高颜值大钢琴键盘
@@ -464,7 +473,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
             if (!isPlaying || session !== playSession) return;
             curPhase = 'inhale';
             tick();
-          });
+          }, true);
           flashKey(drillKeyMap, curRootMidi + iv, Math.min(420, stepMs));
         });
         syncStatusAndButtons(curRootMidi);

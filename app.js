@@ -1,3 +1,4 @@
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=139';
 import { primeAudio, getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
 // VocoFix v129 — 双引擎声乐练习室核心交互引擎（DSP 声学显微镜 + Cloudflare Worker Gemini 联合真听音 + 5合1练声工具 + PWA）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=133';
@@ -9,9 +10,9 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=133';
+} from './suno-features.js?v=139';
 import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=133';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=133';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=139';
 import { FULL_I18N } from './i18n.js?v=133';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -127,11 +128,15 @@ tunerPlayRefBtn?.addEventListener('click', () => {
   playReferenceTone(midiToFreq(targetMidi), 1.25);
 });
 
+let currentMobileTone;
 async function playReferenceTone(freq, durSec = 1.1) {
+  if (mobilePlayback) currentMobileTone?.close().catch(()=>{});
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (mobilePlayback) currentMobileTone = ctx;
   if (ctx.state !== 'running') {
     try { await ctx.resume(); } catch {}
   }
+  if (ctx.state === "closed") return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const osc2 = ctx.createOscillator();
@@ -141,10 +146,8 @@ async function playReferenceTone(freq, durSec = 1.1) {
   osc.frequency.value = freq;
   osc2.frequency.value = freq * 2;
   const g2 = ctx.createGain();
-  g2.gain.value = 0.16;
-  g.gain.setValueAtTime(0.001, now);
-  g.gain.linearRampToValueAtTime(0.38, now + 0.03);
-  g.gain.exponentialRampToValueAtTime(0.001, now + durSec);
+  g2.gain.value = mobilePlayback ? 0.28 : 0.16;
+  guideEnvelope(g.gain, now, durSec, 0.03);
   osc.connect(g);
   osc2.connect(g2).connect(g);
   g.connect(ctx.destination);
@@ -969,7 +972,7 @@ els.refToneBtn?.addEventListener('click', async () => {
   const gain = refOscCtx.createGain();
   refOsc.type = 'sine';
   refOsc.frequency.value = 440.0;
-  gain.gain.value = 0.28;
+  gain.gain.value = mobilePlayback ? 0.42 : 0.28;
   refOsc.connect(gain).connect(refOscCtx.destination);
   refOsc.start();
   els.refToneBtn.textContent = currentLang === 'zh' ? '⏹ 停止 440Hz' : '⏹ Stop 440Hz';

@@ -1,3 +1,4 @@
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=139';
 import {createPair} from './take-pair.js?v=133';
 // VocoFix — 扩展功能模块（完整中英双语支持）：
 // 1. 专项练习（1:1 复刻参考站 3 列 × 2 行艺术环纹 6 卡 + 6 套原版跟练倒计时弹窗与示范音）
@@ -636,10 +637,8 @@ async function playGuideToneSequence(freqs = [293.66]) {
       osc2.type = 'triangle';
       osc.frequency.value = freq;
       osc2.frequency.value = freq * 2;
-      g2.gain.value = 0.16;
-      g.gain.setValueAtTime(0.001, start);
-      g.gain.linearRampToValueAtTime(0.38, start + 0.035);
-      g.gain.exponentialRampToValueAtTime(0.001, start + stepDur);
+      g2.gain.value = mobilePlayback ? 0.28 : 0.16;
+      guideEnvelope(g.gain, start, stepDur, 0.035);
       osc.connect(g);
       osc2.connect(g2).connect(g);
       g.connect(ctx.destination);
@@ -824,7 +823,7 @@ export function initMetronome() {
     const gain = metroCtx.createGain();
     const idx = beat % 4;
     osc.frequency.value = idx === 0 ? 1120 : 780;
-    gain.gain.setValueAtTime(idx === 0 ? 0.36 : 0.24, metroCtx.currentTime);
+    gain.gain.setValueAtTime((idx === 0 ? 0.36 : 0.24) * (mobilePlayback ? 1.32 : 1), metroCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, metroCtx.currentTime + 0.05);
     osc.connect(gain);
     gain.connect(metroCtx.destination);

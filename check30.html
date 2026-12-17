@@ -977,11 +977,18 @@ function toWav(x,sr){
  return new File([buf],'VocoFix-30s-'+Date.now()+'.wav',{type:'audio/wav'});
 }
 function reference(ctx,time){
- for(const [harmonic,level] of [[1,.14],[2,.05],[3,.018],[4,.009]]){
+ const mobile = (typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && (navigator.platform === 'MacIntel' || globalThis.matchMedia?.('(pointer: coarse)').matches))));
+ const partials = mobile ? [[1,.40],[2,.19],[3,.09],[4,.045]] : [[1,.14],[2,.05],[3,.018],[4,.009]];
+ for(const [harmonic,level] of partials){
    const osc=ctx.createOscillator(),amp=ctx.createGain();
    osc.frequency.value=220*harmonic;
    amp.gain.setValueAtTime(0,time);
    amp.gain.linearRampToValueAtTime(level,time+.012);
+   if(mobile){
+     amp.gain.exponentialRampToValueAtTime(level*.72,time+.35);
+     amp.gain.exponentialRampToValueAtTime(level*.42,time+.70);
+   }
    amp.gain.exponentialRampToValueAtTime(.00005,time+1.04);
    osc.connect(amp).connect(ctx.destination);osc.start(time);osc.stop(time+1.05);
  }
