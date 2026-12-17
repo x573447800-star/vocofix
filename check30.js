@@ -1018,6 +1018,7 @@ function reference(ctx,time){
 let session=null;
 function release(s){
  clearTimeout(s.watch);clearInterval(s.paint);
+ s.wake?.release?.().catch?.(()=>{});s.wake=null;
  s.stream?.getTracks().forEach(t=>t.stop());
  s.node?.disconnect();s.src?.disconnect();s.ctx?.close().catch(()=>{});
  if(session===s)session=null;
@@ -1046,14 +1047,18 @@ async function complete(s){
 async function captureNode(ctx,receive){
  if(ctx.audioWorklet&&window.AudioWorkletNode){
   const js=`class VoiceInput extends AudioWorkletProcessor {
-    constructor(){super();this.chunk=new Float32Array(1024);this.p=0;}
-    process(inputs,outputs){
-      const ch=inputs[0][0];
+    constructor(){super();this.bufs=[new Float32Array(1024),new Float32Array(1024)];this.bi=0;this.p=0;}
+    process(inputs){
+      const ch=inputs[0]&&inputs[0][0];
       if(!ch)return true;
+      let chunk=this.bufs[this.bi];
       for(let j=0;j<ch.length;j++){
        if(this.p===0)this.start=currentFrame+j;
-       this.chunk[this.p++]=ch[j];
-       if(this.p===this.chunk.length){this.port.postMessage({x:this.chunk,at:this.start});this.p=0}
+       chunk[this.p++]=ch[j];
+       if(this.p===1024){
+         this.port.postMessage({x:chunk,at:this.start});
+         this.bi^=1;chunk=this.bufs[this.bi];this.p=0;
+       }
       }
       return true;
     }
@@ -1082,11 +1087,19 @@ $('start').onclick=async()=>{
  if($('mode'))$('mode').hidden=true;
  const s=session={};
  try{
-  const ctx=s.ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const Ctor=window.AudioContext||window.webkitAudioContext;
+  let ctx;try{ctx=new Ctor({latencyHint:'interactive'})}catch{ctx=new Ctor()}
+  s.ctx=ctx;
   const resume=ctx.resume().catch(()=>{});
   const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,autoGainControl:false,noiseSuppression:false}});
   if(session!==s){stream.getTracks().forEach(t=>t.stop());return}
-  s.stream=stream;s.watch=setTimeout(()=>{if(s===session)cancelCheck('麦克风启动超时，请重新打开页面。')},9000);
+  s.stream=stream;
+  navigator.wakeLock?.request?.('screen').then(lk=>{if(session===s)s.wake=lk;else lk?.release?.().catch(()=>{})}).catch(()=>{});
+  const trk=stream.getAudioTracks?.()?.[0],st=trk?.getSettings?.()||{},srIn=Number(st.sampleRate)||0,lbl=String(trk?.label||'');
+  if((srIn>0&&srIn<24000)||/hands-free|ag audio|\bhfp\b|\bsco\b/i.test(lbl)){
+   $('error').textContent=`检测到蓝牙通话/窄带麦${srIn?` (${srIn} Hz)`:''}，高频泛音可能受限，建议改用内置麦或有线耳机。`;
+  }
+  s.watch=setTimeout(()=>{if(s===session)cancelCheck('麦克风启动超时，请重新打开页面。')},9000);
   await resume;if(session!==s)return;
   if(ctx.state!=='running')await ctx.resume();
   if(session!==s)return;

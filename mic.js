@@ -40,10 +40,99 @@ export function makeRecorder(stream){
     throw e;
   }
 }
-export function primeAudio(){
-  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+export function primeAudio(interactive=true){
+  const Ctor=window.AudioContext||window.webkitAudioContext;
+  let ctx;
+  try{ctx=interactive?new Ctor({latencyHint:'interactive'}):new Ctor()}
+  catch{ctx=new Ctor()}
   if(ctx.state!=='running')ctx.resume().catch(()=>{});
   return ctx;
+}
+export async function muteSink(ctx){
+  if(!ctx||typeof ctx.setSinkId!=='function')return false;
+  try{await ctx.setSinkId({type:'none'});return true}
+  catch{return false}
+}
+export function inspectInputTrack(stream,zh=true){
+  const t=(a,b)=>zh?a:b;
+  const track=stream?.getAudioTracks?.()?.[0]??stream?.getTracks?.()?.[0];
+  if(!track)return {narrowband:false,bluetoothHfp:false,dspForced:false,sampleRate:null,label:'',warning:''};
+  const settings=typeof track.getSettings==='function'?(track.getSettings()||{}):{};
+  const label=String(track.label||'');
+  const sr=Number(settings.sampleRate)||null;
+  const narrowband=sr!==null&&sr>0&&sr<24000;
+  const bluetoothHfp=/hands-free|ag audio|\bhfp\b|\bsco\b|headset.*bluetooth|bluetooth.*headset/i.test(label)||
+    (/airpods|bluetooth|buds|wireless/i.test(label)&&narrowband);
+  const dspForced=Boolean(settings.autoGainControl||settings.noiseSuppression||settings.echoCancellation);
+  let warning='';
+  if(narrowband||bluetoothHfp){
+    const srNote=sr?` (${sr} Hz)`:'';
+    warning=t(
+      `检测到蓝牙通话/窄带麦克风${srNote}，高频泛音会被削减，建议切换为内置麦或有线耳机。`,
+      `Bluetooth hands-free / narrowband mic detected${srNote}. High harmonics are clipped; use built-in or wired mic.`
+    );
+  }else if(dspForced){
+    warning=t(
+      '当前设备强制开启了系统降噪/自动增益，弱音与气声尾音可能被平滑。',
+      'System noise suppression / auto-gain is forced on this device; soft breath tails may be smoothed.'
+    );
+  }
+  return {narrowband,bluetoothHfp,dspForced,sampleRate:sr,label,warning};
+}
+let activeWakeLock=null,wakeLockRefs=0;
+export async function holdWakeLock(){
+  wakeLockRefs++;
+  if(activeWakeLock&&!activeWakeLock.released)return activeWakeLock;
+  if(!globalThis.navigator?.wakeLock?.request)return null;
+  try{
+    const lock=await globalThis.navigator.wakeLock.request('screen');
+    activeWakeLock=lock;
+    lock.addEventListener?.('release',()=>{if(activeWakeLock===lock)activeWakeLock=null});
+    return lock;
+  }catch{return null}
+}
+export async function releaseWakeLock(force=false){
+  wakeLockRefs=force?0:Math.max(0,wakeLockRefs-1);
+  if(wakeLockRefs>0||!activeWakeLock)return;
+  const lock=activeWakeLock;
+  activeWakeLock=null;
+  try{await lock.release()}catch{}
+}
+export function readOutputLatencySec(ctx){
+  if(!ctx)return 0;
+  const base=Number(ctx.baseLatency);
+  const out=Number(ctx.outputLatency);
+  const raw=(Number.isFinite(base)&&base>0?base:0)+(Number.isFinite(out)&&out>0?out:0);
+  if(raw<=0)return 0;
+  return Math.min(0.22,Math.max(0,Number((raw+0.012).toFixed(3))));
+}
+const MEDIA_ACTIONS=['play','pause','stop','previoustrack','nexttrack'];
+export function setMediaSession(meta={},handlers={}){
+  const ms=globalThis.navigator?.mediaSession;
+  if(!ms)return;
+  try{
+    if(typeof globalThis.MediaMetadata==='function'&&meta.title){
+      ms.metadata=new globalThis.MediaMetadata({
+        title:meta.title,
+        artist:meta.artist||'VocoFix Studio',
+        album:meta.album||'VocoFix'
+      });
+    }
+    ms.playbackState=meta.state||'playing';
+    for(const action of MEDIA_ACTIONS){
+      try{ms.setActionHandler(action,handlers[action]||null)}catch{}
+    }
+  }catch{}
+}
+export function clearMediaSession(){
+  const ms=globalThis.navigator?.mediaSession;
+  if(!ms)return;
+  try{
+    ms.playbackState='none';
+    for(const action of MEDIA_ACTIONS){
+      try{ms.setActionHandler(action,null)}catch{}
+    }
+  }catch{}
 }
 export async function resumeMic(ctx){
   if(ctx.state==='running')return;
@@ -66,11 +155,11 @@ export function meterTest(button,status,lang,busy){
     const run=current={};let phase='input';
     status.textContent=text('请允许麦克风权限…','Allow microphone access…');
     try{
-      phase='audio';const ctx=run.ctx=primeAudio();phase='input';
+      phase='audio';const ctx=run.ctx=primeAudio();muteSink(ctx);phase='input';
     const stream=await getMic();
       if(current!==run){stream.getTracks().forEach(t=>t.stop());return}
       run.stream=stream;phase='audio';
-  
+      const trackDiag=inspectInputTrack(stream,lang());
       await resumeMic(ctx);if(current!==run)return;
       const meter=ctx.createAnalyser(),src=ctx.createMediaStreamSource(stream);src.connect(meter);
       const samples=new Float32Array(meter.fftSize);let peak=0,count=0;
@@ -78,7 +167,10 @@ export function meterTest(button,status,lang,busy){
         meter.getFloatTimeDomainData(samples);
         let v=0;for(const x of samples)v=Math.max(v,Math.abs(x));peak=Math.max(v,peak);
         status.textContent=text('请说话 · 输入电平 ','Speak · level ')+(v>0?Math.round(20*Math.log10(v))+' dBFS':'—');
-        if(++count>=30)finish(peak>.003?text('已收到声音，可以开始录音。','Signal detected. Ready to record.'):text('已获授权，输入很弱或无声。请检查静音和输入设备。','Permission granted. Check mute and input level.'));
+        if(++count>=30){
+          const baseMsg=peak>.003?text('已收到声音，可以开始录音。','Signal detected. Ready to record.'):text('已获授权，输入很弱或无声。请检查静音和输入设备。','Permission granted. Check mute and input level.');
+          finish(trackDiag.warning?`${baseMsg} ${trackDiag.warning}`:baseMsg);
+        }
       },100);
     }catch(e){if(current===run)finish(micHint(e,lang(),phase))}
   };

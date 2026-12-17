@@ -1,4 +1,4 @@
-import { getMic, makeRecorder, micHint, resumeMic, meterTest } from './mic.js?v=133';
+import { getMic, makeRecorder, micHint, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=141';
 // Keep object URLs only for this tab. No upload or diagnosis.
 export function createPair(root, pauseLesson) {
   const pairs = new Map();
@@ -53,6 +53,7 @@ export function createPair(root, pauseLesson) {
   function stop() {
     if (!session) return;
     clearInterval(session.timer);
+    if (session.wakeHeld) { session.wakeHeld = false; releaseWakeLock(); }
     if (session.rec?.state === 'recording') session.rec.stop();
     release(session.stream);
     session.stream=null;
@@ -72,6 +73,7 @@ export function createPair(root, pauseLesson) {
     status(t('请允许使用麦克风。','Allow microphone access.'));
     function finish(msg) {
       clearInterval(run.timer);
+      if (run.wakeHeld) { run.wakeHeld = false; releaseWakeLock(); }
       release(run.stream);
       if (session !== run) return;
       session=null;
@@ -79,8 +81,12 @@ export function createPair(root, pauseLesson) {
       status(msg);
     }
     try {
-      run.stream=await getMic(true);
+      // 统一关闭 WebRTC 3A（AGC/NS/AEC），保证练前/练后原声动态与气声对比 100% 真实无染色
+      run.stream=await getMic(false);
       if(session!==run) return release(run.stream);
+      run.wakeHeld = true;
+      holdWakeLock();
+      const trackDiag = inspectInputTrack(run.stream, zh);
       const rec=run.rec=makeRecorder(run.stream), chunks=[];
       rec.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
       rec.onerror=()=>finish(t('录音中断，请重试。','Recording interrupted.'));
@@ -91,15 +97,17 @@ export function createPair(root, pauseLesson) {
         const blob = new Blob(chunks,{type:rec.mimeType || chunks[0].type});
         if(pair[i]) URL.revokeObjectURL(pair[i].url);
         pair[i]={url:URL.createObjectURL(blob),sec:elapsed.toFixed(1)};
-        finish(pair[0] && pair[1] ? t('两段已就绪，试试对比播放。','Ready to compare.') :
-          i ? t('练后已录好。','After take ready.') : t('练前已录好，开始跟练吧。','Before take ready. Start practicing.'));
+        const readyMsg = pair[0] && pair[1] ? t('两段已就绪，试试对比播放。','Ready to compare.') :
+          i ? t('练后已录好。','After take ready.') : t('练前已录好，开始跟练吧。','Before take ready. Start practicing.');
+        finish(trackDiag.warning ? `${readyMsg} ${trackDiag.warning}` : readyMsg);
       };
       rec.start();
       run.start=performance.now();
       draw();
       function tick(){
         const sec=Math.floor((performance.now()-run.start)/1000);
-        status(label(i)+t('录制中 · ',' · Recording ')+sec+' / 30 s');
+        const base=label(i)+t('录制中 · ',' · Recording ')+sec+' / 30 s';
+        status(trackDiag.warning ? `${base} · ${trackDiag.warning}` : base);
         if(sec>=30) stop();
       }
       tick();

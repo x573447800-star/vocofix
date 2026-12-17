@@ -3,7 +3,7 @@
   "name": "VocoFix — AI Vocal Studio",
   "short_name": "VocoFix",
   "description": "Track pitch, practise scales, replay notes and sing with backing tracks.",
-  "start_url": "./?v=140",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
@@ -32,7 +32,7 @@
     {
       "name": "30s Vocal Check",
       "short_name": "Diagnosis",
-      "url": "./check30.html?v=140",
+      "url": "./check30.html",
       "icons": [
         {
           "src": "./icon-192.png?v=128",
@@ -43,7 +43,7 @@
     {
       "name": "Vocal Tools Piano",
       "short_name": "Vocal Tools",
-      "url": "./?v=140#piano",
+      "url": "./#piano",
       "icons": [
         {
           "src": "./icon-192.png?v=128",
