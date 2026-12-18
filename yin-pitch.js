@@ -1,5 +1,5 @@
 // 混合声学前端引擎 v143：2阶抗喷麦高通 + 多候选 pYIN 谷点提取 + 奇偶谐波一致性防八度误差 + 5维声乐物理特征
-import { extractVoiceSourceFeatures } from './vocal-acoustics.js?v=144';
+import { extractVoiceSourceFeatures } from './vocal-acoustics.js?v=145';
 
 function computeMagnitudeSpectrum(samples) {
   const N = samples.length;

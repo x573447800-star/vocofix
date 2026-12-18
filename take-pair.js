@@ -1,4 +1,4 @@
-import { getMic, makeRecorder, micHint, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=144';
+import { getMic, makeRecorder, micHint, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=145';
 // Keep object URLs only for this tab. No upload or diagnosis.
 export function createPair(root, pauseLesson) {
   const pairs = new Map();
