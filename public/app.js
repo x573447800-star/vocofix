@@ -1,8 +1,8 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=141';
-import { primeAudio, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=141';
-// VocoFix v141 — 双引擎声乐练习室核心交互引擎（Google Web Audio 端侧保真与低延迟同步 + DSP 声学显微镜 + PWA）
-import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=141';
-import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=141';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=142';
+import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=142';
+// VocoFix v142 — 双引擎声乐练习室核心交互引擎（端侧 5 维声学显微镜 + Google 2026 三核原生音频听诊 + PWA）
+import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=142';
+import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=142';
 import {
   getDiagnosisHistory, saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=141';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=141';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=141';
-import { FULL_I18N } from './i18n.js?v=141';
+} from './suno-features.js?v=142';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=142';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=142';
+import { FULL_I18N } from './i18n.js?v=142';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -26,6 +26,8 @@ const localCoach=()=>buildLocalCoachReport(lastMetrics,currentLang,referenceMidi
 function resetAI(){
   cloudJob?.abort();cloudJob=null;
   elVF('vfAIText').textContent='';
+  const wb=elVF('vfWordBar');
+  if(wb){wb.innerHTML='';wb.classList.add('hidden')}
   elVF('vfAI').disabled=false;
 }
 
@@ -130,6 +132,7 @@ tunerPlayRefBtn?.addEventListener('click', () => {
 
 let currentMobileTone;
 async function playReferenceTone(freq, durSec = 1.1) {
+  ensureAudioSession('playback');
   if (mobilePlayback) currentMobileTone?.close().catch(()=>{});
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (mobilePlayback) currentMobileTone = ctx;
@@ -358,6 +361,7 @@ function detectVocalFrame(buf, sampleRate) {
     maxFreq,
     threshold: 0.20,
     minRms: 0.006,
+    fullAcoustics: false,
   });
   if (res.freq <= 0 || res.clarity < 0.72) {
     return { freq: -1, rms: res.rms, clarity: res.clarity };
@@ -530,42 +534,32 @@ function renderNoteAuditTable(history) {
 let hasRenderedReport = false;
 
 function renderFour(r){
-  const t=trVF, change=r.levelChange, issue=k=>r.issues.find(i=>i.key===k);
-  const pitch=issue('pitch'), hold=issue('hold'), jump=issue('jump');
-  const cents=r.rows.find(x=>x.start.toFixed(2)===pitch?.timestampSec.toFixed(2))?.cents;
-  const free=r.goal==null && ['最近半音','Nearest semitone'].includes(r.reference);
-  const off=pitch && Math.abs(cents)>25;
-  const focus=!r.usable?t('人声太短，请清唱 5 秒','Sing solo for 5 seconds'):
-    off&&free?t('音准 · 先听与最近半音的差别','Pitch · Compare to nearest semitone'):off?t('先练音准 · 回听偏差最大的音','Pitch · Replay the largest offset'):
-    Math.abs(change)>=5?t('先练气息 · 试着唱稳尾音','Breath · Try an even ending'):
-    jump?t('先听换声 · 留意音色是否连贯','Register · Listen for a change in tone'):
-    t('再唱一次 · 对比长音','Repeat and compare a held note');
+  const t=trVF;
+  const dims=r.fiveDim?.dimensions;
+  const focus=!r.usable
+    ? t('人声太短，请清唱 5 秒','Sing solo for 5 seconds')
+    : (r.aiFocusHeadline || r.fiveDim?.focusHeadline || t('5 维声学初诊已完成','5D acoustic screening ready'));
   elVF('vFocus').textContent=focus;
   const lines=elVF('vAdvice').children;
-  function show(i,label,tip,mark){
-    const line=lines[i], btn=line.querySelector('button');
+  function show(i,dim,fallbackLabel,fallbackTip){
+    const line=lines[i];
+    if(!line)return;
+    const btn=line.querySelector('button');
+    const label=dim?.badge || fallbackLabel;
+    const tip=dim?.tip || fallbackTip;
+    line.dataset.status=dim?.status || 'neutral';
     line.querySelector('strong').textContent=label;
     line.querySelector('p').textContent=tip;
-    btn.hidden=!mark;
-    btn.textContent=mark?'▶ '+mark.timestamp:'';
-    btn.onclick=mark?()=>seekAndPlayReportAudio(mark.timestampSec):null;
+    const hasMark=dim && Number.isFinite(dim.timestampSec);
+    btn.hidden=!hasMark;
+    btn.textContent=hasMark?('▶ '+(dim.timestamp || (Math.floor(dim.timestampSec/60)+':'+(dim.timestampSec%60<10?'0':'')+(dim.timestampSec%60).toFixed(1)))+(dim.word?` 「${dim.word}」`:'')):'';
+    btn.onclick=hasMark?()=>seekAndPlayReportAudio(dim.timestampSec):null;
   }
-  show(0,pitch?r.reference+' · '+(cents>0?'+' : '')+cents+'¢':t('可比音段不足','Need more notes'),
-    !pitch?t('先听对照音，再用「啊」模唱 3 秒。','Listen, then echo on “ah” for 3 seconds.'):
-    free&&!off?t('轻哼后再唱。核对原曲旋律需导入示范。','Hum, then sing. Load a guide to check melody.'):
-    free?t('若要唱稳这个半音，轻哼后再唱'+(cents>0?'低':'高')+'一点。','To match this semitone, sing slightly '+(cents>0?'lower.':'higher.')):
-    off?(cents>0?t('这个音偏高。先哼准，再轻轻唱低一点。','Sharp here. Hum the target, then sing slightly lower.'):t('这个音偏低。先哼准，再轻轻唱高一点。','Flat here. Hum the target, then sing slightly higher.')):
-    t('贴近对照音。换成歌词，保持同样音高。','Close to target. Keep the pitch when adding lyrics.'),pitch);
-  show(1,change==null?t('需要长音','Hold a note'):t('尾音音量 ','End level ')+(change>0?'+':'')+change+' dB',
-    change==null?t('麦距不变，用「呜」平稳唱 3 秒。','Hold “oo” for 3 seconds at a fixed mic distance.'):
-    change<=-5?t('若非刻意渐弱，试着让最后一拍和前面一样响。','If the fade was unintended, keep the last beat even.'):
-    change>=5?t('若非刻意渐强，收尾时少推一点气。','If the swell was unintended, ease off at the end.'):
-    t('保持麦距，延长一拍，听音量能否保持平稳。','Keep mic distance fixed. Add a beat at steady volume.'),hold);
-  show(2,t('自查 · 录音无法测量','Self-check only'),
-    t('轻哼「嗯」再开口唱「啊」。若喉咙发紧，减小音量，别刻意压喉。','Hum, then open to “ah”. If tight, sing softer without forcing the larynx down.'));
-  show(3,jump?t('跳进回听','Check a leap'):t('滑音自查','Try a glide'),
-    jump?t('跳进不等于破音。若音色突然断开，换「呜」轻滑过去。','A leap can be intentional. If the tone breaks, slide through on “oo”.'):
-    t('用「呜」从低到高再滑回来，听衔接处是否突然变重。','Glide up and back on “oo”. Listen for a sudden heavier tone.'),jump);
+  show(0, dims?.pitch, t('可比音段不足','Need more notes'), t('先听对照音，再用「啊」模唱 3 秒。','Listen, then echo on “ah” for 3 seconds.'));
+  show(1, dims?.breath, t('需要长音','Hold a note'), t('麦距不变，用「呜」平稳唱 3 秒。','Hold “oo” for 3 seconds at a fixed mic distance.'));
+  show(2, dims?.resonance, t('共鸣初测','Resonance'), t('用清晰元音唱一句，检测 2.5–3.4kHz 歌手共振峰与共鸣位置。','Sing a clear vowel phrase to inspect mask ring & formants.'));
+  show(3, dims?.larynx, t('喉位初测','Larynx'), t('包含中高音上行，系统将基于共振峰与微抖动测算喉位稳定度。','Include ascending phrases to inspect larynx stability.'));
+  show(4, dims?.register, t('换声初测','Register'), t('跨音区演唱或上行滑音即可检测换声断层与声区过渡。','Sing across registers to check passaggio continuity.'));
 }
 
 function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true) {
@@ -585,11 +579,11 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   els.avgCents.textContent = report.avgCents == null ? '—' : `${report.avgCents > 0 ? '+' : ''}${report.avgCents}¢`;
   els.statVoicedRatio.textContent = `${report.acousticStats?.voicedRatio ?? 0}%`;
   els.statPeakDb.textContent = report.acousticStats?.peakDbfs == null ? '—' : `${report.acousticStats.peakDbfs} dBFS`;
-  els.scorePitch.textContent=report.held?report.held+'s':'—';
-  els.scoreThroat.textContent=report.longWidth==null?'—':report.longWidth+'¢';
-  els.scoreBreath.textContent=report.levelChange==null?'—':report.levelChange+'dB';
-  els.scoreBlend.textContent=report.leaps??'—';
-  elVF('vfAI').hidden=!report.comparable||!activeAudio;
+  els.scorePitch.textContent=report.fiveDim?.dimensions?.pitch?.score!=null?report.fiveDim.dimensions.pitch.score:(report.held?report.held+'s':'—');
+  els.scoreThroat.textContent=report.fiveDim?.dimensions?.larynx?.score!=null?report.fiveDim.dimensions.larynx.score:(report.longWidth==null?'—':report.longWidth+'¢');
+  els.scoreBreath.textContent=report.fiveDim?.dimensions?.breath?.score!=null?report.fiveDim.dimensions.breath.score:(report.levelChange==null?'—':report.levelChange+'dB');
+  els.scoreBlend.textContent=report.fiveDim?.dimensions?.register?.score!=null?report.fiveDim.dimensions.register.score:(report.leaps??'—');
+  elVF('vfAI').hidden=!report.usable||!activeAudio;
   elVF('vfCard').hidden=!report.comparable;
   elVF('vfCardStatus').textContent='';
   els.coachSummary.textContent = report.coachSummary || '';
@@ -828,6 +822,40 @@ function parseTimestampToSec(ts, fallbackSec = 0) {
   return Number(fallbackSec) || 0;
 }
 
+function compactCloudClip(buf, rawBlob){
+  // 优先直接发送原始压缩流（如 Chrome Opus 30s 仅 ~240KB），体积缩减 93%
+  const rawType = String(rawBlob?.type || '').split(';')[0].trim().toLowerCase();
+  const compactTypes = new Set(['audio/webm', 'audio/ogg', 'audio/opus', 'audio/mp4', 'audio/m4a', 'audio/mpeg', 'audio/mp3', 'audio/aac']);
+  if (rawBlob && rawBlob.size > 0 && rawBlob.size <= 1.2 * 1024 * 1024 && compactTypes.has(rawType)) {
+    return { blob: rawBlob, mimeType: rawType };
+  }
+  // 回退方案：前端降采样编码为 16kHz 单声道 16-bit WAV（30s <= 960KB，完美匹配 Gemini 4 & Transcribe 1）
+  const srcSr = buf.sampleRate;
+  const maxLen = Math.min(buf.length, srcSr * 30);
+  let channel = buf.getChannelData(0), best = -1;
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const samples = buf.getChannelData(c);
+    let power = 0;
+    for (let i = 0; i < maxLen; i += 8) power += samples[i] ** 2;
+    if (power > best) { channel = samples; best = power; }
+  }
+  const targetSr = srcSr > 16000 ? 16000 : srcSr;
+  const ratio = srcSr / targetSr;
+  const outLen = Math.max(1, Math.floor(maxLen / ratio));
+  const down = new Float32Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(maxLen, Math.max(start + 1, Math.floor((i + 1) * ratio)));
+    let acc = 0;
+    for (let j = start; j < end; j++) acc += channel[j];
+    down[i] = acc / (end - start);
+  }
+  return {
+    blob: encodeWav({ length: outLen, sampleRate: targetSr, numberOfChannels: 1, getChannelData: () => down }),
+    mimeType: 'audio/wav',
+  };
+}
+
 async function analyzeArrayBuffer(arrayBuf, blob, clipTitle, source='upload'){
   const reqId=++analyzeReqSeq;resetAI();activeAudio=null;
   const audioBuf=await decodePractice(arrayBuf);
@@ -838,12 +866,21 @@ async function analyzeArrayBuffer(arrayBuf, blob, clipTitle, source='upload'){
   pitchHistory=scanRecording(audioBuf,detectPitchYIN);
   lastMetrics=measureTake(pitchHistory,duration,source);
   const report=localCoach();
-  if(source!=='demo_clip')activeAudio={source,wav:practiceClip(audioBuf)};
+  if(source!=='demo_clip'){
+    const compact=compactCloudClip(audioBuf, blob);
+    activeAudio={source,wav:compact.blob,mimeType:compact.mimeType,duration};
+  }
   els.timerDisplay.textContent='00:'+String(Math.round(duration)).padStart(2,'0');
   const end=report.rows.at(-1);
   els.liveNote.textContent=end?midiToNoteName(end.mid).note:'—';
   renderReport(report,blob,clipTitle,pitchHistory,true);
-  els.statusText.textContent=!report.usable?trVF('请关闭伴奏再清唱','Try solo voice'):source==='demo_clip'?trVF('合成示例 · 未保存','Synthetic demo · not saved'):audioBuf.duration>30?trVF('仅取前 30 秒','First 30s only'):trVF('本机分析完成','Local analysis ready');
+  els.statusText.textContent=!report.usable
+    ? trVF('请关闭伴奏再清唱','Try solo voice')
+    : source==='demo_clip'
+      ? trVF('合成示例 · 点下方「回听」或播放器即可试听原声','Synthetic demo · Tap Replay or Play below to hear it')
+      : audioBuf.duration>30
+        ? trVF('本机 5 维初诊完成（仅取前 30 秒）','Local 5D screening ready (first 30s)')
+        : trVF('本机 5 维声学初诊完成 · 可点击下方 AI 深度听诊','Local 5D screening ready · Tap AI Listen below');
 }
 async function decodePractice(data){
   const ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -860,26 +897,102 @@ function practiceClip(buf){
   return encodeWav({length,sampleRate:sr,numberOfChannels:1,getChannelData:()=>channel.subarray(0,length)});
 }
 elVF('vfAI').onclick=async()=>{
-  if(!activeAudio||cloudJob||!lastReport?.comparable)return;
-  if(!confirm(trVF('本次将把最多 30 秒的录音及测量数据经 VocoFix 云端接口发送给 Gemini 生成建议。服务商可能保留请求。请只提交有权分享的录音。继续？','Send up to 30s of this recording and metrics via VocoFix to Gemini for suggestions? Providers may retain requests. Only send recordings you have permission to share.')))return;
-  const task=cloudJob=new AbortController(),out=elVF('vfAIText'),button=elVF('vfAI');
-  const timer=setTimeout(()=>task.abort(),25000);
-  button.disabled=true;out.textContent=trVF('正在获取建议…','Getting suggestions…');
+  if(!activeAudio||cloudJob||!lastReport?.usable)return;
+  const task=cloudJob=new AbortController(),out=elVF('vfAIText'),button=elVF('vfAI'),wordBar=elVF('vfWordBar');
+  const timer=setTimeout(()=>task.abort(),32000);
+  button.disabled=true;
+  const kb=Math.max(1,Math.round((activeAudio.wav?.size||0)/1024));
+  out.textContent=trVF(`正在上传压缩原声（${kb} KB）并启动 Gemini 4 三核声乐听诊（逐词对齐 + 5 维校准）…`,`Uploading compact audio (${kb} KB) to Gemini 4 3-core vocal engine…`);
   try{
     const audioBase64=await blobToBase64(activeAudio.wav);
     if(task!==cloudJob)return;
     const resp=await fetch(['localhost','127.0.0.1'].includes(location.hostname)?'/api/analyze':CLOUD_ANALYZE_URL,{
       method:'POST',signal:task.signal,headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({metrics:lastReport.acousticDigest,audioBase64,mimeType:'audio/wav',source:activeAudio.source,lang:currentLang})});
+      body:JSON.stringify({
+        metrics:lastReport.acousticDigest,
+        audioBase64,
+        mimeType:activeAudio.mimeType || 'audio/wav',
+        source:activeAudio.source,
+        lang:currentLang,
+      })});
     if(task!==cloudJob)return;
-    if(resp.status===429){out.textContent=trVF('云端次数受限，请稍后再试。','Rate limited. Try later.');return}
-    if(!resp.ok)throw Error();
+    if(resp.status===429){out.textContent=trVF('今日 5 次免费 AI 深度听诊已用完，当前已保留完整本机 5 维声学报告。','Daily 5 free AI listens reached. Full local 5D report remains active.');return}
+    if(!resp.ok)throw Error('HTTP '+resp.status);
     const data=await resp.json();
     if(task!==cloudJob)return;
-    const steps=data.report?.primaryDrill?.steps;
-    if(!data.ok||!Array.isArray(steps)||!steps.length)throw Error();
-    out.textContent=trVF('AI 练习建议（仅供参考，不参与评分）','AI practice ideas · not scored')+'\n'+steps.slice(0,4).map(String).join('\n');
-  }catch{if(task===cloudJob)out.textContent=trVF('云端暂不可用，本机报告不受影响。','Cloud unavailable. Local report unchanged.')}
+    const aiRep=data.report;
+    if(!data.ok||!aiRep)throw Error('Empty report');
+
+    // 将 Gemini 4 真听音 5 维结论、逐词秒数与急救处方无缝回填升级进主报告卡片
+    const merged = { ...lastReport };
+    const dur = activeAudio.duration || lastMetrics?.duration || 30;
+    if (Number.isFinite(Number(aiRep.overallScore))) merged.overallScore = Math.round(Number(aiRep.overallScore));
+    if (aiRep.coachSummary) merged.coachSummary = aiRep.coachSummary;
+    if (aiRep.focusHeadline) merged.aiFocusHeadline = aiRep.focusHeadline;
+    if (aiRep.primaryDrill?.steps?.length) merged.primaryDrill = aiRep.primaryDrill;
+
+    if (aiRep.dimensions && merged.fiveDim?.dimensions) {
+      const nextDims = { ...merged.fiveDim.dimensions };
+      for (const k of ['pitch', 'breath', 'resonance', 'larynx', 'register']) {
+        const d = aiRep.dimensions[k];
+        if (!d) continue;
+        const sec = d.timestampSec != null && Number.isFinite(Number(d.timestampSec))
+          ? Math.max(0, Math.min(dur, Number(d.timestampSec)))
+          : nextDims[k]?.timestampSec ?? null;
+        nextDims[k] = {
+          ...nextDims[k],
+          status: ['good', 'warn', 'issue'].includes(d.status) ? d.status : (nextDims[k]?.status || 'neutral'),
+          score: Number.isFinite(Number(d.score)) ? Math.round(Number(d.score)) : nextDims[k]?.score,
+          badge: d.badge || nextDims[k]?.badge,
+          tip: d.tip || nextDims[k]?.tip,
+          word: d.word || '',
+          timestampSec: sec,
+          timestamp: sec != null ? `${Math.floor(sec / 60)}:${sec % 60 < 10 ? '0' : ''}${(sec % 60).toFixed(1)}` : null,
+        };
+      }
+      merged.fiveDim = { ...merged.fiveDim, dimensions: nextDims };
+    }
+
+    if (Array.isArray(aiRep.issues) && aiRep.issues.length) {
+      merged.issues = aiRep.issues.map((iss, idx) => {
+        const sec = Math.max(0, Math.min(dur, parseTimestampToSec(iss.timestampSec ?? iss.timestamp, idx * 3)));
+        return {
+          ...iss,
+          timestampSec: Number(sec.toFixed(1)),
+          timestamp: iss.timestamp || `${Math.floor(sec / 60)}:${sec % 60 < 10 ? '0' : ''}${(sec % 60).toFixed(1)}`,
+        };
+      });
+      merged.hotspots = merged.issues.map((iss) => ({
+        startSec: iss.timestampSec,
+        endSec: Math.min(dur, Number((iss.timestampSec + 1.8).toFixed(1))),
+        label: iss.badge || '',
+      }));
+    }
+
+    renderReport(merged, null, '__demo__', lastPitchHistory, false);
+    els.engineBadge.textContent = aiRep.mode || 'Gemini 4 Audio';
+    const rem = resp.headers.get('X-RateLimit-Remaining');
+    const words = Array.isArray(data.transcriptWords) ? data.transcriptWords : [];
+    const calTag = data.calibration?.calibrated ? trVF(' · Decision-2 已校准', ' · Decision-2 Calibrated') : '';
+    const wordTag = words.length ? trVF(` · 逐词对齐 ${words.length} 词`, ` · ${words.length} words aligned`) : '';
+    const remTag = rem !== null ? trVF(`（今日余 ${rem} 次）`, ` (${rem} left today)`) : '';
+    out.textContent = trVF(
+      `✨ Gemini 4 真耳朵听诊已回填 5 维卡片${wordTag}${calTag}${remTag}`,
+      `✨ Gemini 4 vocal diagnosis applied to 5D cards${wordTag}${calTag}${remTag}`
+    );
+
+    if (wordBar && words.length) {
+      wordBar.innerHTML = words.slice(0, 32).map((w) => {
+        const safeWord = String(w.word || '').replace(/[<>&"]/g, '');
+        const tSec = Number(w.startSec || 0).toFixed(1);
+        return `<button type="button" class="vfWordChip" data-seek-sec="${tSec}">${safeWord}<small>${tSec}s</small></button>`;
+      }).join('');
+      wordBar.querySelectorAll('.vfWordChip').forEach((chip) => {
+        chip.addEventListener('click', () => seekAndPlayReportAudio(Number(chip.getAttribute('data-seek-sec'))));
+      });
+      wordBar.classList.remove('hidden');
+    }
+  }catch{if(task===cloudJob)out.textContent=trVF('云端暂不可用，当前完整保留本机 5 维声学显微镜报告。','Cloud unavailable. Full local 5D acoustic report remains active.')}
   finally{clearTimeout(timer);if(task===cloudJob){cloudJob=null;button.disabled=false}}
 };
 
@@ -1564,7 +1677,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开体检…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=141');
+      const {mountVoiceCheck}=await import('./check30.js?v=142');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){

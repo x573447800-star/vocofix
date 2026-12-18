@@ -40,7 +40,15 @@ export function makeRecorder(stream){
     throw e;
   }
 }
+export function ensureAudioSession(type='playback'){
+  try{
+    if(globalThis.navigator?.audioSession && globalThis.navigator.audioSession.type!==type){
+      globalThis.navigator.audioSession.type=type;
+    }
+  }catch{}
+}
 export function primeAudio(interactive=true){
+  ensureAudioSession('play-and-record');
   const Ctor=window.AudioContext||window.webkitAudioContext;
   let ctx;
   try{ctx=interactive?new Ctor({latencyHint:'interactive'}):new Ctor()}

@@ -271,11 +271,20 @@
  #vfCapture :is(#vfInputs,#vfTargets,#vfKeepRow,#vfPrivacy,#vfStatusRow){grid-column:1/-1}
 }
 
-/* Four vocal coaching cues */
-#vAxes{order:-1;grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);padding:10px 0 14px;border-bottom:1px solid var(--border-soft)}
-.vAxis{display:flex;flex-direction:column;gap:5px;align-items:center;font-size:14px;color:var(--text-main)}
-.vAxis svg{width:24px;height:24px;color:var(--cue)}
-.a0{--cue:#599bff}.a1{--cue:#14b8a6}.a2{--cue:#ae80f4}.a3{--cue:#ec6299}
+/* Five vocal coaching cues */
+#vAxes{order:-1;grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);padding:10px 0 14px;border-bottom:1px solid var(--border-soft)}
+.vAxis{display:flex;flex-direction:column;gap:5px;align-items:center;font-size:13px;color:var(--text-main)}
+.vAxis svg{width:22px;height:22px;color:var(--cue)}
+.a0{--cue:#599bff}.a1{--cue:#14b8a6}.a2{--cue:#ae80f4}.a3{--cue:#ec6299}.a4{--cue:#f59e0b}
+.vLine[data-status="issue"] .vFinding strong{color:#fb7185}
+.vLine[data-status="warn"] .vFinding strong{color:#fbbf24}
+.vLine[data-status="good"] .vFinding strong{color:#61efca}
+#vfAiBar{justify-content:flex-start;padding-top:10px}
+#vfAiBar #vfAI{border:0;color:#06231e;font-weight:700}
+.vfWordBar{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
+.vfWordChip{padding:4px 9px;border-radius:10px;border:1px solid var(--border-soft);background:var(--bg-well);font-size:12px;color:var(--text-main);cursor:pointer;line-height:1.4}
+.vfWordChip:hover{border-color:#61efca;color:#61efca}
+.vfWordChip small{opacity:.65;margin-left:4px;font-family:ui-monospace,monospace}
 #vfCapture #vfWave canvas{height:clamp(52px,8svh,90px)}
 #vfCapture.busy #vAxes{display:none}
 #diagPanel #reportSection{max-width:640px;margin:18px auto;scroll-margin-top:66px}

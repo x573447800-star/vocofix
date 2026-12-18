@@ -1,4 +1,5 @@
-// VocoFix v129 — 真实分音符段 DSP 声学显微镜 + 0-100 无水分声乐 4 维引擎（完全兼容 v128 测量契约，并输出供 Gemini 联合听音的声学体检单）
+// VocoFix v142 — 真实分音符段 5 维声学显微镜引擎（兼容 v140 测量契约 + 完整 5 维物理特征供前端看板与 Gemini 4 三核联合听诊）
+import { computeSpanPerturbation, evaluateFiveVocalDimensions } from './vocal-acoustics.js?v=142';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -50,6 +51,14 @@ export function measureTake(frames, duration, source = 'mic', hop = 0.04) {
     const hnrs = f.map((p) => p.hnrDb).filter((v) => Number.isFinite(v));
     const harshes = f.map((p) => p.harshDb).filter((v) => Number.isFinite(v));
     const clarities = f.map((p) => p.clarity).filter((v) => Number.isFinite(v));
+    const h1h2s = f.map((p) => p.h1h2Db).filter((v) => Number.isFinite(v));
+    const sfs = f.map((p) => p.singersFormantDb).filter((v) => Number.isFinite(v));
+    const sfFocuses = f.map((p) => p.sfFocusDb).filter((v) => Number.isFinite(v));
+    const centroids = f.map((p) => p.centroidHz).filter((v) => Number.isFinite(v) && v > 0);
+    const f1s = f.map((p) => p.f1).filter((v) => Number.isFinite(v));
+    const f2s = f.map((p) => p.f2).filter((v) => Number.isFinite(v));
+    const f3s = f.map((p) => p.f3).filter((v) => Number.isFinite(v));
+    const pert = computeSpanPerturbation(f);
 
     spans.push({
       start,
@@ -61,6 +70,15 @@ export function measureTake(frames, duration, source = 'mic', hop = 0.04) {
       avgHnrDb: hnrs.length ? Number(median(hnrs).toFixed(1)) : null,
       avgHarshDb: harshes.length ? Number(median(harshes).toFixed(1)) : null,
       avgClarity: clarities.length ? Number(mean(clarities).toFixed(2)) : 0.85,
+      avgH1H2Db: h1h2s.length ? Number(median(h1h2s).toFixed(1)) : null,
+      avgSingersFormantDb: sfs.length ? Number(median(sfs).toFixed(1)) : null,
+      avgSfFocusDb: sfFocuses.length ? Number(median(sfFocuses).toFixed(1)) : null,
+      avgCentroidHz: centroids.length ? Math.round(median(centroids)) : null,
+      avgF1: f1s.length ? Math.round(median(f1s)) : null,
+      avgF2: f2s.length ? Math.round(median(f2s)) : null,
+      avgF3: f3s.length ? Math.round(median(f3s)) : null,
+      jitterPct: pert.jitterPct,
+      shimmerDb: pert.shimmerDb,
       frames: f,
     });
   }
@@ -94,6 +112,7 @@ export function measureTake(frames, duration, source = 'mic', hop = 0.04) {
   return {
     spans,
     pool,
+    allFrames: frames,
     source,
     usable,
     range,
@@ -205,12 +224,14 @@ export function buildLocalCoachReport(take, lang='zh', goal=null, melody=null) {
     t('中间 80% 音高跨度。对比起音和尾音，颤音也会扩大跨度。','Middle 80% pitch spread. Compare onset and release. Vibrato increases this value.'));
   for(const {a,b} of leaps.slice(0,2))add({start:a.end-.18,end:b.start+.18},'jump',t('跳进','Leap'),noteName(a.mid)+' → '+noteName(b.mid),
     t('回听音与音之间是否连贯。跳进不代表发生换声。','Listen for continuity. A leap alone does not establish a register change.'));
+  const fiveDim = evaluateFiveVocalDimensions(take, report, lang);
+  report.fiveDim = fiveDim;
   const context=useMelody?t('按首个稳定音对齐示范，请保持相同速度。','Aligned at the first stable note. Match the guide tempo.'):
     goal===null?t('自由演唱仅比较最近半音，不能判断是否唱对原曲。','Free mode checks the nearest semitone only, not the song melody.'):
     t('整段按单一目标音 '+report.reference+' 计算。','Compared with one target note, '+report.reference+'.');
   report.coachSummary=context+' '+(enough?t('可比 '+matched.toFixed(1)+' 秒，平均绝对偏差 '+report.absCents+'¢。','Compared '+matched.toFixed(1)+' s, mean absolute deviation '+report.absCents+'¢.'):
     t('可比片段不足，请清唱 5–20 秒再试。','Insufficient overlap. Try 5–20 seconds of solo voice.'))+' '+
-    t('仅凭这些数据无法判断喉位、气息支撑或换声质量。','These measures cannot determine larynx position, breath support or register quality.');
+    t('已基于共振峰、H1-H2 与谐噪比完成 5 维端侧初诊；点下方「AI 声乐老师深度听诊」可结合原声逐词复核。','5D local acoustic screening ready (formants, H1-H2 & HNR). Tap AI Vocal Coach below for full word-level listening.');
   if(enough)report.primaryDrill={id:'wakeup',name:t('复唱与对比','Repeat and compare'),steps:[
     t('回听标记处，轻声哼唱同一乐句。','Replay the marked section and hum it gently.'),
     t('保持相同速度再录一次，对比音高曲线。','Record at the same tempo and compare pitch traces.')]};
@@ -225,6 +246,15 @@ export function buildLocalCoachReport(take, lang='zh', goal=null, melody=null) {
     absAvgCents: report.absCents,
     avgHnrDb,
     avgHarshDb,
+    fiveDimMetrics: fiveDim.metrics,
+    fiveDimLocalFindings: {
+      pitch: fiveDim.dimensions.pitch.badge,
+      breath: fiveDim.dimensions.breath.badge,
+      resonance: fiveDim.dimensions.resonance.badge,
+      larynx: fiveDim.dimensions.larynx.badge,
+      register: fiveDim.dimensions.register.badge,
+    },
+    registerEvents: fiveDim.registerEvents.slice(0, 4),
     localScores: report.scores,
     noteSpans: spans.slice(0, 12).map((s) => ({
       t: `${s.start.toFixed(1)}s-${s.end.toFixed(1)}s`,
@@ -234,6 +264,12 @@ export function buildLocalCoachReport(take, lang='zh', goal=null, melody=null) {
       levelChangeDb: s.change == null ? null : Number(s.change.toFixed(1)),
       hnrDb: s.avgHnrDb,
       harshDb: s.avgHarshDb,
+      h1h2Db: s.avgH1H2Db,
+      sfDb: s.avgSingersFormantDb,
+      sfFocusDb: s.avgSfFocusDb,
+      f1: s.avgF1,
+      f2: s.avgF2,
+      jitterPct: s.jitterPct,
     })),
   };
 
@@ -280,7 +316,15 @@ export function scanRecording(audio, detector) {
       clarity: res.clarity ?? 0,
       hnrDb: midi > 0 ? res.hnrDb ?? null : null,
       harshDb: midi > 0 ? res.harshDb ?? null : null,
+      airRatioDb: midi > 0 ? res.airRatioDb ?? null : null,
       centroidHz: midi > 0 ? res.centroidHz ?? 0 : 0,
+      h1h2Db: midi > 0 ? res.h1h2Db ?? null : null,
+      singersFormantDb: midi > 0 ? res.singersFormantDb ?? null : null,
+      sfFocusDb: midi > 0 ? res.sfFocusDb ?? null : null,
+      spectralTiltDb: midi > 0 ? res.spectralTiltDb ?? null : null,
+      f1: midi > 0 ? res.f1 ?? null : null,
+      f2: midi > 0 ? res.f2 ?? null : null,
+      f3: midi > 0 ? res.f3 ?? null : null,
     });
   }
   const levels = frames.map((p) => p.rms).sort((a, b) => a - b);
@@ -290,6 +334,12 @@ export function scanRecording(audio, detector) {
       p.midi = -1;
       p.hnrDb = null;
       p.harshDb = null;
+      p.h1h2Db = null;
+      p.singersFormantDb = null;
+      p.sfFocusDb = null;
+      p.f1 = null;
+      p.f2 = null;
+      p.f3 = null;
     }
   });
   return frames;
