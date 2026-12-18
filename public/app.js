@@ -1,8 +1,8 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=143';
-import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=143';
-// VocoFix v143 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 双语 C3/C4 自适应记谱）
-import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=143';
-import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=143';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=144';
+import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=144';
+// VocoFix v144 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 双语 C3/C4 自适应记谱）
+import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=144';
+import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=144';
 import {
   getDiagnosisHistory, saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=143';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=143';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=143';
-import { FULL_I18N } from './i18n.js?v=143';
+} from './suno-features.js?v=144';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=144';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=144';
+import { FULL_I18N } from './i18n.js?v=144';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -253,7 +253,6 @@ const els = {
   reportDualCanvas: document.getElementById('reportDualCanvas'),
   engineBadge: document.getElementById('engineBadge'),
   overallScore: document.getElementById('overallScore'),
-  vocalRange: document.getElementById('vocalRange'),
   avgCents: document.getElementById('avgCents'),
   statVoicedRatio: document.getElementById('statVoicedRatio'),
   statPeakDb: document.getElementById('statPeakDb'),
@@ -581,7 +580,6 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   if(!isRecording)els.liveCents.textContent=tail?.cents==null?'—':(tail.cents>0?'+':'')+tail.cents+'¢';
   els.engineBadge.textContent=trVF('本机 · ','Local · ')+report.reference;
   els.overallScore.textContent = report.overallScore ?? report.within ?? '—';
-  els.vocalRange.textContent = report.vocalRange || '—';
   els.avgCents.textContent = report.avgCents == null ? '—' : `${report.avgCents > 0 ? '+' : ''}${report.avgCents}¢`;
   els.statVoicedRatio.textContent = `${report.acousticStats?.voicedRatio ?? 0}%`;
   els.statPeakDb.textContent = report.acousticStats?.peakDbfs == null ? '—' : `${report.acousticStats.peakDbfs} dBFS`;
@@ -1641,7 +1639,7 @@ function setupPractice(){
     const values=lastPitchHistory.map(p=>p.midi).filter(m=>m>0),min=Math.min(...values),max=Math.max(...values);
     g.beginPath();g.strokeStyle='#a99bff';g.lineWidth=7;let pen=false;
     lastPitchHistory.forEach((p,i)=>{if(p.midi<=0){pen=false;return}const x=76+920*i/lastPitchHistory.length,y=799-142*(p.midi-min)/Math.max(max-min,1);if(pen)g.lineTo(x,y);else g.moveTo(x,y);pen=true});g.stroke();
-    line(t('本段音域  ','Clip range  ')+r.vocalRange,72,962,46);
+    line(t('平均音分偏差  ','Avg offset  ')+(r.avgCents==null?'—':(r.avgCents>0?'+':'')+r.avgCents+'¢'),72,962,46);
     line(r.acousticStats.durationSec.toFixed(1)+' s',72,1044,48);
     line('x573447800-star.github.io/vocofix/',72,1175,30,'#67efd0');
     g.fillStyle='#fff';g.fillRect(745,895,296,296);g.fillStyle='#12132b';
@@ -1685,7 +1683,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开体检…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=143');
+      const {mountVoiceCheck}=await import('./check30.js?v=144');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){

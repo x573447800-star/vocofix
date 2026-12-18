@@ -1,6 +1,6 @@
 // Shared by the in-app check and the standalone QR link. No microphone request until Start.
-import { detectPitchYIN } from './yin-pitch.js?v=143';
-import { scanRecording } from './coach-engine.js?v=143';
+import { detectPitchYIN } from './yin-pitch.js?v=144';
+import { scanRecording } from './coach-engine.js?v=144';
 export function mountVoiceCheck(host, dialog=null) {
  host.replaceChildren();
  const root=host.attachShadow({mode:'open'});
@@ -86,7 +86,7 @@ summary{color:#d9ceff;padding:13px 0;cursor:pointer}
 #back{min-height:44px;color:inherit;text-decoration:none}
 #back:focus-visible{outline:2px solid var(--ice)}
 @media(max-height:820px){#ringWrap{height:clamp(138px,21svh,170px)}.task{min-height:43px;padding-block:6px}#road{padding:5px 0 10px}#top{margin-bottom:4px}#intro{padding-top:4px}}</style><div class="page">
-<div id="top"><a id="back" href="./?v=143#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-width="3.2" stroke-linecap="round"><rect width="34" height="34" rx="10" fill="#fbf8ff"/><path stroke="#27b9ca" d="M7 14v6"/><path stroke="#5891fa" d="M12 10v14"/><path stroke="#884dfa" d="M17 6v22"/><path stroke="#e15ba3" d="M22 11v12"/><path stroke="#f59f64" d="M27 14v6"/></svg>VocoFix</a>
+<div id="top"><a id="back" href="./?v=144#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-width="3.2" stroke-linecap="round"><rect width="34" height="34" rx="10" fill="#fbf8ff"/><path stroke="#27b9ca" d="M7 14v6"/><path stroke="#5891fa" d="M12 10v14"/><path stroke="#884dfa" d="M17 6v22"/><path stroke="#e15ba3" d="M22 11v12"/><path stroke="#f59f64" d="M27 14v6"/></svg>VocoFix</a>
 <span class="privacy">本机分析</span></div>
 <main id="test">
 <div id="intro"><h1>30 秒声音体检</h1><p>跟着提示唱五小段，结束自动出报告</p></div>

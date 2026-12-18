@@ -624,16 +624,16 @@ export function evaluateFiveVocalDimensions(take, pitchReport, lang = 'zh') {
     regScore = 88;
     regBadge = t('中音舒适区 · 衔接稳', 'Mid Range · Smooth');
     regTip = t(
-      `本次音域（${displayRange}）主要在中低舒适区，过渡平稳；若要专项测换声点，请上行唱到更高音区。`,
-      `Stay mostly in mid comfort range (${displayRange}) with smooth continuity. Sing higher to stress-test your passaggio.`
+      '本次演唱主要在中低舒适区，过渡平稳；若要专项测换声点，请上行唱到更高音区。',
+      'Mostly within mid comfort range with smooth continuity. Sing higher to stress-test your passaggio.'
     );
   } else {
     regStatus = 'good';
     regScore = 90;
     regBadge = t('换声平滑 · 混声连贯', 'Smooth Connected Mix');
     regTip = t(
-      `跨音区（${displayRange}）过渡连贯，未见突然翻假声或音色断崖塌陷。`,
-      `Smooth register connection across ${displayRange} without sudden cracks or tone drops.`
+      '本次跨音区过渡连贯，未见突然翻假声或音色断崖塌陷。',
+      'Smooth register connection across phrases without sudden cracks or tone drops.'
     );
   }
   const registerDim = {

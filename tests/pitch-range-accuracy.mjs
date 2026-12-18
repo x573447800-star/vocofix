@@ -145,12 +145,13 @@ function evalBuf(pcm, lang = 'zh') {
   assert.equal(demoZh.vocalRange, 'C3 – A3');
   assert.equal(demoEn.vocalRange, 'C4 – A4');
 
-  // 页面记谱基准标注与无残留 v142 引用检查
+  // 已移除「本段音域」展示栏，保留工具页记谱基准并禁止残留旧版本引用
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('id="vocalRangeStd"'), 'index.html must show notation benchmark under vocalRange');
+  assert.ok(!html.includes('id="vocalRange"'), 'index.html must NOT render unreliable vocalRange card');
+  assert.ok(!html.includes('id="vocalRangeStd"'), 'index.html must NOT render vocalRangeStd subtitle');
   assert.ok(html.includes('data-i18n="tuner_footnote"'), 'pitchPanel must display notation footnote');
   assert.ok(html.includes('data-i18n="kb_sub_2"'), 'keyboardPanel must display notation footnote');
-  assert.ok(!html.includes('?v=142'), 'index.html must not contain stale ?v=142 references');
+  assert.ok(!html.includes('?v=143'), 'index.html must not contain stale ?v=143 references');
 }
 
 console.log('All VocoFix v143 pitch, robust vocalRange, Viterbi & bilingual C3/C4 notation tests PASSED.');
