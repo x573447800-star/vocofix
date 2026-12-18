@@ -1,6 +1,6 @@
-import { primeAudio, getMic, makeRecorder, micHint, resumeMic, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=141';
+import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=142';
 // VocalCheck — Vocal FX Studio（完整中英双语支持 + 伴奏跟唱 RTL 硬件延迟自动对齐）
-import { isZh } from './i18n.js?v=141';
+import { isZh } from './i18n.js?v=142';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -890,6 +890,7 @@ export function initVolocoStudio() {
       return;
     }
     stopPlayback();
+    ensureAudioSession('playback');
     playCtx = new (window.AudioContext || window.webkitAudioContext)();
     const context = playCtx;
     try {if (context.state === 'suspended') await context.resume();} catch {if(context===playCtx){stopPlayback();statusEl.textContent=tr('请再点一次试听。','Tap play again.')}return}

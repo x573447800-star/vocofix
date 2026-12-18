@@ -1,4 +1,5 @@
-// 混合声学前端引擎：FFT 谐波乘积谱 (HPS) 定八度 + YIN 亚采样精确测频 + 帧级声谱特征（HNR 漏气度 / 挤压高频比 / 频谱质心）
+// 混合声学前端引擎：FFT 谐波乘积谱 (HPS) 定八度 + YIN 亚采样精确测频 + 5 维声乐物理特征（HNR / H1-H2 / LPC 共振峰 / 歌手共振峰）
+import { extractVoiceSourceFeatures } from './vocal-acoustics.js?v=142';
 
 function computeMagnitudeSpectrum(samples) {
   const N = samples.length;
@@ -138,13 +139,13 @@ function extractSpectralFeatures(mags, N, sampleRate, f0) {
     if (hz >= 3500 && hz <= 5500) airNoisePower += p;
   }
 
-  // 计算谐波能量（f0 及前 7 次谐波周围 ±2 bin 视为谐波能量，其余为非谐波/气声噪声能量）
+  // 计算谐波能量（覆盖 5000Hz 内全部 f0 整数倍谐波，防止把中低音 2.5–3.4kHz 的 9–16 次歌手共振峰谐波误判成气声噪声）
   const isHarmonicBin = new Uint8Array(maxBin + 1);
   if (f0 > 60) {
-    for (let h = 1; h <= 8; h++) {
+    for (let h = 1; h <= 36; h++) {
       const center = Math.round((f0 * h) / binHz);
       if (center > maxBin) break;
-      const bw = Math.max(2, Math.min(4, Math.round((f0 * 0.06) / binHz)));
+      const bw = Math.max(1, Math.min(3, Math.round((f0 * 0.045) / binHz)));
       for (let b = Math.max(minBin, center - bw); b <= Math.min(maxBin, center + bw); b++) {
         isHarmonicBin[b] = 1;
       }
@@ -185,15 +186,31 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
     rmsSum += filtered[i] * filtered[i];
   }
   const rms = Math.sqrt(rmsSum / size);
+  const emptyFeatures = {
+    freq: -1,
+    rms,
+    clarity: 0,
+    hnrDb: null,
+    harshDb: null,
+    airRatioDb: null,
+    centroidHz: 0,
+    h1h2Db: null,
+    singersFormantDb: null,
+    sfFocusDb: null,
+    spectralTiltDb: null,
+    f1: null,
+    f2: null,
+    f3: null,
+  };
   if (rms < minRms) {
-    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+    return emptyFeatures;
   }
 
   const halfSize = Math.floor(size / 2);
   const absMinTau = Math.max(2, Math.floor(sampleRate / maxFreq));
   const absMaxTau = Math.min(halfSize - 1, Math.floor(sampleRate / minFreq));
   if (absMaxTau <= absMinTau) {
-    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+    return emptyFeatures;
   }
 
   // 计算一次 FFT，同时服务于 HPS 定八度与声学频谱特征提取（零重复开销）
@@ -250,7 +267,7 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
   }
 
   if (tauEstimate === -1) {
-    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+    return emptyFeatures;
   }
 
   while (tauEstimate > absMinTau && rawDiff[tauEstimate - 1] < rawDiff[tauEstimate]) tauEstimate--;
@@ -273,14 +290,17 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
   const clarity = Math.max(0, Math.min(1, 1 - yinBuffer[tauEstimate]));
   const freq = sampleRate / betterTau;
   if (freq < minFreq || freq > maxFreq) {
-    return { freq: -1, rms, clarity: 0, hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+    return emptyFeatures;
   }
 
   const spectral = mags
     ? extractSpectralFeatures(mags, size, sampleRate, freq)
     : { hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+  const voiceSource = mags
+    ? extractVoiceSourceFeatures(mags, size, sampleRate, freq, options.fullAcoustics === false ? null : filtered)
+    : { h1h2Db: null, singersFormantDb: null, sfFocusDb: null, spectralTiltDb: null, f1: null, f2: null, f3: null };
 
-  return { freq, rms, clarity, ...spectral };
+  return { freq, rms, clarity, ...spectral, ...voiceSource };
 }
 
 export function medianFilterMidi(recentMidis) {

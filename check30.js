@@ -1,4 +1,5 @@
 // Shared by the in-app check and the standalone QR link. No microphone request until Start.
+import { extractVoiceSourceFeatures } from './vocal-acoustics.js?v=142';
 export function mountVoiceCheck(host, dialog=null) {
  host.replaceChildren();
  const root=host.attachShadow({mode:'open'});
@@ -261,10 +262,10 @@ function extractSpectralFeatures(mags, N, sampleRate, f0) {
   // 计算谐波能量（f0 及前 7 次谐波周围 ±2 bin 视为谐波能量，其余为非谐波/气声噪声能量）
   const isHarmonicBin = new Uint8Array(maxBin + 1);
   if (f0 > 60) {
-    for (let h = 1; h <= 8; h++) {
+    for (let h = 1; h <= 36; h++) {
       const center = Math.round((f0 * h) / binHz);
       if (center > maxBin) break;
-      const bw = Math.max(2, Math.min(4, Math.round((f0 * 0.06) / binHz)));
+      const bw = Math.max(1, Math.min(3, Math.round((f0 * 0.045) / binHz)));
       for (let b = Math.max(minBin, center - bw); b <= Math.min(maxBin, center + bw); b++) {
         isHarmonicBin[b] = 1;
       }
@@ -399,8 +400,11 @@ function detectPitchYIN(buffer, sampleRate, options = {}) {
   const spectral = mags
     ? extractSpectralFeatures(mags, size, sampleRate, freq)
     : { hnrDb: null, harshDb: null, airRatioDb: null, centroidHz: 0 };
+  const voiceSrc = mags
+    ? extractVoiceSourceFeatures(mags, size, sampleRate, freq, filtered)
+    : { h1h2Db: null, singersFormantDb: null, sfFocusDb: null, spectralTiltDb: null, f1: null, f2: null, f3: null };
 
-  return { freq, rms, clarity, ...spectral };
+  return { freq, rms, clarity, ...spectral, ...voiceSrc };
 }
 
 function medianFilterMidi(recentMidis) {
@@ -694,6 +698,12 @@ function scanRecording(audio, detector) {
       hnrDb: midi > 0 ? res.hnrDb ?? null : null,
       harshDb: midi > 0 ? res.harshDb ?? null : null,
       centroidHz: midi > 0 ? res.centroidHz ?? 0 : 0,
+      h1h2Db: midi > 0 ? res.h1h2Db ?? null : null,
+      singersFormantDb: midi > 0 ? res.singersFormantDb ?? null : null,
+      sfFocusDb: midi > 0 ? res.sfFocusDb ?? null : null,
+      f1: midi > 0 ? res.f1 ?? null : null,
+      f2: midi > 0 ? res.f2 ?? null : null,
+      f3: midi > 0 ? res.f3 ?? null : null,
     });
   }
   const levels = frames.map((p) => p.rms).sort((a, b) => a - b);
@@ -807,10 +817,17 @@ function assess(frames){
    const delta=+(med(loud.slice(-6))-med(loud.slice(0,6))).toFixed(1);
    const at=sustained[0].t;
    metrics.pitch=Math.abs(cents);metrics.hold=dur;metrics.width=width;
+   const hnrVals = mid.map(f=>f.hnrDb).filter(Number.isFinite);
+   const h1h2Vals = mid.map(f=>f.h1h2Db).filter(Number.isFinite);
+   const medHnr = hnrVals.length ? +med(hnrVals).toFixed(1) : null;
+   const medH1H2 = h1h2Vals.length ? +med(h1h2Vals).toFixed(1) : null;
+   const breathy = (medHnr !== null && medHnr < 14.0) || (medH1H2 !== null && medH1H2 > 8.0);
    add('音准',cents===0?'贴合参考音':(cents>0?'偏高 ':'偏低 ')+Math.abs(cents)+' 音分',
      Math.abs(cents)>25?'第一段对照 A 音，允许八度。先哼准，再把「啊」唱'+(cents>0?'低':'高')+'一点。':'长音中段接近参考 A 音，允许八度。试着从起音就对准。',at,Math.abs(cents)>25,false,[cents/50,width/100]);
-   add('气息 · 长音',dur.toFixed(1)+' 秒 · 波动 '+range+' dB',
-     '尾段比开头'+(delta===0?'音量相近':(delta>0?'强 ':'弱 ')+Math.abs(delta)+' dB')+'。'+(dur<3?'轻吸气后，试着平稳唱满 4 秒。':range>=6?'保持麦距，试着把开头和结尾唱得一样响。':'保持麦距，下一次也尽量唱匀。'),at,dur<3||range>=6,false,[dur/4,range/6,delta/6]);
+   add('气息 · 长音',breathy ? `声门偏漏气 · HNR ${medHnr ?? '—'} dB` : dur.toFixed(1)+' 秒 · 波动 '+range+' dB',
+     breathy
+       ? `检测到声带闭合偏松（HNR ${medHnr ?? '—'} dB${medH1H2 != null ? `，H1-H2 ${medH1H2 > 0 ? '+' : ''}${medH1H2} dB` : ''}）。先轻哼「嗯」找声带闭合感，用平稳细气流带出声音。`
+       : '尾段比开头'+(delta===0?'音量相近':(delta>0?'强 ':'弱 ')+Math.abs(delta)+' dB')+'。'+(dur<3?'轻吸气后，试着平稳唱满 4 秒。':range>=6?'保持麦距，试着把开头和结尾唱得一样响。':'声门闭合与气息流速稳定，下一次也尽量唱匀。'),at,breathy||dur<3||range>=6,false,[dur/4,range/6,delta/6]);
    add('声音稳定性','音高跨度 '+width+' 音分',width>55?'中间八成的音高变化较大。先唱直声，再比较颤音。':'取中间八成音高的跨度，数值越小，直声越稳。',at,width>55,true,[width/60,range/6]);
    let hz=null;
    if(mid.length>=45&&width>12&&width<180){
@@ -851,26 +868,71 @@ function assess(frames){
  const span=gv.length?spread(gv.map(midi)):0;
  const glide=vocalCues(sweep).glide;
  if(gv.length>=32&&span>=2.5){
+   const lowPart = gv.slice(0, Math.max(6, Math.floor(gv.length * 0.35)));
+   const highPart = gv.slice(Math.floor(gv.length * 0.65));
+   const lowH1H2 = lowPart.map(f=>f.h1h2Db).filter(Number.isFinite);
+   const highH1H2 = highPart.map(f=>f.h1h2Db).filter(Number.isFinite);
+   const h1h2Flip = lowH1H2.length && highH1H2.length ? +(med(highH1H2) - med(lowH1H2)).toFixed(1) : 0;
+   const lowF2 = lowPart.map(f=>f.f2).filter(Number.isFinite);
+   const highF2 = highPart.map(f=>f.f2).filter(Number.isFinite);
+   const f2Rise = lowF2.length && highF2.length ? Math.round(med(highF2) - med(lowF2)) : 0;
+   const highHarsh = highPart.map(f=>f.harshDb).filter(Number.isFinite);
+   const highFocus = highPart.map(f=>f.sfFocusDb).filter(Number.isFinite);
+   const medHighHarsh = highHarsh.length ? +med(highHarsh).toFixed(1) : -24;
+   const medHighFocus = highFocus.length ? +med(highFocus).toFixed(1) : 3;
+   const healthyRing = medHighFocus >= 2.2 && (med(highPart.map(f=>f.hnrDb).filter(Number.isFinite)) || 16) >= 14.5;
+   const larynxTight = !healthyRing && (f2Rise > 280 || medHighHarsh > -13.5);
+
    const event=glide&&glide.kind!=='smooth';
-   const info=event?({step:'音高突变 '+glide.step+' 半音',gap:'音高追踪中断 '+glide.gapMs+' ms',drop:'音量突降 '+glide.drop+' dB'})[glide.kind]:'跨度 '+span.toFixed(1)+' 半音';
-   add('换声 · 滑音',info,event?'回听音色有没有突然断开。轻声滑过同一段，录音干扰也可能造成标记。':'回听从低到高的衔接，滑音跨度不能确定换声点。',event?glide.timestampSec+.35:gv[0].t,!!event,false,[span/12,(glide?.gapMs||0)/160,(glide?.step||0)/2,(glide?.drop||0)/6]);
-   add('喉位','需老师观察','回听上行时是否变得吃力。请老师观察同一元音升高时的状态。',gv[0].t,false,true);
+   const flipEvent = !event && h1h2Flip >= 5.0;
+   const info=event
+     ? ({step:'音高突变 '+glide.step+' 半音',gap:'音高中断 '+glide.gapMs+' ms',drop:'音量突降 '+glide.drop+' dB'})[glide.kind]
+     : flipEvent
+       ? `声区翻薄 · H1-H2 +${h1h2Flip} dB`
+       : '衔接平滑 · 跨度 '+span.toFixed(1)+' 半音';
+   add('换声 · 滑音',info,(event||flipEvent)?'回听高音衔接处是否突然变虚或断层。把音量收轻 30%，用「呜」提前混入头声滑过。':'上行滑音跨度 '+span.toFixed(1)+' 半音，声区衔接较平滑，未见明显断层翻假声。',event?glide.timestampSec+.35:gv[Math.floor(gv.length*0.6)].t,Boolean(event||flipEvent),false,[span/12,(glide?.gapMs||0)/160,(glide?.step||0)/2,(glide?.drop||0)/6]);
+   add('喉位 · 上行稳定度',
+     larynxTight ? `高音偏紧${f2Rise > 220 ? ` · F2 +${f2Rise} Hz` : ''}` : healthyRing ? '喉位松弛 · 明亮聚能' : '喉位整体平稳',
+     larynxTight
+       ? '上行高音时共振峰上漂或宽带偏刺，提示喉位上提挤卡。用轻微“哭泣”表情打开喉咙，声音再轻 30%。'
+       : '上行同元音滑唱中共振峰与频谱聚焦较稳定，未见明显挤卡硬顶。',
+     highPart[0].t, larynxTight, false);
  }else{
    missing('换声 · 滑音','用「呜」从舒服的低音慢慢滑高，不需要冲到极限。');
-   missing('喉位','需老师在滑唱时观察，录音无法判定。',true);
+   missing('喉位 · 上行稳定度','完成上行滑音即可实时测算共振峰与喉位稳定度。');
  }
  const hum=voiced(19.15,20.92),open=voiced(21.22,23.85);
  if(hum.length>=12&&open.length>=12){
    const diff=med(open.map(midi))-med(hum.map(midi));
    const center=g=>med(g.map(f=>f.centroidHz).filter(v=>v>0));
+   const sfMed=g=>{const xs=g.map(f=>f.singersFormantDb).filter(Number.isFinite);return xs.length?+med(xs).toFixed(1):null};
+   const focusMed=g=>{const xs=g.map(f=>f.sfFocusDb).filter(Number.isFinite);return xs.length?+med(xs).toFixed(1):null};
    const shift=Math.round(center(open)-center(hum));
+   const openSf=sfMed(open), openFocus=focusMed(open);
    const matched=Math.abs(diff)<.6&&Number.isFinite(shift);
-   add('共鸣 · 嗯转啊',matched?'频谱重心 '+(shift>0?'+':'')+shift+' Hz':'需同音复唱',matched?'比较哼鸣与开口后的音色变化，数值没有好坏之分。':'开口时保持原来的音高，再听音色有没有明显改变。',20.95,!matched,false,[diff,Number.isFinite(shift)?shift/800:0]);
+   const resDropped = matched && ((openSf !== null && openSf < -25.5) || shift < -120);
+   const resSpread = matched && (openFocus !== null && openFocus < 1.2 && shift > 450);
+   const resLabel = !matched ? '需同音复唱'
+     : resDropped ? `开口掉暗 · 3kHz芯 ${openSf ?? '—'} dB`
+     : resSpread ? '开口偏扁发散'
+     : `面罩连贯 · 3kHz芯 ${openSf ?? '—'} dB`;
+   const resTip = !matched
+     ? '开口时保持原来的音高，再听音色有没有明显改变。'
+     : resDropped
+       ? '从「嗯」张口转「啊」时高频芯掉下去了（掉回嗓子眼）。保持声音位置挂在鼻梁上再轻轻张嘴。'
+       : resSpread
+         ? '张口后声音横向变扁发刺。下巴自然向下松开，保持竖向腔体空间。'
+         : '哼鸣到开口共鸣衔接顺畅，声音位置成功保留在面罩高位置。';
+   add('共鸣 · 嗯转啊', resLabel, resTip, 20.95, !matched || resDropped || resSpread, false, [diff, Number.isFinite(shift)?shift/800:0]);
  }else missing('共鸣 · 嗯转啊','在同一个音上先哼「嗯」，再慢慢张口唱「啊」。');
  const windows=[25,26,27,28,29].map(t=>voiced(t+.14,t+.9));
- const n=windows.filter(group=>group.length>=7).length;
- if(n)add('咬字与元音',n+' / 5 段有声','仅统计五个时段的发声。回听元音是否清楚，保持音高一致。',25,false,true);
- else missing('咬字与元音','跟着五个元音依次唱，避免伴奏干扰。',true);
+ const activeVowels = windows.filter(group=>group.length>=7);
+ const n=activeVowels.length;
+ if(n){
+   const vowelSf = activeVowels.map(g=>{const xs=g.map(f=>f.singersFormantDb).filter(Number.isFinite);return xs.length?med(xs):null}).filter(Number.isFinite);
+   const sfSpread = vowelSf.length>=3 ? +(Math.max(...vowelSf)-Math.min(...vowelSf)).toFixed(1) : null;
+   add('咬字与元音统一', n+' / 5 段'+(sfSpread!=null?` · 共鸣差 ${sfSpread} dB`:''), sfSpread!=null&&sfSpread>9?'不同元音之间明暗落差较大，唱 e/i 别挤扁、唱 o/u 别闷回喉咙，保持统一共鸣管道。':'五个元音发声清晰、共鸣管道相对统一，保持同一位置连唱歌词。',25,sfSpread!=null&&sfSpread>9,true);
+ } else missing('咬字与元音统一','跟着五个元音依次唱，避免伴奏干扰。',true);
  const main=cards.find(c=>c.flag),count=cards.filter(c=>c.at!=null).length;
  return {cards,extra,metrics,headline:main?'先练'+main.tag:count<5?'已测到 '+count+' / 5 段':'五段已完成',
    advice:main?main.tip:count===0?'没有捕捉到足够清晰的人声。检查麦克风，戴耳机再试一次。':count<5?cards.find(c=>c.at==null).tip:'回听你最想改善的一段，换成歌词再试一次。'};

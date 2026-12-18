@@ -1,9 +1,9 @@
-import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=141';
-import { holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=141';
+import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=142';
+import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=142';
 // VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎（硬件双时钟前瞻排程 + MediaSession 锁屏耳机控制）：
 // 1. 独立「键盘」：C1–C3 / C2–C4(默认) / C3–C5 / C4–C6 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
 // 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
-import { isZh } from './i18n.js?v=141';
+import { isZh } from './i18n.js?v=142';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
@@ -77,12 +77,13 @@ const VOCAL_EXERCISES = [
 
 let sharedAudioCtx = null;
 function ensureAudioCtx() {
+  ensureAudioSession('playback');
   if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
     const Ctor = window.AudioContext || window.webkitAudioContext;
     try { sharedAudioCtx = new Ctor({ latencyHint: 'interactive' }); }
     catch { sharedAudioCtx = new Ctor(); }
   }
-  if (sharedAudioCtx.state === 'suspended') sharedAudioCtx.resume().catch(() => {});
+  if (sharedAudioCtx.state !== 'running') sharedAudioCtx.resume().catch(() => {});
   return sharedAudioCtx;
 }
 
