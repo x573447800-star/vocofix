@@ -1,8 +1,8 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=142';
-import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=142';
-// VocoFix v142 — 双引擎声乐练习室核心交互引擎（端侧 5 维声学显微镜 + Google 2026 三核原生音频听诊 + PWA）
-import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=142';
-import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=142';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=143';
+import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=143';
+// VocoFix v143 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 双语 C3/C4 自适应记谱）
+import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=143';
+import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=143';
 import {
   getDiagnosisHistory, saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=142';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=142';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=142';
-import { FULL_I18N } from './i18n.js?v=142';
+} from './suno-features.js?v=143';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=143';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=143';
+import { FULL_I18N } from './i18n.js?v=143';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -50,10 +50,12 @@ function freqToMidi(freq) {
 function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
-function midiToNoteName(midiFloat) {
+// 双语自适应音名：中文采用中国声乐记谱 (中央C=C3=261.63Hz)，英文采用国际科学记谱 SPN (中央C=C4=261.63Hz)
+function midiToNoteName(midiFloat, lang = currentLang) {
   const rounded = Math.round(midiFloat);
   const name = NOTE_NAMES[((rounded % 12) + 12) % 12];
-  const octave = Math.floor(rounded / 12) - 1;
+  const zh = String(lang || '').toLowerCase().startsWith('zh');
+  const octave = Math.floor(rounded / 12) - (zh ? 2 : 1);
   const cents = Math.round((midiFloat - rounded) * 100);
   return { note: `${name}${octave}`, cents, rounded };
 }
@@ -100,12 +102,12 @@ function populateGoalSelect() {
     playGoalBtn?.classList.toggle('hidden', goalSelect.value === 'auto');
   }
 
-  // 音高检测下拉框严格对齐参考站：C1 (36) 到 D4 (74)（中央 C = C3 261.63 Hz，A3 = 440.00 Hz）
+  // 音高检测下拉框（MIDI 36..74）：中文 C1–D4 (中央C=C3)，英文 C2–D5 (中央C=C4)，全站音名统一
   if (tunerTargetSelect) {
     const prevT = tunerTargetSelect.value || 'auto';
     const vocalOpts = [];
     for (let m = 36; m <= 74; m++) {
-      vocalOpts.push(`<option value="${m}">${stdMidiToVocalLabel(m)} · ${midiToFreq(m).toFixed(2)} Hz</option>`);
+      vocalOpts.push(`<option value="${m}">${stdMidiToVocalLabel(m, currentLang)} · ${midiToFreq(m).toFixed(2)} Hz</option>`);
     }
     tunerTargetSelect.innerHTML = `<option value="auto">${zh ? '自动 · 最近的音' : 'Auto · Nearest Note'}</option>${vocalOpts.join('')}`;
     tunerTargetSelect.value = prevT;
@@ -117,8 +119,8 @@ function syncTunerRefLabel() {
   if (!tunerPlayRefText) return;
   const zh = currentLang === 'zh';
   const val = tunerTargetSelect?.value || 'auto';
-  const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69; // 默认 A3 · 440.00 Hz
-  const n = stdMidiToVocalLabel(targetMidi);
+  const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69; // 默认 440.00 Hz (中文 A3 / 英文 A4)
+  const n = stdMidiToVocalLabel(targetMidi, currentLang);
   const hz = midiToFreq(targetMidi).toFixed(2);
   tunerPlayRefText.textContent = zh ? `听 ${n} · ${hz} Hz` : `Play ${n} · ${hz} Hz`;
 }
@@ -210,11 +212,14 @@ function applyReportLanguageUI() {
   if (goalIn) goalIn.placeholder = isZh ? '你最想解决的声音问题（如高音挤卡）' : 'Your #1 vocal goal (e.g. easier high notes)';
 
   populateGoalSelect();
+  renderDetectedNotes();
   initWarmupsUI();
   renderHistoryList();
   if (pianoCtrl) pianoCtrl.syncLang();
   if (hasRenderedReport && lastMetrics) {
     resetAI();const refreshed=localCoach();
+    const tailRow = (refreshed.rows || []).at(-1);
+    if (!isRecording && els.liveNote) els.liveNote.textContent = tailRow ? midiToNoteName(tailRow.mid).note : '—';
     renderReport(refreshed, null, '__demo__', lastPitchHistory, false);
   } else if (lastPitchHistory.length) {
     renderNoteAuditTable(lastPitchHistory);
@@ -354,13 +359,14 @@ function getRangeBounds() {
   return { minFreq: 75, maxFreq: 1000 };
 }
 
-function detectVocalFrame(buf, sampleRate) {
+function detectVocalFrame(buf, sampleRate, prevFreq = 0) {
   const { minFreq, maxFreq } = getRangeBounds();
   const res = detectPitchYIN(buf, sampleRate, {
     minFreq,
     maxFreq,
     threshold: 0.20,
     minRms: 0.006,
+    prevFreq,
     fullAcoustics: false,
   });
   if (res.freq <= 0 || res.clarity < 0.72) {
@@ -729,7 +735,8 @@ async function startRecording() {
     const loop = () => {
       if (!isRecording) return;
       analyser.getFloatTimeDomainData(buf);
-      const { freq, rms } = detectVocalFrame(buf, audioCtx.sampleRate);
+      const prevF = rawMidiWindow.length ? midiToFreq(rawMidiWindow[rawMidiWindow.length - 1]) : 0;
+      const { freq, rms } = detectVocalFrame(buf, audioCtx.sampleRate, prevF);
       liveRmsLevel = rms;
       if (freq > 0) {
         const rawMidi = freqToMidi(freq);
@@ -1080,7 +1087,7 @@ els.refToneBtn?.addEventListener('click', async () => {
     refOscCtx.close();
     refOsc = null;
     refOscCtx = null;
-    els.refToneBtn.textContent = currentLang === 'zh' ? '440Hz 标准音 A4' : '440Hz A4 Fork';
+    els.refToneBtn.textContent = currentLang === 'zh' ? '440Hz 标准音 A3' : '440Hz A4 Fork';
     return;
   }
   refOscCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1291,8 +1298,8 @@ function renderDetectedNotes() {
     return;
   }
   const zh = currentLang === 'zh';
-  const lo = stdMidiToVocalLabel(tunerMinMidi);
-  const hi = stdMidiToVocalLabel(tunerMaxMidi);
+  const lo = stdMidiToVocalLabel(tunerMinMidi, currentLang);
+  const hi = stdMidiToVocalLabel(tunerMaxMidi, currentLang);
   const octs = ((tunerMaxMidi - tunerMinMidi) / 12).toFixed(1);
   const match = tunerMaxMidi > tunerMinMidi ? classifyVoiceType(tunerMinMidi, tunerMaxMidi) : null;
   tunerSpanText.textContent = match
@@ -1329,7 +1336,8 @@ async function startTuner() {
     const tick = () => {
       if (!tunerActive) return;
       tunerAnalyser.getFloatTimeDomainData(buf);
-      const { freq } = detectVocalFrame(buf, tunerAudioCtx.sampleRate);
+      const prevF = tunerWindow.length ? midiToFreq(tunerWindow[tunerWindow.length - 1]) : 0;
+      const { freq } = detectVocalFrame(buf, tunerAudioCtx.sampleRate, prevF);
       if (freq > 0) {
         const rawMidi = freqToMidi(freq);
         if (tunerWindow.length && Math.abs(rawMidi - tunerWindow[tunerWindow.length - 1]) > 0.8) tunerWindow = [rawMidi];
@@ -1337,7 +1345,7 @@ async function startTuner() {
         const midi = medianFilterMidi(tunerWindow);
         const stableFreq = midiToFreq(midi);
         const { cents: nearestCents, rounded } = midiToNoteName(midi);
-        const vocalLabel = stdMidiToVocalLabel(rounded);
+        const vocalLabel = stdMidiToVocalLabel(rounded, currentLang);
 
         const tVal = tunerTargetSelect?.value || 'auto';
         const fixedTarget = tVal !== 'auto' && Number.isFinite(Number(tVal)) ? Number(tVal) : null;
@@ -1677,7 +1685,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开体检…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=142');
+      const {mountVoiceCheck}=await import('./check30.js?v=143');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){

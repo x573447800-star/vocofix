@@ -1,4 +1,4 @@
-// VocoFix v142 — 端侧 5 维声乐物理显微镜引擎（LPC 共振峰 F1/F2/F3 · H1-H2 声门闭合厚度 · 歌手共振峰解耦 · 去颤音 Jitter/Shimmer · 换声突变四联征）
+// VocoFix v143 — 端侧 5 维声乐物理显微镜引擎（LPC 共振峰 F1/F2/F3 · H1-H2 声门闭合厚度 · 歌手共振峰解耦 · 去颤音 Jitter/Shimmer · 换声突变四联征 · 双语 C3/C4 自适应记谱）
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -8,9 +8,10 @@ const median = (xs) => {
   return (a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2;
 };
 const mean = (xs) => (xs.length ? xs.reduce((s, v) => s + v, 0) / xs.length : 0);
-const noteName = (m) => {
+const noteName = (m, lang = 'en') => {
   const i = Math.round(m);
-  return NOTE_NAMES[((i % 12) + 12) % 12] + (Math.floor(i / 12) - 1);
+  const zh = String(lang || '').toLowerCase().startsWith('zh');
+  return NOTE_NAMES[((i % 12) + 12) % 12] + (Math.floor(i / 12) - (zh ? 2 : 1));
 };
 const fmtSec = (sec) => {
   const s = Math.max(0, Number(sec) || 0);
@@ -237,7 +238,7 @@ export function computeSpanPerturbation(frames) {
 }
 
 // 4. 换声区突变四联征检测（覆盖跨音符跃变 + 连续滑音断层，区分：翻假声断层 / 真声硬扯 / 平滑过渡 / 未触及换声区）
-export function detectRegisterTransitions(spans, frames = []) {
+export function detectRegisterTransitions(spans, frames = [], lang = 'zh') {
   const events = [];
 
   // A. 扫描相邻连贯音符段之间的四联征突变
@@ -276,8 +277,8 @@ export function detectRegisterTransitions(spans, frames = []) {
         type: h1h2Jump >= 4.5 || reasons.includes('break_gap') ? 'break_flip' : 'timbre_shift',
         timestampSec: Number(Math.max(0, a.end - 0.12).toFixed(2)),
         timestamp: fmtSec(Math.max(0, a.end - 0.12)),
-        fromNote: noteName(a.mid),
-        toNote: noteName(b.mid),
+        fromNote: noteName(a.mid, lang),
+        toNote: noteName(b.mid, lang),
         intervalSemitones: Number(interval.toFixed(1)),
         h1h2Jump,
         hnrDrop,
@@ -306,8 +307,8 @@ export function detectRegisterTransitions(spans, frames = []) {
           type: 'break_flip',
           timestampSec: ts,
           timestamp: fmtSec(ts),
-          fromNote: noteName(prev.midi),
-          toNote: noteName(cur.midi),
+          fromNote: noteName(prev.midi, lang),
+          toNote: noteName(cur.midi, lang),
           intervalSemitones: Number(step.toFixed(1)),
           h1h2Jump: Number(h1h2Jump.toFixed(1)),
           hnrDrop: 0,
@@ -552,8 +553,8 @@ export function evaluateFiveVocalDimensions(take, pitchReport, lang = 'zh') {
       `Tight / High Larynx${formantRiseHz > 260 ? ` · F2 +${formantRiseHz}Hz` : ''}`
     );
     larynxTip = t(
-      `在 ${fmtSec(worstStrain.s.start)}（${noteName(worstStrain.s.mid)}）检测到高频宽带挤压或微抖动升高。先放松下巴肩膀，用轻微“哭泣”表情让喉咙自然打开，声音收轻 30%。`,
-      `Vocal squeeze / elevated larynx tension near ${fmtSec(worstStrain.s.start)} (${noteName(worstStrain.s.mid)}). Relax jaw, use a subtle "cry" expression to drop the larynx, and sing 30% lighter.`
+      `在 ${fmtSec(worstStrain.s.start)}（${noteName(worstStrain.s.mid, lang)}）检测到高频宽带挤压或微抖动升高。先放松下巴肩膀，用轻微“哭泣”表情让喉咙自然打开，声音收轻 30%。`,
+      `Vocal squeeze / elevated larynx tension near ${fmtSec(worstStrain.s.start)} (${noteName(worstStrain.s.mid, lang)}). Relax jaw, use a subtle "cry" expression to drop the larynx, and sing 30% lighter.`
     );
   } else if (isMuffledDark && (avgShimmerDb ?? 0) > 1.2) {
     larynxStatus = 'warn';
@@ -591,7 +592,8 @@ export function evaluateFiveVocalDimensions(take, pitchReport, lang = 'zh') {
   };
 
   // ========== 维度 5：换声 (Register & Passaggio) ==========
-  const registerEvents = detectRegisterTransitions(spans, take?.allFrames || frames);
+  const registerEvents = detectRegisterTransitions(spans, take?.allFrames || frames, lang);
+  const displayRange = pitchReport?.vocalRange || take.range;
   const topEvent = registerEvents[0] || null;
   const touchedPassaggio = maxMidi >= 62 || pitchSpanSt >= 5.5; // D4 及以上或跨度 >= 5.5 半音
   const pullingChest = !topEvent && touchedPassaggio && worstStrain.risk >= 0.45 && (avgH1H2Db !== null && avgH1H2Db < -1.5);
@@ -614,24 +616,24 @@ export function evaluateFiveVocalDimensions(take, pitchReport, lang = 'zh') {
     regTs = Number(worstStrain.s.start.toFixed(2));
     regBadge = t(`真声硬扯 · 未入混声`, 'Pulling Chest Weight');
     regTip = t(
-      `高音区（${noteName(maxMidi)}）仍保持厚重真声硬顶。提前半音减轻音量、用哭腔+鼻梁位置把真声柔顺过渡进混声。`,
-      `Heavy chest weight carried up to ${noteName(maxMidi)}. Thin out volume earlier using cry + nasal placement to enter mix.`
+      `高音区（${noteName(maxMidi, lang)}）仍保持厚重真声硬顶。提前半音减轻音量、用哭腔+鼻梁位置把真声柔顺过渡进混声。`,
+      `Heavy chest weight carried up to ${noteName(maxMidi, lang)}. Thin out volume earlier using cry + nasal placement to enter mix.`
     );
   } else if (!touchedPassaggio) {
     regStatus = 'good';
     regScore = 88;
     regBadge = t('中音舒适区 · 衔接稳', 'Mid Range · Smooth');
     regTip = t(
-      `本次音域（${take.range}）主要在中低舒适区，过渡平稳；若要专项测换声点，请上行唱到更高音区。`,
-      `Stay mostly in mid comfort range (${take.range}) with smooth continuity. Sing higher to stress-test your passaggio.`
+      `本次音域（${displayRange}）主要在中低舒适区，过渡平稳；若要专项测换声点，请上行唱到更高音区。`,
+      `Stay mostly in mid comfort range (${displayRange}) with smooth continuity. Sing higher to stress-test your passaggio.`
     );
   } else {
     regStatus = 'good';
     regScore = 90;
     regBadge = t('换声平滑 · 混声连贯', 'Smooth Connected Mix');
     regTip = t(
-      `跨音区（${take.range}）过渡连贯，未见突然翻假声或音色断崖塌陷。`,
-      `Smooth register connection across ${take.range} without sudden cracks or tone drops.`
+      `跨音区（${displayRange}）过渡连贯，未见突然翻假声或音色断崖塌陷。`,
+      `Smooth register connection across ${displayRange} without sudden cracks or tone drops.`
     );
   }
   const registerDim = {

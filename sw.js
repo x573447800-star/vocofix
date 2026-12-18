@@ -1,28 +1,28 @@
-const CACHE_NAME = 'vocofix-app-v142';
+const CACHE_NAME = 'vocofix-app-v143';
 const CORE_ASSETS = [
-  './index.html?v=142',
-  './check30.html?v=142',
-  './check30.js?v=142',
+  './index.html?v=143',
+  './check30.html?v=143',
+  './check30.js?v=143',
   './layout.css?v=128',
   './studio.css?v=123',
-  './manifest.json?v=142',
+  './manifest.json?v=143',
   './voco-icon.svg?v=128',
   './apple-touch-icon.png?v=128',
   './icon-192.png?v=128',
   './icon-512.png?v=128',
-  './app.js?v=142',
-  './practice-audio.js?v=142',
-  './mic.js?v=142',
-  './take-pair.js?v=142',
-  './i18n.js?v=142',
-  './practice.css?v=142',
+  './app.js?v=143',
+  './practice-audio.js?v=143',
+  './mic.js?v=143',
+  './take-pair.js?v=143',
+  './i18n.js?v=143',
+  './practice.css?v=143',
   './privacy.html',
-  './vocal-acoustics.js?v=142',
-  './coach-engine.js?v=142',
-  './suno-features.js?v=142',
-  './piano-keyboard.js?v=142',
-  './voloco-studio.js?v=142',
-  './yin-pitch.js?v=142',
+  './vocal-acoustics.js?v=143',
+  './coach-engine.js?v=143',
+  './suno-features.js?v=143',
+  './piano-keyboard.js?v=143',
+  './voloco-studio.js?v=143',
+  './yin-pitch.js?v=143',
 ];
 
 const shell = new URL(CORE_ASSETS[0],self.location.href);
@@ -50,7 +50,7 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=142)) url.searchParams.set('v','142');
+    if(!(Number(url.searchParams.get('v'))>=143)) url.searchParams.set('v','143');
     event.respondWith((async()=>{
       try {
         const res=await fetch(url,{cache:'no-store'});
@@ -65,7 +65,7 @@ self.addEventListener('fetch', event => {
         const res=await fetch(req,{cache:'no-store'});
         if(res.ok)return res;
       }catch{}
-      return (await caches.match(new URL('./check30.html?v=142',scope).href,{cacheName:CACHE_NAME})) || Response.error();
+      return (await caches.match(new URL('./check30.html?v=143',scope).href,{cacheName:CACHE_NAME})) || Response.error();
     })());
   } else if(assets.has(req.url)) {
     event.respondWith(caches.match(req,{cacheName:CACHE_NAME}).then(hit=>hit || fetch(req)));

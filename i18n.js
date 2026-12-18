@@ -76,12 +76,12 @@ export const FULL_I18N = {
     tuner_go_diag: '录音测音准',
     tuner_start: '开始检测',
     tuner_clear: '清空',
-    tuner_footnote: '中央 C 标为 C3（261.63 Hz）。自动模式显示与最近音的偏差，选定目标后按该音计算。',
+    tuner_footnote: '声乐记谱：中央 C = C3（261.63 Hz），A3 = 440 Hz。自动模式比对最近半音，选定目标后按该音计算。',
     // 独立键盘
-    kb_sub_2: '中央 C = C3 · 261.63 Hz，A3 = 440 Hz',
+    kb_sub_2: '声乐记谱 · 中央 C = C3 (261.63 Hz) · A3 = 440 Hz',
     // 节拍器
     metro_btn: '启动节拍器',
-    ref_btn: '440Hz 标准音 A4',
+    ref_btn: '440Hz 标准音 A3',
     // 人声效果
     fx_desc_simple: '试听最近一次分析的前 30 秒，可随时切回原声。',
     fx_go_record: '录音或试听示例',
@@ -198,9 +198,9 @@ export const FULL_I18N = {
     tuner_go_diag: 'Record Pitch Check',
     tuner_start: 'Start Detection',
     tuner_clear: 'Clear',
-    tuner_footnote: 'Middle C is labeled C3 (261.63 Hz). Auto mode checks the nearest note; pick a target to measure against it.',
+    tuner_footnote: 'Scientific Pitch Notation (SPN): Middle C = C4 (261.63 Hz), A4 = 440 Hz. Auto mode checks the nearest note.',
     // Keyboard
-    kb_sub_2: 'Middle C = C3 · 261.63 Hz, A3 = 440 Hz',
+    kb_sub_2: 'SPN · Middle C = C4 (261.63 Hz) · A4 = 440 Hz',
     // Metronome
     metro_btn: 'Start Metronome',
     ref_btn: '440Hz A4 Fork',

@@ -1,5 +1,5 @@
-// 混合声学前端引擎：FFT 谐波乘积谱 (HPS) 定八度 + YIN 亚采样精确测频 + 5 维声乐物理特征（HNR / H1-H2 / LPC 共振峰 / 歌手共振峰）
-import { extractVoiceSourceFeatures } from './vocal-acoustics.js?v=142';
+// 混合声学前端引擎 v143：2阶抗喷麦高通 + 多候选 pYIN 谷点提取 + 奇偶谐波一致性防八度误差 + 5维声乐物理特征
+import { extractVoiceSourceFeatures } from './vocal-acoustics.js?v=143';
 
 function computeMagnitudeSpectrum(samples) {
   const N = samples.length;
@@ -44,69 +44,6 @@ function computeMagnitudeSpectrum(samples) {
   const mags = new Float32Array(N / 2);
   for (let i = 0; i < N / 2; i++) mags[i] = Math.hypot(re[i], im[i]);
   return mags;
-}
-
-function estimateCoarsePitchHPS(mags, N, sampleRate, minFreq, maxFreq) {
-  const binHz = sampleRate / N;
-  const minBin = Math.max(2, Math.floor(minFreq / binHz));
-  const maxBin = Math.min(Math.floor(N / 8) - 1, Math.ceil(maxFreq / binHz));
-  if (maxBin <= minBin) return -1;
-
-  const peakAt = (idx) => {
-    const a = mags[Math.max(0, idx - 1)] || 0;
-    const b = mags[idx] || 0;
-    const c = mags[Math.min(mags.length - 1, idx + 1)] || 0;
-    return Math.max(a, b, c);
-  };
-
-  const sampleMags = [];
-  let maxMag = 1e-6;
-  for (let k = minBin; k <= Math.min(mags.length - 1, maxBin * 2); k++) {
-    if (k <= maxBin) sampleMags.push(mags[k]);
-    if (mags[k] > maxMag) maxMag = mags[k];
-  }
-  sampleMags.sort((a, b) => a - b);
-  const medianNoise = Math.max(1e-6, sampleMags[Math.floor(sampleMags.length * 0.5)] || 1e-6);
-
-  let bestBin = -1;
-  let bestScore = -1;
-  const eps = 1e-6;
-  for (let k = minBin; k <= maxBin; k++) {
-    const m1 = peakAt(k);
-    if (m1 < medianNoise * 6.0 || m1 < maxMag * 0.035) continue;
-    const m2 = peakAt(k * 2);
-    const m3 = peakAt(k * 3);
-    const m4 = peakAt(k * 4);
-    const score =
-      Math.log(m1 + eps) * 1.15 +
-      Math.log(m2 + eps) * 1.0 +
-      Math.log(m3 + eps) * 0.8 +
-      Math.log(m4 + eps) * 0.5;
-    if (score > bestScore) {
-      bestScore = score;
-      bestBin = k;
-    }
-  }
-  if (bestBin < 0) return -1;
-
-  const halfBin = Math.round(bestBin / 2);
-  if (halfBin >= minBin) {
-    const mHalf1 = peakAt(halfBin);
-    const mHalf3 = peakAt(halfBin * 3);
-    const mBest1 = peakAt(bestBin);
-    const n1 = peakAt(Math.round(bestBin * 0.75));
-    const n2 = peakAt(Math.round(bestBin * 1.25));
-    const localNoise = Math.max(1e-6, (n1 + n2) / 2);
-    const hasStrongSub = mHalf1 > mBest1 * 0.16 && mHalf1 > localNoise * 4.0;
-    const hasSubAndOdd3 =
-      mHalf1 > mBest1 * 0.06 &&
-      mHalf3 > mBest1 * 0.08 &&
-      mHalf3 > localNoise * 3.5;
-    if (hasStrongSub || hasSubAndOdd3) {
-      bestBin = halfBin;
-    }
-  }
-  return bestBin * binHz;
 }
 
 // 基于已计算的 FFT 幅度谱提取真实声乐频谱物理特征（HNR 谐噪比、挤压刺耳比、频谱质心）
@@ -168,28 +105,198 @@ function extractSpectralFeatures(mags, N, sampleRate, f0) {
   return { hnrDb, harshDb, airRatioDb, centroidHz };
 }
 
+// 对 YIN 局部极小值点执行 rawDiff 精细定位与抛物线亚采样插值
+function refineTau(tau, rawDiff, absMinTau, absMaxTau) {
+  let t = tau;
+  let steps = 0;
+  while (t > absMinTau && rawDiff[t - 1] < rawDiff[t] && steps < 4) { t--; steps++; }
+  steps = 0;
+  while (t + 1 < absMaxTau && rawDiff[t + 1] < rawDiff[t] && steps < 4) { t++; steps++; }
+
+  let betterTau = t;
+  if (t > 1 && t < absMaxTau) {
+    const s0 = rawDiff[t - 1];
+    const s1 = rawDiff[t];
+    const s2 = rawDiff[t + 1];
+    const denom = 2 * (2 * s1 - s2 - s0);
+    if (Math.abs(denom) > 1e-12) {
+      const shift = (s2 - s0) / denom;
+      if (Math.abs(shift) <= 1) {
+        betterTau = t + shift;
+      }
+    }
+  }
+  return { tau: t, betterTau };
+}
+
+// 奇偶谐波与任意 k 倍分频一致性打分：通杀 f/2..f/8 假长周期，同时保护强二次谐波胸声不被误判成 2f 高八度
+function scorePitchCandidates(rawCandidates, mags, N, sampleRate, minFreq, maxFreq, prevFreq = 0) {
+  if (!rawCandidates.length) return [];
+
+  // 去重：0.35 半音内的重复候选只保留 clarity 更高者
+  const sortedByClarity = rawCandidates.slice().sort((a, b) => b.clarity - a.clarity);
+  const deduped = [];
+  for (const c of sortedByClarity) {
+    if (!deduped.some((d) => Math.abs(d.midi - c.midi) < 0.35)) {
+      deduped.push(c);
+    }
+  }
+
+  let noiseFloor = 1e-6;
+  let maxMag = 1e-6;
+  const binHz = mags ? sampleRate / N : 0;
+  const maxBin = mags ? mags.length - 1 : 0;
+
+  if (mags && binHz > 0) {
+    const loB = Math.max(1, Math.floor(minFreq / binHz));
+    const hiB = Math.min(maxBin, Math.ceil(Math.min(4000, sampleRate * 0.45) / binHz));
+    const vals = [];
+    for (let k = loB; k <= hiB; k++) {
+      const v = mags[k];
+      vals.push(v);
+      if (v > maxMag) maxMag = v;
+    }
+    vals.sort((a, b) => a - b);
+    noiseFloor = Math.max(1e-6, vals[Math.floor(vals.length * 0.4)] || 1e-6);
+  }
+
+  const peakAtHz = (hz) => {
+    if (!mags || hz <= 0 || hz >= sampleRate * 0.49) return 0;
+    const c = Math.round(hz / binHz);
+    if (c < 1 || c > maxBin) return 0;
+    const bw = Math.max(1, Math.min(2, Math.round((hz * 0.03) / binHz)));
+    let best = 0;
+    for (let k = Math.max(1, c - bw); k <= Math.min(maxBin, c + bw); k++) {
+      if (mags[k] > best) best = mags[k];
+    }
+    return best;
+  };
+
+  // 有效显著峰门槛：必须同时超越局部噪声底与全谱主峰的 2%（杜绝纯正弦波 Hann 窗微弱旁瓣欺骗）
+  const sigFloor = Math.max(noiseFloor * 4.0, maxMag * 0.02);
+
+  for (const c of deduped) {
+    const f = c.freq;
+    let score = c.clarity;
+
+    if (mags && binHz > 0) {
+      const m = [0];
+      for (let h = 1; h <= 8; h++) m.push(peakAtHz(f * h));
+      const m1 = m[1], m2 = m[2], m3 = m[3], m4 = m[4], m5 = m[5];
+
+      const oddSum = m1 + m3 + m5;
+      const evenSum = m2 + m4;
+      const harmTotal = oddSum + evenSum + 1e-9;
+      const oddRatio = oddSum / harmTotal;
+
+      // 1. 通用反假长周期 (f0 / k, k = 2..8)：若基频 m1 远低于全谱主峰（且非真实缺失基频 m2+m3 同时显著），必为假分频
+      const hasMissingFundamental = m2 >= maxMag * 0.14 && m3 >= maxMag * 0.10 && m2 >= sigFloor && m3 >= sigFloor;
+      const weakFundamental = m1 < Math.max(sigFloor, maxMag * 0.035);
+      const isFakeSub2 = evenSum >= sigFloor && oddRatio < 0.22 && m1 < m2 * 0.16;
+      const isFakeHighDivisor = weakFundamental && !hasMissingFundamental;
+
+      // 检查是否与其他更高频强候选呈 k 倍整数周期镜像关系 (k = 2..8)
+      let isPeriodMirror = false;
+      for (const hi of deduped) {
+        if (hi === c || hi.freq <= f * 1.7 || hi.clarity < 0.72) continue;
+        const ratio = hi.freq / f;
+        const k = Math.round(ratio);
+        if (k >= 2 && k <= 8 && Math.abs(ratio - k) < 0.07) {
+          let nonMult = 0;
+          let mult = 0;
+          for (let h = 1; h <= Math.min(8, k * 2); h++) {
+            if (h % k === 0) mult += m[h];
+            else nonMult += m[h];
+          }
+          if (mult >= sigFloor && (nonMult < mult * 0.14 || (m1 < maxMag * 0.04 && !hasMissingFundamental))) {
+            isPeriodMirror = true;
+            break;
+          }
+        }
+      }
+
+      if (isFakeSub2) score -= 0.62;
+      if (isFakeHighDivisor) score -= 0.68;
+      if (isPeriodMirror) score -= 0.72;
+
+      // 2. 反假倍频 (2*f0)：保护强胸声 (H2 > H1) 不被误判成高八度
+      let isFakeOctaveUp = false;
+      if (f * 0.5 >= minFreq) {
+        const mHalf = peakAtHz(f * 0.5);
+        const m15 = peakAtHz(f * 1.5);
+        const nLo = peakAtHz(f * 0.75);
+        const nHi = peakAtHz(f * 1.25);
+        const localRef = Math.max(sigFloor * 0.7, (nLo + nHi) * 0.5);
+        const subWithOdd3 =
+          mHalf > m1 * 0.14 &&
+          mHalf > Math.max(localRef * 3.5, maxMag * 0.045) &&
+          m15 > m1 * 0.10 &&
+          m15 > Math.max(localRef * 2.8, maxMag * 0.04);
+        const veryStrongSub = mHalf > m1 * 0.38 && mHalf > Math.max(localRef * 4.5, maxMag * 0.12);
+        if (subWithOdd3 || veryStrongSub) {
+          isFakeOctaveUp = true;
+          score -= 0.48;
+        }
+      }
+
+      // 3. 真实基频与泛音结构微加分（仅在未触发假分频/假倍频时生效）
+      if (!isFakeSub2 && !isFakeHighDivisor && !isPeriodMirror && !isFakeOctaveUp) {
+        if (m1 >= Math.max(sigFloor, maxMag * 0.08)) score += 0.08;
+        let support = 0;
+        if (m2 >= sigFloor && m2 > m1 * 0.05) support += 0.025;
+        if (m3 >= sigFloor && m3 > m1 * 0.05) support += 0.025;
+        if (m4 >= sigFloor && m4 > m1 * 0.05) support += 0.02;
+        score += support;
+      }
+    }
+
+    // 实时模式可选上一帧连续性温和引导
+    if (prevFreq > 0) {
+      const stDiff = Math.abs(12 * Math.log2(f / prevFreq));
+      if (stDiff <= 3.5) score += 0.06 * (1 - stDiff / 4.5);
+      else if (Math.abs(stDiff - 12) <= 1.2) score -= 0.08;
+    }
+
+    c.score = Number(score.toFixed(4));
+  }
+
+  deduped.sort((a, b) => b.score - a.score);
+  return deduped.slice(0, 4);
+}
+
 export function detectPitchYIN(buffer, sampleRate, options = {}) {
   const minFreq = options.minFreq ?? 75;
   const maxFreq = options.maxFreq ?? 1000;
   const threshold = options.threshold ?? 0.20;
   const minRms = options.minRms ?? 0.006;
+  const prevFreq = options.prevFreq ?? 0;
 
   const size = buffer.length;
-  const filtered = new Float32Array(size);
-  const rc = 1 / (2 * Math.PI * 60);
+  // 两级级联高通滤波（等效 2 阶滚降）：强力滤除直流偏移、50Hz 交流电与近麦喷麦低频轰鸣，同时保留最低测音下限
+  const hpCutoff = Math.min(58, Math.max(40, minFreq * 0.80));
+  const rc = 1 / (2 * Math.PI * hpCutoff);
   const dt = 1 / sampleRate;
   const alpha = rc / (rc + dt);
-  filtered[0] = buffer[0];
+
+  const stage1 = new Float32Array(size);
+  const filtered = new Float32Array(size);
+  stage1[0] = buffer[0];
+  for (let i = 1; i < size; i++) {
+    stage1[i] = alpha * (stage1[i - 1] + buffer[i] - buffer[i - 1]);
+  }
+  filtered[0] = stage1[0];
   let rmsSum = filtered[0] * filtered[0];
   for (let i = 1; i < size; i++) {
-    filtered[i] = alpha * (filtered[i - 1] + buffer[i] - buffer[i - 1]);
+    filtered[i] = alpha * (filtered[i - 1] + stage1[i] - stage1[i - 1]);
     rmsSum += filtered[i] * filtered[i];
   }
   const rms = Math.sqrt(rmsSum / size);
+
   const emptyFeatures = {
     freq: -1,
     rms,
     clarity: 0,
+    candidates: [],
     hnrDb: null,
     harshDb: null,
     airRatioDb: null,
@@ -213,10 +320,9 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
     return emptyFeatures;
   }
 
-  // 计算一次 FFT，同时服务于 HPS 定八度与声学频谱特征提取（零重复开销）
+  // 计算一次 FFT，同时服务于多候选奇偶谐波校验与 5 维声学频谱特征提取（零重复开销）
   const isPow2 = (size & (size - 1)) === 0;
   const mags = isPow2 ? computeMagnitudeSpectrum(filtered) : null;
-  const hpsFreq = mags ? estimateCoarsePitchHPS(mags, size, sampleRate, minFreq, maxFreq) : -1;
 
   const rawDiff = new Float32Array(absMaxTau + 1);
   const yinBuffer = new Float32Array(absMaxTau + 1);
@@ -239,59 +345,81 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
     yinBuffer[tau] = runningSum > 0 ? (rawDiff[tau] * tau) / runningSum : 1;
   }
 
-  let tauEstimate = -1;
-  if (hpsFreq > 0) {
-    const loTau = Math.max(absMinTau, Math.floor(sampleRate / (hpsFreq * 1.14)));
-    const hiTau = Math.min(absMaxTau - 1, Math.ceil(sampleRate / (hpsFreq * 0.88)));
-    let bestVal = 1;
+  // 提取全部 pYIN 真实局部谷点候选（彻底告别粗糙单帧 HPS 强锁八度）
+  const maxCandThresh = Math.max(threshold + 0.16, 0.36);
+  const rawCandidates = [];
+
+  const pushValley = (valleyTau) => {
+    const yinVal = yinBuffer[valleyTau];
+    const { betterTau } = refineTau(valleyTau, rawDiff, absMinTau, absMaxTau);
+    const freq = sampleRate / betterTau;
+    if (freq < minFreq || freq > maxFreq) return;
+    const clarity = Math.max(0, Math.min(1, 1 - yinVal));
+    rawCandidates.push({
+      tau: valleyTau,
+      freq,
+      midi: 69 + 12 * Math.log2(freq / 440),
+      clarity,
+      score: clarity,
+    });
+  };
+
+  for (let tau = absMinTau; tau < absMaxTau; tau++) {
+    if (yinBuffer[tau] < maxCandThresh && yinBuffer[tau] <= yinBuffer[tau - 1] && yinBuffer[tau] < yinBuffer[tau + 1]) {
+      pushValley(tau);
+    }
+  }
+
+  // 兜底：若区间边界单调形成极小值但未触发局部双侧拐点
+  if (!rawCandidates.length) {
     let bestT = -1;
-    for (let t = loTau; t <= hiTau; t++) {
-      if (yinBuffer[t] < bestVal) {
-        bestVal = yinBuffer[t];
-        bestT = t;
-      }
-    }
-    if (bestT !== -1 && bestVal < 0.42) {
-      tauEstimate = bestT;
-    }
-  }
-
-  if (tauEstimate === -1) {
+    let bestV = threshold;
     for (let tau = absMinTau; tau < absMaxTau; tau++) {
-      if (yinBuffer[tau] < threshold) {
-        while (tau + 1 < absMaxTau && yinBuffer[tau + 1] < yinBuffer[tau]) tau++;
-        tauEstimate = tau;
-        break;
+      if (yinBuffer[tau] < bestV) {
+        bestV = yinBuffer[tau];
+        bestT = tau;
       }
     }
+    if (bestT !== -1) pushValley(bestT);
   }
 
-  if (tauEstimate === -1) {
+  if (!rawCandidates.length) {
     return emptyFeatures;
   }
 
-  while (tauEstimate > absMinTau && rawDiff[tauEstimate - 1] < rawDiff[tauEstimate]) tauEstimate--;
-  while (tauEstimate + 1 < absMaxTau && rawDiff[tauEstimate + 1] < rawDiff[tauEstimate]) tauEstimate++;
-
-  let betterTau = tauEstimate;
-  if (tauEstimate > 1 && tauEstimate < absMaxTau) {
-    const s0 = rawDiff[tauEstimate - 1];
-    const s1 = rawDiff[tauEstimate];
-    const s2 = rawDiff[tauEstimate + 1];
-    const denom = 2 * (2 * s1 - s2 - s0);
-    if (Math.abs(denom) > 1e-12) {
-      const shift = (s2 - s0) / denom;
-      if (Math.abs(shift) <= 1) {
-        betterTau = tauEstimate + shift;
+  // 针对强胸声二次谐波占优场景：主动核验高频强候选对应的 2*tau（低八度真基频）是否存在真实谷点
+  const baseCount = Math.min(3, rawCandidates.length);
+  for (let i = 0; i < baseCount; i++) {
+    const subTau = Math.round(rawCandidates[i].tau * 2);
+    if (subTau > absMinTau && subTau < absMaxTau - 1) {
+      const lo = Math.max(absMinTau, subTau - 3);
+      const hi = Math.min(absMaxTau - 1, subTau + 3);
+      let bestT = -1;
+      let bestV = 0.44;
+      for (let t = lo; t <= hi; t++) {
+        if (yinBuffer[t] < bestV) {
+          bestV = yinBuffer[t];
+          bestT = t;
+        }
       }
+      if (bestT !== -1) pushValley(bestT);
     }
   }
 
-  const clarity = Math.max(0, Math.min(1, 1 - yinBuffer[tauEstimate]));
-  const freq = sampleRate / betterTau;
-  if (freq < minFreq || freq > maxFreq) {
+  const scored = scorePitchCandidates(rawCandidates, mags, size, sampleRate, minFreq, maxFreq, prevFreq);
+  if (!scored.length) {
     return emptyFeatures;
   }
+
+  // 若所有候选都没有一个达到清晰度准入门槛（除非谐波校验明显支持低八度真基频），返回无声
+  const best = scored[0];
+  const minAcceptClarity = 1 - Math.max(threshold + 0.08, 0.28);
+  if (best.clarity < minAcceptClarity) {
+    return emptyFeatures;
+  }
+
+  const freq = best.freq;
+  const clarity = best.clarity;
 
   const spectral = mags
     ? extractSpectralFeatures(mags, size, sampleRate, freq)
@@ -300,7 +428,19 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
     ? extractVoiceSourceFeatures(mags, size, sampleRate, freq, options.fullAcoustics === false ? null : filtered)
     : { h1h2Db: null, singersFormantDb: null, sfFocusDb: null, spectralTiltDb: null, f1: null, f2: null, f3: null };
 
-  return { freq, rms, clarity, ...spectral, ...voiceSource };
+  return {
+    freq,
+    rms,
+    clarity,
+    candidates: scored.map((c) => ({
+      freq: c.freq,
+      midi: c.midi,
+      clarity: c.clarity,
+      score: c.score,
+    })),
+    ...spectral,
+    ...voiceSource,
+  };
 }
 
 export function medianFilterMidi(recentMidis) {

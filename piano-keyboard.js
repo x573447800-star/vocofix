@@ -1,9 +1,9 @@
-import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=142';
-import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=142';
-// VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎（硬件双时钟前瞻排程 + MediaSession 锁屏耳机控制）：
-// 1. 独立「键盘」：C1–C3 / C2–C4(默认) / C3–C5 / C4–C6 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
+import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=143';
+import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=143';
+// VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎（硬件双时钟前瞻排程 + MediaSession 锁屏耳机控制 + 双语 C3/C4 自适应记谱）：
+// 1. 独立「键盘」：4 档音域 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
 // 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
-import { isZh } from './i18n.js?v=142';
+import { isZh } from './i18n.js?v=143';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
@@ -14,10 +14,11 @@ export function stdMidiToFreq(stdMidi) {
   return 440 * Math.pow(2, (stdMidi - 69) / 12);
 }
 
-// 声乐记谱显示名（标准 MIDI 60 -> C3，MIDI 69 -> A3，MIDI 48 -> C2，MIDI 36 -> C1）
-export function stdMidiToVocalLabel(stdMidi) {
+// 双语自适应记谱：中文界面使用声乐记谱（中央 C = C3 = 261.63 Hz，A3 = 440 Hz），英文界面使用国际 SPN（中央 C = C4 = 261.63 Hz，A4 = 440 Hz）
+export function stdMidiToVocalLabel(stdMidi, lang = null) {
+  const zh = lang ? String(lang).toLowerCase().startsWith('zh') : isZh();
   const n = NOTE_NAMES[((stdMidi % 12) + 12) % 12];
-  const oct = Math.floor(stdMidi / 12) - 2;
+  const oct = Math.floor(stdMidi / 12) - (zh ? 2 : 1);
   return `${n}${oct}`;
 }
 
@@ -288,6 +289,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     freeRangeBtns.forEach((btn) => {
       const base = Number(btn.getAttribute('data-base'));
       const active = base === freeStartMidi;
+      btn.textContent = `${stdMidiToVocalLabel(base)}–${stdMidiToVocalLabel(base + 24)}`;
       btn.classList.toggle('sub-pill-active', active);
       btn.classList.toggle('bg-white/[0.03]', !active);
       btn.classList.toggle('text-zinc-300', !active);
@@ -425,6 +427,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       const s = Number(btn.getAttribute('data-start'));
       const e = Number(btn.getAttribute('data-end'));
       const active = s === customStartMidi && e === customEndMidi;
+      btn.title = `${stdMidiToVocalLabel(s)}–${stdMidiToVocalLabel(e)}`;
       btn.classList.toggle('sub-pill-active', active);
       btn.classList.toggle('bg-white/[0.03]', !active);
       btn.classList.toggle('text-zinc-300', !active);
@@ -722,9 +725,13 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       stopDrill(false);
     },
     syncLang() {
+      renderFreePiano();
       syncFreePlayedText();
+      populateKeySelects();
       renderPatternTabs();
       renderScoreBar();
+      renderDrillPiano();
+      syncPresetHighlights();
       syncStatusAndButtons();
     },
   };
