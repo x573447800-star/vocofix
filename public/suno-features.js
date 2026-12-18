@@ -1,12 +1,12 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=144';
-import { ensureAudioSession } from './mic.js?v=144';
-import {createPair} from './take-pair.js?v=144';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=145';
+import { ensureAudioSession } from './mic.js?v=145';
+import {createPair} from './take-pair.js?v=145';
 // VocoFix — 扩展功能模块（完整中英双语支持）：
 // 1. 专项练习（1:1 复刻参考站 3 列 × 2 行艺术环纹 6 卡 + 6 套原版跟练倒计时弹窗与示范音）
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 双时钟前瞻节拍器（40–210 BPM，硬件采样时钟 <0.1ms 零抖动）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=144';
+import { isZh } from './i18n.js?v=145';
 
 const HISTORY_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 function formatHistoryRange(item, zh) {

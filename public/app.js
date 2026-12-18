@@ -1,8 +1,8 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=144';
-import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=144';
-// VocoFix v144 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 双语 C3/C4 自适应记谱）
-import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=144';
-import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=144';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=145';
+import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=145';
+// VocoFix v145 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 完整无损 WAV 原声回听）
+import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=145';
+import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=145';
 import {
   getDiagnosisHistory, saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=144';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=144';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=144';
-import { FULL_I18N } from './i18n.js?v=144';
+} from './suno-features.js?v=145';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=145';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=145';
+import { FULL_I18N } from './i18n.js?v=145';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -462,14 +462,25 @@ function drawReportDualChart(history, hotspots = []) {
   }
 }
 
-// ======================== 精准跳转回放（供问题卡片与逐音核对共用） ========================
-function seekAndPlayReportAudio(sec) {
+// ======================== 精准跳转与完整原声回放（解决未加载元数据 seek 失效与 iOS 会话切回扬声器） ========================
+function seekAndPlayReportAudio(sec = 0) {
   const player = els.reportAudioPlayer;
   if (!player || !player.src) return;
-  try {
-    player.currentTime = Math.max(0, Number(sec) || 0);
-    player.play().catch(() => {});
-  } catch {}
+  ensureAudioSession('playback');
+  const targetSec = Math.max(0, Number(sec) || 0);
+  const startPlay = () => {
+    try {
+      const dur = Number.isFinite(player.duration) && player.duration > 0 ? player.duration : null;
+      player.currentTime = dur !== null ? Math.min(targetSec, Math.max(0, dur - 0.05)) : targetSec;
+      player.play().catch(() => {});
+    } catch {}
+  };
+  if (player.readyState >= 1) {
+    startPlay();
+  } else {
+    player.addEventListener('loadedmetadata', startPlay, { once: true });
+    try { player.load(); } catch {}
+  }
 }
 
 // ======================== 逐音核对列表（支持 61 半音对照音实时重算） ========================
@@ -596,6 +607,7 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
     if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
     lastAudioUrl = URL.createObjectURL(audioBlob);
     els.reportAudioPlayer.src = lastAudioUrl;
+    try { els.reportAudioPlayer.load(); } catch {}
     els.reportAudioWrap.classList.remove('hidden');
     // 同步无缝载入「练声工具 → 人声效果」，切过去直接一键试听棚录混响
     if (volocoCtrl?.loadExternalVocal) {
@@ -866,7 +878,9 @@ async function analyzeArrayBuffer(arrayBuf, blob, clipTitle, source='upload'){
   const audioBuf=await decodePractice(arrayBuf);
   if(reqId!==analyzeReqSeq)return;
   const duration=Math.min(30,audioBuf.duration);
-  if(audioBuf.duration>30)blob=practiceClip(audioBuf);
+  // Chrome MediaRecorder 录制的 WebM 缺少总时长与 Cue 跳转索引，易导致回听播半截或无法定位；
+  // 麦克风录音改用已解码 AudioBuffer 封装带精确时长头的标准 PCM WAV 供完整回放，上传长音频则保留完整原文件不截断！
+  const playbackBlob = source === 'mic' ? practiceClip(audioBuf) : blob;
   if(source==='demo_clip'){goalSelect.value='auto';playGoalBtn?.classList.add('hidden')}
   pitchHistory=scanRecording(audioBuf,detectPitchYIN);
   lastMetrics=measureTake(pitchHistory,duration,source);
@@ -878,14 +892,14 @@ async function analyzeArrayBuffer(arrayBuf, blob, clipTitle, source='upload'){
   els.timerDisplay.textContent='00:'+String(Math.round(duration)).padStart(2,'0');
   const end=report.rows.at(-1);
   els.liveNote.textContent=end?midiToNoteName(end.mid).note:'—';
-  renderReport(report,blob,clipTitle,pitchHistory,true);
+  renderReport(report,playbackBlob,clipTitle,pitchHistory,true);
   els.statusText.textContent=!report.usable
     ? trVF('请关闭伴奏再清唱','Try solo voice')
     : source==='demo_clip'
-      ? trVF('合成示例 · 点下方「回听」或播放器即可试听原声','Synthetic demo · Tap Replay or Play below to hear it')
+      ? trVF('合成示例 · 点下方「完整回听」或播放器即可试听原声','Synthetic demo · Tap Play Full Take or player below')
       : audioBuf.duration>30
-        ? trVF('本机 5 维初诊完成（仅取前 30 秒）','Local 5D screening ready (first 30s)')
-        : trVF('本机 5 维声学初诊完成 · 可点击下方 AI 深度听诊','Local 5D screening ready · Tap AI Listen below');
+        ? trVF('本机 5 维初诊完成（分析前 30 秒，下方可回听完整原声）','Local 5D screening ready (first 30s analyzed; full audio playable below)')
+        : trVF('本机 5 维声学初诊完成 · 可完整回听原声或点击 AI 深度听诊','Local 5D screening ready · Play full audio or tap AI Listen below');
 }
 async function decodePractice(data){
   const ctx=new (window.AudioContext||window.webkitAudioContext)();
@@ -1652,14 +1666,25 @@ function setupPractice(){
 }
 
 function phoneLabels(){
-  const first=lastReport?.issues?.[0];
-  elVF('vfReplay').textContent=first?.timestamp
-    ? trVF('▶ 回听 ','▶ Replay ')+first.timestamp
-    : trVF('▶ 回听原声','▶ Replay');
+  const playing = els.reportAudioPlayer && !els.reportAudioPlayer.paused && !els.reportAudioPlayer.ended;
+  elVF('vfReplay').textContent = playing
+    ? trVF('⏹ 停止回听','⏹ Stop')
+    : trVF('▶ 完整回听','▶ Play full take');
 }
 
 function setupPhone(){
-  elVF('vfReplay').onclick=()=>seekAndPlayReportAudio(lastReport?.issues?.[0]?.timestampSec??0);
+  elVF('vfReplay').onclick=()=>{
+    const player = els.reportAudioPlayer;
+    if (player && !player.paused && !player.ended) {
+      player.pause();
+      phoneLabels();
+      return;
+    }
+    seekAndPlayReportAudio(0);
+  };
+  els.reportAudioPlayer?.addEventListener?.('play', phoneLabels);
+  els.reportAudioPlayer?.addEventListener?.('pause', phoneLabels);
+  els.reportAudioPlayer?.addEventListener?.('ended', phoneLabels);
   elVF('vfRetry').onclick=()=>{
     elVF('vfCapture').scrollIntoView({block:'start',behavior:'instant'});
     if(!isRecording&&!els.recordBtn.disabled)els.recordBtn.click();
@@ -1683,7 +1708,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开体检…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=144');
+      const {mountVoiceCheck}=await import('./check30.js?v=145');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){

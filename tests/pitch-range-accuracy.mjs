@@ -151,7 +151,7 @@ function evalBuf(pcm, lang = 'zh') {
   assert.ok(!html.includes('id="vocalRangeStd"'), 'index.html must NOT render vocalRangeStd subtitle');
   assert.ok(html.includes('data-i18n="tuner_footnote"'), 'pitchPanel must display notation footnote');
   assert.ok(html.includes('data-i18n="kb_sub_2"'), 'keyboardPanel must display notation footnote');
-  assert.ok(!html.includes('?v=143'), 'index.html must not contain stale ?v=143 references');
+  assert.ok(!html.includes('?v=144'), 'index.html must not contain stale ?v=144 references');
 }
 
 console.log('All VocoFix v143 pitch, robust vocalRange, Viterbi & bilingual C3/C4 notation tests PASSED.');

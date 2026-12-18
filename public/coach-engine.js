@@ -1,5 +1,5 @@
 // VocoFix v143 — 多候选 pYIN + 跨帧 Viterbi 八度追踪 + 稳健音域过滤 + 双语自适应记谱 (zh=C3 / en=C4) + 5 维声学显微镜引擎
-import { computeSpanPerturbation, evaluateFiveVocalDimensions } from './vocal-acoustics.js?v=144';
+import { computeSpanPerturbation, evaluateFiveVocalDimensions } from './vocal-acoustics.js?v=145';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
