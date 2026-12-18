@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="142" lang="zh-CN" class="dark">
+<html data-build="143" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#100e20" />
-  <link rel="manifest" href="./manifest.json?v=142" />
+  <link rel="manifest" href="./manifest.json?v=143" />
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="Free pitch tracking, vocal warm-ups and backing track practice. 在线音高检测、钢琴练声与伴奏跟唱。" />
   <meta property="og:type" content="website" />
@@ -514,7 +514,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=142"></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=143"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -593,7 +593,7 @@
     <!-- ==================== TAB 1: 声音分析 ==================== -->
     <section id="diagPanel" class="space-y-6">
 
-      <a href="./check30.html?v=142" id="vfCheck30" aria-haspopup="dialog">
+      <a href="./check30.html?v=143" id="vfCheck30" aria-haspopup="dialog">
         <svg aria-hidden="true" class="checkDial" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.3">
           <circle cx="22" cy="23" r="17" stroke-opacity=".22"/>
           <path d="M22 6a17 17 0 1 1-12 5M17.5 2h9M22 2v4M34 11l3-3"/>
@@ -706,6 +706,7 @@
             <div class="rounded-2xl studio-well p-3">
               <div data-i18n="stat_range" class="text-[11px] text-zinc-400">本段音域</div>
               <div id="vocalRange" class="text-base font-bold font-mono text-white mt-0.5">--</div>
+              <div id="vocalRangeStd" class="text-[10px] text-zinc-500 mt-0.5" data-zh="声乐记谱 · 中央C=C3" data-en="SPN · Middle C=C4">声乐记谱 · 中央C=C3</div>
             </div>
             <div class="rounded-2xl studio-well p-3">
               <div data-i18n="stat_avg_cents" class="text-[11px] text-zinc-400">平均音分偏差</div>
@@ -814,6 +815,7 @@
             <span id="tunerToggleText" data-i18n="tuner_start">开始检测</span>
           </button>
         </div>
+        <p data-i18n="tuner_footnote" class="text-[11px] text-zinc-400 pt-1">声乐记谱：中央 C = C3（261.63 Hz），A3 = 440 Hz。自动模式比对最近半音，选定目标后按该音计算。</p>
 
       </section>
 
@@ -835,6 +837,7 @@
             跟唱 C2，测音准
           </button>
         </div>
+        <p data-i18n="kb_sub_2" class="text-[11px] text-zinc-400">声乐记谱 · 中央 C = C3 (261.63 Hz) · A3 = 440 Hz</p>
 
       </section>
 
@@ -851,7 +854,7 @@
             启动节拍器
           </button>
           <button id="refToneBtn" type="button" data-i18n="ref_btn" class="px-5 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
-            440Hz 标准音 A4
+            440Hz 标准音 A3
           </button>
         </div>
       </section>
@@ -1109,6 +1112,6 @@
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#6435be;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
   <dialog id="vfCheckDialog" aria-label="30 秒声音体检"><div id="vfCheckHost"></div></dialog>
-  <script type="module" src="./app.js?v=142"></script>
+  <script type="module" src="./app.js?v=143"></script>
 </body>
 </html>
