@@ -1,6 +1,6 @@
-import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=143';
+import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=144';
 // VocalCheck — Vocal FX Studio（完整中英双语支持 + 伴奏跟唱 RTL 硬件延迟自动对齐）
-import { isZh } from './i18n.js?v=143';
+import { isZh } from './i18n.js?v=144';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {

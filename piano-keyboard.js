@@ -1,9 +1,9 @@
-import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=143';
-import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=143';
+import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=144';
+import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=144';
 // VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎（硬件双时钟前瞻排程 + MediaSession 锁屏耳机控制 + 双语 C3/C4 自适应记谱）：
 // 1. 独立「键盘」：4 档音域 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
 // 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
-import { isZh } from './i18n.js?v=143';
+import { isZh } from './i18n.js?v=144';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
