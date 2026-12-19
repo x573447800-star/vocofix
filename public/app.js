@@ -12,7 +12,7 @@ import {
   initMetronome,
 } from './suno-features.js?v=145';
 import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=145';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=145';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=147';
 import { FULL_I18N } from './i18n.js?v=145';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -65,7 +65,7 @@ function applyThemeUI() {
   document.documentElement.classList.toggle('theme-light', isLight);
   document.documentElement.classList.toggle('dark', !isLight);
   const metaTheme = document.getElementById('metaThemeColor');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#faf8ff' : '#100e20');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f9fa' : '#081826');
   document.getElementById('themeIconSun')?.classList.toggle('hidden', isLight);
   document.getElementById('themeIconMoon')?.classList.toggle('hidden', !isLight);
   if (lastPitchHistory.length && lastReport) drawReportDualChart(lastPitchHistory, lastReport.hotspots || []);
@@ -1646,19 +1646,19 @@ function setupPractice(){
     const r=lastReport;if(!r?.comparable)return;
     const c=document.createElement('canvas');c.width=1080;c.height=1260;
     const g=c.getContext('2d'),grad=g.createLinearGradient(0,0,1080,1260);
-    grad.addColorStop(0,'#26254f');grad.addColorStop(1,'#0c1022');g.fillStyle=grad;g.fillRect(0,0,1080,1260);
+    grad.addColorStop(0,'#103d59');grad.addColorStop(1,'#081826');g.fillStyle=grad;g.fillRect(0,0,1080,1260);
     function line(str,x,y,size,color='#ffffff'){g.font='bold '+size+'px sans-serif';g.fillStyle=color;g.fillText(str,x,y,940)}
     line('VocoFix',72,115,62,'#67efd0');
     line((activeAudio?'':t('合成示例 · ','Demo · '))+r.reference+'   /   ±25¢',72,235,40);
     line(r.within+'%',60,474,210,'#67efd0');
     line(t('音高达标率','On-pitch frames'),72,557,52);
     const values=lastPitchHistory.map(p=>p.midi).filter(m=>m>0),min=Math.min(...values),max=Math.max(...values);
-    g.beginPath();g.strokeStyle='#a99bff';g.lineWidth=7;let pen=false;
+    g.beginPath();g.strokeStyle='#68dcef';g.lineWidth=7;let pen=false;
     lastPitchHistory.forEach((p,i)=>{if(p.midi<=0){pen=false;return}const x=76+920*i/lastPitchHistory.length,y=799-142*(p.midi-min)/Math.max(max-min,1);if(pen)g.lineTo(x,y);else g.moveTo(x,y);pen=true});g.stroke();
     line(t('平均音分偏差  ','Avg offset  ')+(r.avgCents==null?'—':(r.avgCents>0?'+':'')+r.avgCents+'¢'),72,962,46);
     line(r.acousticStats.durationSec.toFixed(1)+' s',72,1044,48);
     line('x573447800-star.github.io/vocofix/',72,1175,30,'#67efd0');
-    g.fillStyle='#fff';g.fillRect(745,895,296,296);g.fillStyle='#12132b';
+    g.fillStyle='#fff';g.fillRect(745,895,296,296);g.fillStyle='#0b2437';
     '11111110110101111000001111111 10000010000100101111001000001 10111010011010100100001011101 10111010111111101000001011101 10111010110010111110001011101 10000010111100000101101000001 11111110101010101010101111111 00000000110010100100100000000 10001011100100001101011111001 00111000110111111010011011111 10100010111001110010101010001 00111000000010000111011101011 00010111000000010101000100010 01111000111100110110011011111 00001010110010010100101011101 11100001010110100110111000011 01010010011110010100100100010 10110101101100011000111011011 00001010011100010110001000101 00111101011110011100000000011 11010111000000110101111111001 00000000100110111110100010001 11111110100001111101101011101 10000010010010100100100010010 10111010110011110101111111001 10111010010101110001100100001 10111010000011011110000101111 10000010011000101111110101011 11111110100100100101100000010'.split(' ').forEach((row,y)=>[...row].forEach((b,x)=>{if(b==='1')g.fillRect(777+x*8,927+y*8,8,8)}));
     const blob=await new Promise(resolve=>c.toBlob(resolve)),image=new File([blob],'VocoFix.png',{type:'image/png'});
     try{if(navigator.canShare?.({files:[image]})){await navigator.share({files:[image]});return}}catch(e){if(e.name==='AbortError')return}
@@ -1713,7 +1713,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开检测…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=146');
+      const {mountVoiceCheck}=await import('./check30.js?v=147');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){
@@ -1760,19 +1760,19 @@ function paintVoiceCover(){
    color.addColorStop(0,hex+'aa');color.addColorStop(1,hex+'00');
    circle(x,y,size,color);
  }
- glow(cx-r*.6,cy+r*.08,r*2.3,'#896bff');
- glow(cx+r*.99,cy+r*.68,r*1.95,'#ed4fab');
+ glow(cx-r*.6,cy+r*.08,r*2.3,'#328dff');
+ glow(cx+r*.99,cy+r*.68,r*1.95,'#04eac2');
  let seed=146;
  const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
  for(let j=0;j<112;j++){
    const x=(.42+random()*.58)*w,y=random()*h;
-   circle(x,y,random()**4*.86+.18,'rgba(242,239,255,'+(.16+.55*random())+')');
+   circle(x,y,random()**4*.86+.18,'rgba(229,251,255,'+(.16+.55*random())+')');
  }
  for(let ring=0;ring<4;ring++){
-   circle(cx,cy,r*(1.17+ring*.235),null,'rgba(229,228,255,'+(.215-ring*.049)+')',.8);
+   circle(cx,cy,r*(1.17+ring*.235),null,'rgba(193,244,255,'+(.215-ring*.049)+')',.8);
  }
  const ink=g.createLinearGradient(0,0,w,0);
- for(const [p,color] of [[0,'#a899ff00'],[.26,'#9e8bff44'],[.46,'#7bceff'],[.65,'#c5aeff'],[.8,'#fff4ff'],[1,'#ffb2dd']])ink.addColorStop(p,color);
+ for(const [p,color] of [[0,'#74deff00'],[.26,'#6adbff44'],[.46,'#70ceff'],[.65,'#8bf9f4'],[.8,'#ebffff'],[1,'#9fffe3']])ink.addColorStop(p,color);
  g.strokeStyle=ink;
  for(let k=0;k<38;k++){
    const t=k/37;g.beginPath();g.lineWidth=k%10===0?1.1:.64;g.globalAlpha=.27+.47*t;
@@ -1784,11 +1784,11 @@ function paintVoiceCover(){
  }
  g.globalAlpha=1;
  const orb=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
- ['#c6faff','#8b94ff','#7647e8','#a13de3','#ff92cf'].forEach((v,i)=>orb.addColorStop(i/4,v));
- g.save();g.shadowColor='#320b8277';g.shadowBlur=20*dpr;g.shadowOffsetY=6*dpr;circle(cx,cy,r,orb);g.restore();
+ ['#c1fcff','#50d9ee','#0479d3','#0994b4','#59ffd5'].forEach((v,i)=>orb.addColorStop(i/4,v));
+ g.save();g.shadowColor='#052d6177';g.shadowBlur=20*dpr;g.shadowOffsetY=6*dpr;circle(cx,cy,r,orb);g.restore();
  const rim=g.createRadialGradient(cx-r*.13,cy-r*.16,r*.36,cx,cy,r);
- rim.addColorStop(0,'#392a9c22');rim.addColorStop(.76,'#efc9ff0e');rim.addColorStop(1,'#fffaff70');
- circle(cx,cy,r,rim,'#f7edffb0',1.1);
+ rim.addColorStop(0,'#06347622');rim.addColorStop(.76,'#d7fcff0e');rim.addColorStop(1,'#f5ffff70');
+ circle(cx,cy,r,rim,'#dcffffb0',1.1);
  g.save();g.lineCap='round';g.shadowBlur=7*dpr;g.shadowColor='#e7fbffcc';
  const wave=[.14,.43,.24,.64,.98,.53,.31,.6,.18];
  for(let i=0;i<wave.length;i++){

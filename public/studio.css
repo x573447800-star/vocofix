@@ -1,25 +1,25 @@
-/* VocoFix • spectrum */
+/* VocoFix • ocean */
 :root,html.dark {
-  --bg-page:#100e20; --bg-header:#100e20ef; --bg-card:#1d1933; --bg-card-2:#27203e;
-  --bg-well:#141128; --border-soft:#c5b3ff24; --text-main:#faf7ff; --text-sub:#beb8d7;
-  --text-dim:#aaa2c4; --solid:#9166f0; --inverse:#fff; --quiet:#bc9fff12;
-  --side:#151228; --side-text:#f0ecff; --side-muted:#afa9c8; --nav-ink:#c1bbd8;
-  --hover:#241f3a; --selected:#31294d; --nav-active:#fff; --nav-tint:#ad8aff24;
-  --mint:#b69aff; --mint-deep:#af90ff; --mint-ink:#180e31;
-  --tone1:#51dced; --tone2:#85acff; --tone3:#ba98ff; --tone4:#ff85bf; --tone5:#ffb675;
-  --bloom:#854cff21; --rose:#ec508d12;
+  --bg-page:#081826; --bg-header:#081826ef; --bg-card:#10283b; --bg-card-2:#16354a;
+  --bg-well:#0a2031; --border-soft:#99d9ef26; --text-main:#f2fbff; --text-sub:#b4cedc;
+  --text-dim:#9cb9ca; --solid:#116fa0; --inverse:#fff; --quiet:#6cceef12;
+  --side:#0a1e2f; --side-text:#edfaff; --side-muted:#a4bfce; --nav-ink:#b4cfdd;
+  --hover:#123349; --selected:#164056; --nav-active:#fff; --nav-tint:#36e7d324;
+  --mint:#59e6d3; --mint-deep:#4edccb; --mint-ink:#032a33;
+  --tone1:#53e8da; --tone2:#7bbfff; --tone3:#68d9f3; --tone4:#76e3bc; --tone5:#ffbe83;
+  --bloom:#1876c51c; --rose:#10ac9912;
 }
 html.theme-light {
-  --bg-page:#faf8ff; --bg-header:#faf8ffef; --bg-card:#fff; --bg-card-2:#f5f1ff;
-  --bg-well:#f5f3fc; --border-soft:#50389220; --text-main:#201838; --text-sub:#655c7f;
-  --text-dim:#71658a; --solid:#7642db; --inverse:#fff; --quiet:#8056e810;
-  --side:#f3effd; --side-text:#2c2348; --side-muted:#6f6585; --nav-ink:#584e74;
-  --hover:#eae4fc; --selected:#e4dafb; --nav-active:#321e5c; --nav-tint:#8556de19;
-  --mint:#6841c9; --mint-deep:#5830b6; --mint-ink:#fff;
-  --tone1:#007b8e; --tone2:#305ecd; --tone3:#7040d4; --tone4:#c32979; --tone5:#a94d10;
-  --bloom:#9f80ff20; --rose:#ff7eaf18;
+  --bg-page:#f4f9fa; --bg-header:#f4f9faef; --bg-card:#fff; --bg-card-2:#eaf4f7;
+  --bg-well:#edf5f8; --border-soft:#13496424; --text-main:#102e43; --text-sub:#426174;
+  --text-dim:#526f7f; --solid:#066e8d; --inverse:#fff; --quiet:#217fa510;
+  --side:#eaf4f7; --side-text:#13334b; --side-muted:#486779; --nav-ink:#405f73;
+  --hover:#dfedf3; --selected:#d1eaf0; --nav-active:#043c52; --nav-tint:#008e971a;
+  --mint:#007371; --mint-deep:#006162; --mint-ink:#fff;
+  --tone1:#006e70; --tone2:#155fb3; --tone3:#006c8a; --tone4:#087654; --tone5:#a94d10;
+  --bloom:#8fcfff23; --rose:#58d4c317;
 }
-:root {--action:linear-gradient(115deg,#6242d5,#913bd0 64%,#b93087)}
+:root {--action:linear-gradient(112deg,#115fb6,#00758c 68%,#00796d)}
 #workArea {background:radial-gradient(ellipse 70% 470px at 12% 0%,var(--bloom),transparent),radial-gradient(ellipse 58% 410px at 100% 0%,var(--rose),transparent)}
 #workArea main {max-width:1024px;padding-top:clamp(22px,4vw,54px)}
 body .studio-header {border:0;backdrop-filter:none}
@@ -64,7 +64,16 @@ html #toolsPanel .subtool-btn:not(.sub-pill-active) {background:transparent!impo
 #toolsPanel .subtool-btn {border-radius:10px;min-height:39px}
 #toolsPanel .subtool-btn:hover:not(.sub-pill-active) {text-decoration:underline;text-underline-offset:4px}
 html #toolsPanel .scale-presets button:not(.sub-pill-active){color:var(--text-sub)!important}
-#toolsPanel .piano-key-active {background:#a58aff!important;color:#160e30!important;box-shadow:inset 0 -6px 0 #6844d7}
+@media (max-width:540px) {
+  #toolsPanel #keyboardPanel {padding:16px 12px}
+  #keyboardPanel > div:has(> .free-piano-range-btn) {
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px
+  }
+  #keyboardPanel .free-piano-range-btn {padding-inline:0;min-height:40px}
+  #toolsPanel #freePianoKeysContainer > div {touch-action:pan-x}
+}
+#toolsPanel .piano-key-active {background:#54ecdc!important;color:#062f40!important;box-shadow:inset 0 -6px 0 #089aab}
+#toolsPanel .piano-key-active span {color:#062f40!important}
 #toolsPanel .score-step.pressed {color:var(--inverse);background:var(--solid);box-shadow:none}
 #toolsPanel #drillScoreBar {overflow:auto}
 #studioPanel .studio-card {border:0;background:transparent;padding:0}
@@ -89,7 +98,7 @@ html body .exercise-card:hover {border-color:var(--text-sub);transform:translate
 html.theme-light .exercise-card .ex-art {filter:saturate(1.35) brightness(.86);opacity:.68}
 .exercise-card .ex-tag {font-size:13px;margin:6px 0 22px;max-width:100%}
 .exercise-card .ex-meta {margin-top:auto}
-.exercise-card .ex-play {background:var(--c);color:#211733}
+.exercise-card .ex-play {background:var(--c);color:#052334}
 .exercise-card .ex-meta .font-mono {font:500 13px system-ui;font-variant-numeric:tabular-nums}
 #lessonSteps .current {background:var(--quiet)}
 #listenCheck {border-color:var(--text-main)}
@@ -187,7 +196,7 @@ html body .main-nav .nav-btn.top-tab-active {color:var(--tone);background:color-
 html body #statusDot:not(.bg-rose-500) {background:var(--tone1);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone1) 12%,transparent)}
 html body .exercise-card {background:radial-gradient(ellipse at 100% 100%,var(--tint),transparent 86%),var(--bg-card)}
 html body .exercise-card:hover {border-color:var(--c)}
-html body .exercise-card .ex-play {background:var(--c);color:#211733}
+html body .exercise-card .ex-play {background:var(--c);color:#052334}
 #workArea #studioPanel [data-i18n=fx_t1_lbl] {color:var(--tone4)!important}
 #workArea #studioPanel [data-i18n=fx_t2_lbl] {color:var(--tone1)!important}
 #studioPanel input#fxReverb {--knob:var(--tone2)}
@@ -207,7 +216,7 @@ html body #workArea #studioPanel input[type=range]::-webkit-slider-thumb {backgr
 .take-report dl div:nth-child(3) dd {color:var(--tone3)}
 .take-report dl div:nth-child(4) dd {color:var(--tone4)}
 .take-report summary {color:var(--tone3)}
-.library-rows,.play-history-btn {box-shadow:0 10px 24px -14px #7044e447}
+.library-rows,.play-history-btn {box-shadow:0 10px 24px -14px #11649338}
 @media(max-width:680px){
   #brandHomeBtn svg {width:31px;height:31px}
   .record-head {padding:18px 16px}

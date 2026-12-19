@@ -134,12 +134,126 @@ function schedulePianoVoice(ctx, stdMidi, startAt, holdSec = 1.4, chord = false,
   filter.connect(masterGain).connect(instrumentOutput(ctx));
 }
 
-async function synthPianoNote(stdMidi, holdSec = 1.4, onEnded = null, chord = false) {
-  const ctx = ensureAudioCtx();
-  if (ctx.state !== 'running') {
-    try { await ctx.resume(); } catch {}
+// Keep manual keys off the nonlinear practice bus. A fixed sample clock and
+// zero-ended envelopes avoid discontinuities even on a busy main thread.
+const keyboardBuses = new WeakMap();
+let keyboardEpoch = 0;
+function keyboardBus(ctx) {
+  if (!keyboardBuses.has(ctx)) {
+    const output = ctx.createGain();
+    output.connect(ctx.destination);
+    keyboardBuses.set(ctx, {
+      output, notes: new Map(), voices: new Set(), from: 1, to: 1, t0: 0, t1: 0,
+    });
   }
-  schedulePianoVoice(ctx, stdMidi, ctx.currentTime, holdSec, chord, null, onEnded);
+  return keyboardBuses.get(ctx);
+}
+
+function keySample(ctx, bus, midi, duration) {
+  const id = midi + '/' + duration;
+  if (bus.notes.has(id)) return bus.notes.get(id);
+  const rate = ctx.sampleRate, n = Math.ceil(rate * duration);
+  const buffer = ctx.createBuffer(1, n, rate);
+  const data = buffer.getChannelData(0);
+  const f = stdMidiToFreq(midi), phase = Math.PI * 2 * f / rate;
+  const second = f < 175 ? .48 : f < 700 ? .35 : .21;
+  const third = f < 700 ? .12 : .065;
+  const fourth = 4 * f < rate * .45 ? .044 : 0;
+  const attack = .013 * rate, fade = Math.min(.2, duration / 3) * rate;
+  const decay = Math.exp(-(duration < 1 ? 3.6 : 2.35) / rate);
+  const damp = Math.exp(-2.8 / rate);
+  let env = 1, brightness = 1, peak = 0;
+  for (let i = 0; i < n; i++) {
+    const x = phase * i, s = Math.sin(x), c = Math.cos(x);
+    const s2 = 2 * s * c, s3 = 2 * c * s2 - s, s4 = 2 * c * s3 - s2;
+    const edge = Math.min(i / attack, (n - 1 - i) / fade);
+    const windowGain = edge < 1 ? .5 - .5 * Math.cos(Math.PI * edge) : 1;
+    data[i] = windowGain * env * (s + brightness * (second * s2 +
+      brightness * (third * s3 + brightness * fourth * s4)));
+    peak = Math.max(peak, Math.abs(data[i]));
+    env *= decay;
+    brightness *= damp;
+  }
+  // Maximum remaining amplitude per block, including the full attack.
+  const remaining = new Float32Array(Math.ceil(n / 256));
+  const scale = (mobilePlayback ? .54 : .38) / peak;
+  let bound = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    data[i] *= scale;
+    bound = Math.max(bound, Math.abs(data[i]));
+    if ((i & 255) === 0) remaining[i >> 8] = bound;
+  }
+  if (bus.notes.size >= 24) bus.notes.delete(bus.notes.keys().next().value);
+  const note = { buffer, remaining };
+  bus.notes.set(id, note);
+  return note;
+}
+
+function fadeKey(voice, now, fade = .022) {
+  if (voice.releasing) return;
+  voice.releasing = true;
+  voice.gate.gain.setValueAtTime(1, now);
+  voice.gate.gain.linearRampToValueAtTime(0, now + fade);
+  voice.source.stop(now + fade + .004);
+}
+
+function stopManualKeys() {
+  keyboardEpoch++;
+  const bus = keyboardBuses.get(sharedAudioCtx);
+  if (bus) for (const v of bus.voices) fadeKey(v, sharedAudioCtx.currentTime);
+}
+
+function playManualKey(ctx, midi, duration, sustain = false) {
+  const bus = keyboardBus(ctx);
+  const { buffer, remaining } = keySample(ctx, bus, midi, duration);
+  const source = ctx.createBufferSource(), gate = ctx.createGain();
+  source.buffer = buffer;
+  source.connect(gate).connect(bus.output);
+  const now = ctx.currentTime, start = now + .009;
+  let bound = remaining[0], count = 0, oldest;
+  for (const v of bus.voices) {
+    if (v.midi === midi) fadeKey(v, now);
+    // Keep a chord together. Let the next distinct attack clear older tails
+    // in free play, preserving the dedicated sustain option in scales.
+    else if (!sustain && start - v.start > .11) fadeKey(v, now, .075);
+    if (!v.releasing) {
+      if (!oldest) oldest = v;
+      count++;
+    }
+    // Include notes being released until their last audio frame has played.
+    const block = Math.max(0, Math.floor((now - v.start) * ctx.sampleRate / 256));
+    bound += v.remaining[block] || 0;
+  }
+  if (count >= 8) fadeKey(oldest, now);
+
+  // Finish reducing the level before the new note starts. Interpolate the
+  // previous ramp when another finger lands in the same render interval.
+  const target = Math.min(1, .8 / bound);
+  const level = now >= bus.t1 ? bus.to :
+    bus.from + (bus.to - bus.from) * ((now - bus.t0) / (bus.t1 - bus.t0));
+  const gain = bus.output.gain;
+  gain.cancelScheduledValues(now);
+  gain.linearRampToValueAtTime(level, now);
+  const end = target > level ? now + .045 : start;
+  gain.linearRampToValueAtTime(target, end);
+  Object.assign(bus, { from: level, to: target, t0: now, t1: end });
+
+  const voice = { source, gate, midi, start, remaining };
+  bus.voices.add(voice);
+  source.onended = () => {
+    bus.voices.delete(voice);
+    source.disconnect();
+    gate.disconnect();
+  };
+  source.start(start);
+}
+
+async function synthPianoNote(stdMidi, holdSec = 1.4, sustain = false) {
+  const ctx = ensureAudioCtx(), epoch = keyboardEpoch;
+  if (ctx.state !== 'running') {
+    try { await ctx.resume(); } catch { return; }
+  }
+  if (epoch === keyboardEpoch && ctx.state === 'running') playManualKey(ctx, stdMidi, holdSec, sustain);
 }
 
 // 供自动化测试与双时钟调度器共用的纯确定性步进状态机（零累积漂移）
@@ -195,8 +309,20 @@ function build25KeyPiano(container, startStdMidi, onNoteTrigger) {
     }
   }
 
-  let dragging = false;
-  window.addEventListener('mouseup', () => { dragging = false; });
+  // A tap must trigger just once, including on touch devices that synthesize mouse events.
+  const bindKey = (btn, midi) => {
+    btn.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      onNoteTrigger(midi);
+    });
+    btn.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse' && event.buttons === 1) onNoteTrigger(midi);
+    });
+    btn.addEventListener('click', (event) => {
+      if (event.detail === 0 || !window.PointerEvent) onNoteTrigger(midi);
+    });
+  };
 
   container.innerHTML = '';
   const wrap = document.createElement('div');
@@ -213,9 +339,7 @@ function build25KeyPiano(container, startStdMidi, onNoteTrigger) {
     btn.className =
       'piano-white relative flex-1 h-full rounded-b-lg bg-[#fafbfd] hover:bg-[#e6fdf6] text-[#303949] border border-[#28303d]/25 flex flex-col justify-end items-center pb-2.5 transition-all duration-75 cursor-pointer';
     btn.innerHTML = `<span class="text-[12px] font-mono font-semibold text-[#303949] pointer-events-none">${stdMidiToVocalLabel(midi)}</span>`;
-    btn.addEventListener('mousedown', (e) => { e.preventDefault(); dragging = true; onNoteTrigger(midi); });
-    btn.addEventListener('mouseenter', () => { if (dragging) onNoteTrigger(midi); });
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); onNoteTrigger(midi); }, { passive: false });
+    bindKey(btn, midi);
     whiteRow.appendChild(btn);
     keyMap.set(midi, btn);
   });
@@ -232,9 +356,7 @@ function build25KeyPiano(container, startStdMidi, onNoteTrigger) {
     btn.className =
       'piano-black absolute top-0 h-[60%] z-10 rounded-b-md bg-[#141a27] hover:bg-[#202936] border border-white/15 shadow-lg flex flex-col justify-end items-center pb-1.5 transition-all duration-75 cursor-pointer';
     btn.innerHTML = `<span class="text-[10px] font-mono font-semibold text-white/90 pointer-events-none">${stdMidiToVocalLabel(midi)}</span>`;
-    btn.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); dragging = true; onNoteTrigger(midi); });
-    btn.addEventListener('mouseenter', () => { if (dragging) onNoteTrigger(midi); });
-    btn.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); onNoteTrigger(midi); }, { passive: false });
+    bindKey(btn, midi);
     wrap.appendChild(btn);
     keyMap.set(midi, btn);
   });
@@ -247,7 +369,8 @@ function flashKey(keyMap, midi, ms = 260) {
   const el = keyMap.get(midi);
   if (!el) return;
   el.classList.add('piano-key-active');
-  setTimeout(() => el.classList.remove('piano-key-active'), ms);
+  clearTimeout(el.keyFlashTimer);
+  el.keyFlashTimer = setTimeout(() => el.classList.remove('piano-key-active'), ms);
 }
 
 export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
@@ -298,6 +421,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   freeRangeBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
+      stopManualKeys();
       freeStartMidi = Number(btn.getAttribute('data-base')) || 48;
       renderFreePiano();
     });
@@ -305,6 +429,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   matchKeyBtn?.addEventListener('click', () => {
     if (lastFreeMidi !== null && typeof onMatchPitch === 'function') {
+      stopManualKeys();
       onMatchPitch(lastFreeMidi);
     }
   });
@@ -376,7 +501,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   const renderDrillPiano = () => {
     drillStartMidi = computeDrillKeyboardBase(curRootMidi);
     drillKeyMap = build25KeyPiano(drillPianoContainer, drillStartMidi, (midi) => {
-      synthPianoNote(midi, sustainOn ? 1.5 : 0.65);
+      synthPianoNote(midi, sustainOn ? 1.5 : 0.65, sustainOn);
       flashKey(drillKeyMap, midi, 260);
       if (drillStatusLeft) {
         const zh = isZh();
@@ -722,6 +847,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   return {
     stopAll() {
+      stopManualKeys();
       stopDrill(false);
     },
     syncLang() {
