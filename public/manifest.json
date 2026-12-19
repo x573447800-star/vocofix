@@ -30,9 +30,9 @@
   ],
   "shortcuts": [
     {
-      "name": "30s Vocal Check",
+      "name": "60s Voice Check",
       "short_name": "Diagnosis",
-      "url": "./check30.html",
+      "url": "./check30.html?v=146",
       "icons": [
         {
           "src": "./icon-192.png?v=128",

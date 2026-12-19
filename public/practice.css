@@ -272,7 +272,6 @@
 }
 
 /* Five vocal coaching cues */
-#vAxes{order:-1;grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);padding:10px 0 14px;border-bottom:1px solid var(--border-soft)}
 .vAxis{display:flex;flex-direction:column;gap:5px;align-items:center;font-size:13px;color:var(--text-main)}
 .vAxis svg{width:22px;height:22px;color:var(--cue)}
 .a0{--cue:#599bff}.a1{--cue:#14b8a6}.a2{--cue:#ae80f4}.a3{--cue:#ec6299}.a4{--cue:#f59e0b}
@@ -286,7 +285,6 @@
 .vfWordChip:hover{border-color:#61efca;color:#61efca}
 .vfWordChip small{opacity:.65;margin-left:4px;font-family:ui-monospace,monospace}
 #vfCapture #vfWave canvas{height:clamp(52px,8svh,90px)}
-#vfCapture.busy #vAxes{display:none}
 #diagPanel #reportSection{max-width:640px;margin:18px auto;scroll-margin-top:66px}
 #vFocus{font-size:17px;line-height:1.5;font-weight:700;color:var(--text-main)}
 #reportSection #vAdvice{margin-top:10px}
@@ -304,23 +302,74 @@
 
 /* Guided voice check */
 #diagPanel #vfCheck30{
- display:flex;align-items:center;gap:13px;max-width:640px;margin:0 auto 12px;
- padding:14px clamp(15px,4vw,25px);border-radius:21px;text-decoration:none;color:#fff;
- background:linear-gradient(110deg,#5142c7,#7132bd 60%,#aa2b80)
+ isolation:isolate;display:flex;position:relative;overflow:hidden;align-items:center;
+ max-width:640px;min-height:clamp(165px,24svh,206px);margin:0 auto 16px;
+ padding:clamp(20px,5vw,32px);border-radius:25px;color:#fff;text-decoration:none;
+ background:radial-gradient(ellipse 70% 160% at 105% 0%,#402fa9 0%,transparent 76%),linear-gradient(120deg,#292366 0%,#5137ba 46%,#7e46d6 74%,#ad479f);
+ box-shadow:inset 0 0 0 1px #e8dbff2e,0 10px 25px #28106519;
+ -webkit-tap-highlight-color:transparent
 }
-#vfCheck30 .checkDial{width:40px;height:40px;color:#bcfff6}
-#vfCheck30 svg{flex:none}
-#vfCheck30 span{display:grid;gap:2px;flex:1;line-height:1.4}
-#vfCheck30 b{font-size:17px;font-weight:680}
-#vfCheck30 small{font-size:13px;color:#f3edff}
-#vfCheck30:is(:hover,:focus-visible){filter:brightness(1.1)}
-#vfCheck30:focus-visible{outline:3px solid var(--text-main);outline-offset:3px}
-#vfCheck30:active{filter:brightness(.94)}
+#voiceCover{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:-1;pointer-events:none}
+#vfCheck30 .checkCopy{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#vfCheck30 b{font-size:clamp(23px,6vw,32px);font-weight:750;line-height:1.2;letter-spacing:-.035em;color:#fff}
+#vfCheck30 small{color:#eeeaff;font-size:clamp(13px,3.5vw,15px);line-height:1.45;letter-spacing:.015em}
+#vfCheck30 .checkGo{display:inline-flex;align-items:center;gap:14px;min-height:44px;font-size:15px;font-weight:680;
+ margin-top:clamp(12px,2svh,22px);padding:0 18px;border-radius:99px;color:#4824a7;background:#fff;box-shadow:0 4px 16px #27087222}
+#vfCheck30:hover .checkGo{background:#f1ebff}
+#vfCheck30:focus-visible{outline:3px solid var(--tone2);outline-offset:3px}
+#vfCheck30:active .checkGo{transform:scale(.98)}
 #diagPanel:has(#vfCapture.busy) #vfCheck30{display:none}
+#workArea #diagPanel #vfCapture{padding:12px clamp(16px,4.3vw,26px) 15px;border-radius:24px}
+#vfCapture:not(.busy) :is(#vfWave,#vfClock){display:none}
+#vfCapture #vfStatusRow{padding-bottom:10px;gap:6px}
+#vfCapture #vfStatusRow #sampleDemoBtn{color:var(--tone3);background:transparent;border:0;padding:0;font-size:13px;font-weight:550}
+#vfCapture #vfStatusRow #sampleDemoBtn svg{display:inline-block;vertical-align:-4px;margin-right:3px;width:18px;height:18px}
+#vfCapture #statusText{line-height:1.45;font-size:13px}
+#vfCapture #statusText.freeTitle{font-weight:670;font-size:18px;color:var(--text-main)!important}
+#vfCapture #vfStatusRow:has(.freeTitle) #statusDot{display:none}
+#diagPanel #vfCapture #vfActions{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#diagPanel #vfCapture #vfActions>*{border-radius:16px;font-weight:620;min-height:54px;font-size:15px;gap:8px}
+#diagPanel #vfCapture #vfActions svg{height:19px;width:19px;display:block}
+#vfCapture:not(.busy) #vfActions #recordBtn{background:linear-gradient(115deg,#6651dc,#8d40d2);box-shadow:0 4px 14px #6b34c21c}
+#vfCapture #vfActions label{background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main)}
+#vfCapture #vfInputs{padding:6px 0;column-gap:12px}
+#vfCapture #vfInputs .vfFlex>button:first-child{font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px;color:var(--text-sub);line-height:1.2}
+#vfCapture #vfInputs .vfFlex>button:first-child:before{
+ content:'';display:block;width:17px;height:17px;background:currentColor;flex-shrink:0;
+ -webkit-mask:var(--icon) no-repeat center / contain;mask:var(--icon) no-repeat center / contain
+}
+#vfTestMic{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' viewBox='0 0 24 24'%3E%3Cpath d='M3 10v4m4-9v14m5-17v20m5-16v12m4-8v4'/%3E%3C/svg%3E")}
+#vfGuide{--icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M9 18V5l12-3v13M9 9l12-3'/%3E%3Cellipse cx='5.5' cy='18' rx='3.5' ry='3'/%3E%3Cellipse cx='17.5' cy='15' rx='3.5' ry='3'/%3E%3C/svg%3E")}
+#vfCapture #vfTargets,#vfCapture #vfKeepRow label{min-height:50px;padding:0;font-size:14px;color:var(--text-sub)}
+#vfCapture #vfTargets select{font-size:14px}
+#vfCapture #vfKeepRow{border-top:1px solid var(--border-soft)}
+#vfCapture #vfPrivacy{font-size:12px;padding-top:7px}
+#vfCapture #vfPrivacy svg{flex:none}
+#vfCapture.busy #vfWave canvas{height:clamp(78px,19svh,146px)}
+@media(max-width:365px){
+ #diagPanel #vfCheck30{padding:17px;min-height:148px;border-radius:21px;margin-bottom:12px}
+ #vfCheck30 b{font-size:21px}#vfCheck30 small{font-size:12px}
+ #vfCheck30 .checkGo{margin-top:10px;font-size:14px;gap:9px;padding-inline:14px}
+ #diagPanel #vfCapture #vfActions>*{font-size:14px;gap:5px}
+ #vfCapture #vfPrivacy{font-size:11px}
+}
+@media(max-width:450px){
+ html[lang="en"] #vfCheck30 b{font-size:20px}
+ html[lang="en"] #vfCheck30 small{max-width:155px;font-size:12px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #diagPanel #vfCheck30{min-height:120px;padding:14px 22px}
+ #vfCapture:not(.busy) #vfActions{grid-column:1/-1}
+}
+#diagPanel #vfCapture #sampleDemoBtn{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;background:transparent!important;border:none!important;color:var(--tone3)!important}
+#diagPanel #vfJoin{max-width:640px;margin:8px auto 0;border:0!important;padding:0}
+#diagPanel #vfJoin #unlockPlanBtn{font-size:13px}
+#workArea main:has(#diagPanel:not(.hidden))>footer{max-width:640px;margin-inline:auto}
+#vfCapture #vfPrivacy svg{display:block}
 #vfCheckDialog{
  position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
  margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;background:#100e20;color:#fff
 }
 #vfCheckDialog::backdrop{background:#100e20}
 html:has(#vfCheckDialog[open]){overflow:hidden}
-@media(max-height:700px){#diagPanel #vfCheck30{margin-bottom:8px;padding-block:9px}#vfCheck30 .checkDial{width:34px;height:34px}}
+

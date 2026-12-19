@@ -531,10 +531,10 @@ export function buildLocalCoachReport(take, lang = 'zh', goal = null, melody = n
 }
 
 // 3. 统一 40ms 离线等步长精扫（自动挑选最强声道 + pYIN 多候选 + 跨帧 Viterbi 八度平滑 + 严密静音底噪门限）
-export function scanRecording(audio, detector) {
+export function scanRecording(audio, detector, maxSeconds=30) {
   const sr = audio.sampleRate;
   const stride = Math.max(1, Math.round(sr / 16000));
-  const len = Math.min(audio.length, Math.floor(30 * sr));
+  const len = Math.min(audio.length, Math.floor(maxSeconds * sr));
   const size = 1024;
   const step = Math.round(sr * 0.04);
   const mono = new Float32Array(Math.floor(len / stride));
