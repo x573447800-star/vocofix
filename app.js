@@ -12,7 +12,7 @@ import {
   initMetronome,
 } from './suno-features.js?v=145';
 import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=145';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=147';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=148';
 import { FULL_I18N } from './i18n.js?v=145';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -65,7 +65,7 @@ function applyThemeUI() {
   document.documentElement.classList.toggle('theme-light', isLight);
   document.documentElement.classList.toggle('dark', !isLight);
   const metaTheme = document.getElementById('metaThemeColor');
-  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f4f9fa' : '#081826');
+  if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f8f7f5' : '#101011');
   document.getElementById('themeIconSun')?.classList.toggle('hidden', isLight);
   document.getElementById('themeIconMoon')?.classList.toggle('hidden', !isLight);
   if (lastPitchHistory.length && lastReport) drawReportDualChart(lastPitchHistory, lastReport.hotspots || []);
@@ -322,7 +322,7 @@ function animateSilkWave(time=0) {
     const ampScale = isRecording ? Math.min(1.65, 0.45 + liveRmsLevel * 10) : 0.72;
     const lines = 18;
     const spectrum = g.createLinearGradient(0,0,w,0);
-    const colors = isLight ? ['#00899e','#3869ea','#8044de','#df3586','#ea7330'] : ['#42dfeb','#669bff','#af84ff','#ff6eaf','#ffad61'];
+    const colors = isLight ? ['#c53514','#ce530c','#e46024','#c42a48','#ea7330'] : ['#ff642b','#ffab6d','#ffd4aa','#ff7755','#ffad61'];
     colors.forEach((color,i)=>spectrum.addColorStop(i/4,color));
     const midY = h / 2;
 
@@ -1492,7 +1492,8 @@ if (location.hash === '#studio') switchMode('studio');
 if (location.hash === '#warmups') switchMode('warmups');
 if (location.hash === '#history') switchMode('history');
 if (location.hash === '#tools') switchMode('tools');
-if (location.hash === '#piano') {
+if (location.hash === '#piano') switchMode('tools');
+if (location.hash === '#scales') {
   switchMode('tools');
   switchSubTool('scales');
 }
@@ -1646,7 +1647,7 @@ function setupPractice(){
     const r=lastReport;if(!r?.comparable)return;
     const c=document.createElement('canvas');c.width=1080;c.height=1260;
     const g=c.getContext('2d'),grad=g.createLinearGradient(0,0,1080,1260);
-    grad.addColorStop(0,'#103d59');grad.addColorStop(1,'#081826');g.fillStyle=grad;g.fillRect(0,0,1080,1260);
+    grad.addColorStop(0,'#103d59');grad.addColorStop(1,'#101011');g.fillStyle=grad;g.fillRect(0,0,1080,1260);
     function line(str,x,y,size,color='#ffffff'){g.font='bold '+size+'px sans-serif';g.fillStyle=color;g.fillText(str,x,y,940)}
     line('VocoFix',72,115,62,'#67efd0');
     line((activeAudio?'':t('合成示例 · ','Demo · '))+r.reference+'   /   ±25¢',72,235,40);
@@ -1713,7 +1714,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开检测…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=147');
+      const {mountVoiceCheck}=await import('./check30.js?v=148');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){
@@ -1742,66 +1743,31 @@ checkEntry.addEventListener('click',e=>{
   openVoiceCheck();
 });
 
-// One static illustration per layout. No animation loop while waiting for the microphone.
-function paintVoiceCover(){
- const c=document.getElementById('voiceCover'),w=c.clientWidth,h=c.clientHeight;
- if(!w||!h)return;
- const dpr=Math.min(3,devicePixelRatio||1.5);
- c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
- const g=c.getContext('2d');g.scale(dpr,dpr);
- const pi=Math.PI,cx=w*(w<350?.806:w<420?.79:.77),cy=h*.486,r=Math.min(h*.289,w*.137);
- function circle(x,y,radius,fill,stroke,width=1){
-   g.beginPath();g.arc(x,y,radius,0,pi*2);
-   if(fill){g.fillStyle=fill;g.fill()}
-   if(stroke){g.lineWidth=width;g.strokeStyle=stroke;g.stroke()}
- }
- function glow(x,y,size,hex){
-   const color=g.createRadialGradient(x,y,0,x,y,size);
-   color.addColorStop(0,hex+'aa');color.addColorStop(1,hex+'00');
-   circle(x,y,size,color);
- }
- glow(cx-r*.6,cy+r*.08,r*2.3,'#328dff');
- glow(cx+r*.99,cy+r*.68,r*1.95,'#04eac2');
- let seed=146;
- const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
- for(let j=0;j<112;j++){
-   const x=(.42+random()*.58)*w,y=random()*h;
-   circle(x,y,random()**4*.86+.18,'rgba(229,251,255,'+(.16+.55*random())+')');
- }
- for(let ring=0;ring<4;ring++){
-   circle(cx,cy,r*(1.17+ring*.235),null,'rgba(193,244,255,'+(.215-ring*.049)+')',.8);
- }
- const ink=g.createLinearGradient(0,0,w,0);
- for(const [p,color] of [[0,'#74deff00'],[.26,'#6adbff44'],[.46,'#70ceff'],[.65,'#8bf9f4'],[.8,'#ebffff'],[1,'#9fffe3']])ink.addColorStop(p,color);
- g.strokeStyle=ink;
- for(let k=0;k<38;k++){
-   const t=k/37;g.beginPath();g.lineWidth=k%10===0?1.1:.64;g.globalAlpha=.27+.47*t;
-   g.moveTo(0,h*(.92+.16*t));
-   g.bezierCurveTo(w*.26,h*(1.12-.18*t),w*.39,h*(.96-.12*t),cx-r*1.64,cy+r*(.88-.97*t));
-   g.bezierCurveTo(cx-r*.72,cy-r*(.29+1.06*t),cx+r*.48,cy+r*(1.2+.08*t),cx+r*1.2,cy+r*(.17+.43*t));
-   g.bezierCurveTo(cx+r*1.96,cy-r*(.94-.66*t),w*1.05,cy+r*(.34-1.32*t),w*1.13,cy);
-   g.stroke();
- }
- g.globalAlpha=1;
- const orb=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
- ['#c1fcff','#50d9ee','#0479d3','#0994b4','#59ffd5'].forEach((v,i)=>orb.addColorStop(i/4,v));
- g.save();g.shadowColor='#052d6177';g.shadowBlur=20*dpr;g.shadowOffsetY=6*dpr;circle(cx,cy,r,orb);g.restore();
- const rim=g.createRadialGradient(cx-r*.13,cy-r*.16,r*.36,cx,cy,r);
- rim.addColorStop(0,'#06347622');rim.addColorStop(.76,'#d7fcff0e');rim.addColorStop(1,'#f5ffff70');
- circle(cx,cy,r,rim,'#dcffffb0',1.1);
- g.save();g.lineCap='round';g.shadowBlur=7*dpr;g.shadowColor='#e7fbffcc';
- const wave=[.14,.43,.24,.64,.98,.53,.31,.6,.18];
- for(let i=0;i<wave.length;i++){
-   const x=cx+(i-4)*r*.151,d=wave[i]*r*.52;
-   g.beginPath();g.moveTo(x,cy-d);g.lineTo(x,cy+d);g.lineWidth=r*.083;g.strokeStyle='#ffffff';g.stroke();
- }
- g.restore();
- for(const [x,y,size] of [[-1.17,-.98,4],[1.12,-.7,2.7],[.95,1.04,3.4],[-1.64,.98,2.8]]){
-   const a=cx+r*x,b=cy+r*y;
-   g.beginPath();g.moveTo(a-size,b);
-   for(let j=0;j<4;j++){const v=(j+1)*pi/2;g.quadraticCurveTo(a,b,a-size*Math.cos(v),b-size*Math.sin(v))}
-   g.fillStyle='#ffffff';g.fill();
- }
+// A quiet printed waveform on the empty recorder. Replace it with the
+// real microphone trace during capture.
+const idleTrack = document.getElementById('inputPreview');
+function paintIdleTrack() {
+  const bars = Math.min(162, Math.max(48, Math.round(idleTrack.clientWidth/4.7)));
+  const frag = document.createDocumentFragment();
+  for (let i=0; i<bars; i++) {
+    const x=i/bars;
+    const swell = (c,w)=>Math.exp(-(((x-c)/w)**2));
+    const env=.12+.62*swell(.15,.044)+.82*swell(.28,.042)+.38*swell(.37,.024)+
+      .58*swell(.51,.05)+.89*swell(.61,.031)+.52*swell(.71,.033)+.43*swell(.83,.052);
+    const bar=document.createElement('i');
+    bar.style.height=(5+90*env*(.32+.68*Math.abs(Math.sin(i*7.53+.28)*Math.cos(i*2.94))))+'%';
+    frag.append(bar);
+  }
+  idleTrack.replaceChildren(frag);
 }
-if('ResizeObserver' in window)new ResizeObserver(paintVoiceCover).observe(document.getElementById('voiceCover'));
-else{paintVoiceCover();window.addEventListener('resize',paintVoiceCover)}
+paintIdleTrack();
+if ('ResizeObserver' in window) new ResizeObserver(paintIdleTrack).observe(idleTrack);
+window.addEventListener('hashchange',()=>{
+  if (checkDialog.open || isRecording) return;
+  if (['#check30','#check60'].includes(location.hash) && checkDialog.showModal) {
+    history.replaceState(null,'',location.pathname+location.search);
+    openVoiceCheck();
+  } else if (location.hash==='#tools' || location.hash==='#piano') {
+    if(switchMode('tools')!==false) switchSubTool('keyboard');
+  }
+});

@@ -1,26 +1,30 @@
-const CACHE_NAME = 'vocofix-app-v147';
+const CACHE_NAME = 'vocofix-app-v148';
 const CORE_ASSETS = [
-  './index.html?v=147',
-  './check30.html?v=147',
-  './check30.js?v=147',
+  './index.html?v=148',
+  './voice-stage.jpg',
+  './stage-grand.jpg',
+  './grand-148.bin',
+  './piano-credits.txt',
+  './check30.html?v=148',
+  './check30.js?v=148',
   './layout.css?v=128',
-  './studio.css?v=147',
-  './manifest.json?v=147',
+  './studio.css?v=148',
+  './manifest.json?v=148',
   './voco-icon.svg?v=128',
   './apple-touch-icon.png?v=128',
   './icon-192.png?v=128',
   './icon-512.png?v=128',
-  './app.js?v=147',
+  './app.js?v=148',
   './practice-audio.js?v=145',
   './mic.js?v=145',
   './take-pair.js?v=145',
   './i18n.js?v=145',
-  './practice.css?v=147',
+  './practice.css?v=148',
   './privacy.html',
   './vocal-acoustics.js?v=145',
   './coach-engine.js?v=146',
   './suno-features.js?v=145',
-  './piano-keyboard.js?v=147',
+  './piano-keyboard.js?v=148',
   './voloco-studio.js?v=145',
   './yin-pitch.js?v=145',
 ];
@@ -50,7 +54,7 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=147)) url.searchParams.set('v','147');
+    if(!(Number(url.searchParams.get('v'))>=148)) url.searchParams.set('v','148');
     event.respondWith((async()=>{
       try {
         const res=await fetch(url,{cache:'no-store'});
@@ -65,7 +69,7 @@ self.addEventListener('fetch', event => {
         const res=await fetch(req,{cache:'no-store'});
         if(res.ok)return res;
       }catch{}
-      return (await caches.match(new URL('./check30.html?v=147',scope).href,{cacheName:CACHE_NAME})) || Response.error();
+      return (await caches.match(new URL('./check30.html?v=148',scope).href,{cacheName:CACHE_NAME})) || Response.error();
     })());
   } else if(assets.has(req.url)) {
     event.respondWith(caches.match(req,{cacheName:CACHE_NAME}).then(hit=>hit || fetch(req)));

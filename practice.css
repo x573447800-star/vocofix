@@ -138,7 +138,7 @@
  #vfCapture.busy #timerDisplay{font-size:32px}
  #vfReview{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px}
  #vfReview button,.mixActions .vfAdd{border-radius:12px;border:1px solid var(--border-soft);font-size:14px;font-weight:600;min-height:46px;background:var(--bg-well);color:var(--text-main)}
- #vfReview #vfReplay{background:var(--action,#066f88);color:var(--inverse,#fff)}
+ #vfReview #vfReplay{background:var(--action,#b43b12);color:var(--inverse,#fff)}
  #reportSection>div:first-child{padding:14px}
  #reportSection #vfStatsMain{grid-template-columns:repeat(2,minmax(0,1fr))}
  #vfMix .mixActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -250,7 +250,7 @@
 #vfCapture #vfKeepRow{order:6;padding:0}
 #vfCapture #vfKeepRow label{width:100%;display:flex;flex-direction:row-reverse;justify-content:space-between;gap:10px;align-items:center;min-height:44px;font-size:14px;color:var(--text-sub);cursor:pointer}
 #vfCapture #vfRemember{appearance:none;-webkit-appearance:none;flex-shrink:0;width:40px;height:24px;border:0;border-radius:16px;margin:0;background:radial-gradient(circle at 12px center,#fff 9px,transparent 10px),#7495a680;cursor:pointer}
-#vfCapture #vfRemember:checked{background:radial-gradient(circle at 28px center,#fff 9px,transparent 10px),#007b84}
+#vfCapture #vfRemember:checked{background:radial-gradient(circle at 28px center,#fff 9px,transparent 10px),#e2622b}
 #vfCapture #vfRemember:focus-visible{outline:2px solid var(--tone2);outline-offset:3px}
 #vfCapture #vfPrivacy{order:7;text-align:center;color:var(--text-dim);font-size:12px;line-height:1.5;padding:8px 0 0}
 #vfCapture.busy :is(#vfInputs,#vfTargets,#vfKeepRow,#vfPrivacy,#sampleDemoBtn,#vfActions label){display:none!important}
@@ -295,21 +295,13 @@
 .vLine p{color:var(--text-sub);font-size:14px;line-height:1.55;margin:2px 0}
 #reportSection #vfReview{margin-top:10px;display:grid;grid-template-columns:1.2fr 1fr;gap:9px}
 #vfReview button{min-height:46px;border-radius:14px;cursor:pointer;background:var(--bg-well);color:var(--text-main)}
-#vfReview #vfReplay{background:var(--action,#066f88);color:white}
+#vfReview #vfReplay{background:var(--action,#ff9363);color:var(--inverse)}
 #reportSection #vDetails{margin-top:6px}
 #vDetails summary{cursor:pointer;text-align:center;padding:14px;font-size:14px;color:var(--text-sub)}
 #vDetails>div{margin-bottom:12px}
 
 /* Guided voice check */
-#diagPanel #vfCheck30{
- isolation:isolate;display:flex;position:relative;overflow:hidden;align-items:center;
- max-width:640px;min-height:clamp(165px,24svh,206px);margin:0 auto 16px;
- padding:clamp(20px,5vw,32px);border-radius:25px;color:#fff;text-decoration:none;
- background:radial-gradient(ellipse 70% 160% at 105% 0%,#044988 0%,transparent 76%),linear-gradient(120deg,#082c53 0%,#075598 46%,#008cb0 74%,#0fb39d);
- box-shadow:inset 0 0 0 1px #c9fcff2e,0 10px 25px #0038521f;
- -webkit-tap-highlight-color:transparent
-}
-#voiceCover{position:absolute;inset:0;display:block;width:100%;height:100%;z-index:-1;pointer-events:none}
+#diagPanel #vfCheck30{isolation:isolate;display:flex;position:relative;overflow:hidden;align-items:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
 #vfCheck30 .checkCopy{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 #vfCheck30 b{font-size:clamp(23px,6vw,32px);font-weight:750;line-height:1.2;letter-spacing:-.035em;color:#fff}
 #vfCheck30 small{color:#ddf7ff;font-size:clamp(13px,3.5vw,15px);line-height:1.45;letter-spacing:.015em}
@@ -368,8 +360,126 @@
 #vfCapture #vfPrivacy svg{display:block}
 #vfCheckDialog{
  position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
- margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;background:#081826;color:#fff
+ margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;background:#101011;color:#fff
 }
-#vfCheckDialog::backdrop{background:#081826}
+#vfCheckDialog::backdrop{background:#101011}
 html:has(#vfCheckDialog[open]){overflow:hidden}
 
+
+/* Full-bleed cover, recording console and monochrome navigation */
+html body #workArea{background:var(--bg-page)}
+html body .studio-header{background:var(--bg-header)}
+html #brandHomeBtn span{display:block;color:var(--text-main)!important;font-size:23px;letter-spacing:-1.15px;line-height:1;font-weight:850}
+html #brandHomeBtn svg{display:block;width:34px;height:34px}
+html #brandHomeBtn{gap:7px}
+html #workArea main{padding-top:24px;max-width:1110px}
+html body :is(#installAppBtn,#langToggleBtn,#themeToggleBtn){background:var(--quiet)!important;border:0!important;color:var(--text-sub)!important}
+html body #rail .nav-btn svg{color:inherit}
+html body #rail .nav-btn{font-weight:550;font-size:16px;color:var(--nav-ink)}
+html body #rail .nav-btn.top-tab-active{background:var(--selected);color:var(--nav-active)}
+html body .studio-card{border-radius:17px;background:var(--bg-card)}
+html body .studio-header #headerCtaBtn{background:var(--text-main)!important;color:var(--bg-page)!important;padding-inline:18px}
+#recentNav{border-top:1px solid var(--border-soft);padding-top:16px}
+#recentNav #recentItems button{padding:10px 12px;font-size:14px}
+@media(min-width:901px){
+ html:not(.rail-mini) #brandHomeBtn{padding-left:23px}
+ #brandHomeBtn,#rail{border-right:7px solid var(--frame)}
+ #rail #primaryNav{padding-inline:13px}
+ #rail #primaryNav .nav-btn{border-radius:10px}
+ .rail-mini #rail #primaryNav{padding-inline:7px}
+ #workArea main:has(#diagPanel:not(.hidden)){padding-top:clamp(14px,3.5vh,48px)}
+}
+#workArea #diagPanel{--desk:810px}
+#workArea #diagPanel #vfCheck30{
+ width:100%;max-width:var(--desk);margin:0 auto 22px;min-height:clamp(228px,29vw,288px);
+ padding:30px clamp(26px,4vw,44px);color:#fff;border-radius:18px;
+ background:#240c07;box-shadow:none;
+}
+#vfCheck30 #stageArtwork{position:absolute;inset:0;z-index:-2;display:block;width:100%;height:100%;object-fit:cover;object-position:62% 49%;pointer-events:none}
+#vfCheck30:after{content:"";z-index:-1;inset:0;position:absolute;background:linear-gradient(90deg,#0b0606a6,transparent 78%);box-shadow:inset 0 0 0 1px #fff1;border-radius:inherit}
+#vfCheck30 .checkCopy{gap:8px}
+#vfCheck30 b{font-size:clamp(26px,3.7vw,42px);letter-spacing:-.038em;line-height:1.2;font-weight:790}
+#vfCheck30 small{font-size:15px;color:#ffede4db}
+#vfCheck30 .checkGo{background:#fff;color:#181412;gap:9px;font-size:15px;min-height:46px;padding:0 22px;box-shadow:none;margin-top:16px}
+#vfCheck30:hover .checkGo{background:#ffdfcb}
+#workArea #diagPanel #vfCapture{max-width:var(--desk);padding:18px 24px 14px;
+ background:var(--bg-card);border:1px solid var(--border-soft);border-radius:18px}
+#diagPanel #vfCapture #statusText.freeTitle{font-size:21px;letter-spacing:-.03em;font-weight:740}
+#diagPanel #vfCapture #vfStatusRow{padding:0}
+#diagPanel #vfCapture #vfStatusRow #sampleDemoBtn{color:var(--text-sub)!important}
+#vfCapture #inputPreview{display:flex;align-items:center;justify-content:space-between;height:65px;order:1;padding:5px 0 15px;mask-image:linear-gradient(90deg,#0003,#000 13%,#000 87%,#0003)}
+#vfCapture #inputPreview i{flex:1;max-width:3px;margin-right:1.8px;border-radius:2px;background:var(--wave)}
+#vfCapture.busy #inputPreview,#vfCapture:has(#statusText:not(.freeTitle)) #inputPreview{display:none}
+#diagPanel #vfCapture #vfActions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#diagPanel #vfCapture #vfActions>*{min-height:48px;font-weight:650;border-radius:999px}
+html #diagPanel #vfCapture:not(.busy) #vfActions #recordBtn{background:var(--action)!important;color:#1d0f08!important;box-shadow:none}
+html #diagPanel #vfCapture #vfActions label{color:var(--text-main)!important;background:var(--bg-card-2);border:1px solid var(--border-soft);border-radius:999px}
+#diagPanel #vfCapture #vfInputs{padding:7px 0;gap:12px}
+#diagPanel #vfCapture #vfInputs .vfFlex>button:first-child{font-size:14px;color:var(--text-sub)}
+#diagPanel #vfCapture #vfTargets,#diagPanel #vfCapture #vfKeepRow label{font-size:14px;min-height:46px}
+#diagPanel #vfCapture #vfPrivacy{font-size:12px;padding-top:8px}
+#vfCapture #vfRemember:checked{background:radial-gradient(circle at 28px center,#fff 9px,transparent 10px),#ed5729}
+#workArea main:has(#diagPanel:not(.hidden))>footer{max-width:810px}
+#workArea #diagPanel #reportSection{max-width:var(--desk)}
+html #toolsPanel div:has(>.subtool-btn){padding:4px;background:var(--quiet);border-radius:24px;margin:0 auto 18px}
+html #toolsPanel button.subtool-btn{border-radius:30px;font-size:15px;padding-inline:19px;min-height:41px}
+html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel button.sub-pill-active{background:var(--text-main)!important;color:var(--bg-page)!important}
+#workArea #toolsPanel #keyboardPanel{padding:0;border:0;background:transparent}
+#keyboardPanel .grandCover{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;text-align:left;color:#fff;
+ padding:28px 35px;min-height:166px;background:linear-gradient(90deg,#0b0603f0,transparent 82%),#151110 url("./stage-grand.jpg") center 53%/cover no-repeat;border-radius:16px;overflow:hidden}
+#grandStatus{color:white;opacity:1;line-height:1.4;font-size:26px;font-weight:740;letter-spacing:-.02em;text-align:left}
+#grandStatus:enabled{font-size:16px;text-decoration:underline;cursor:pointer}
+#grandStatus:disabled{cursor:default}
+#keyboardPanel #freePianoActiveNote{color:#ffdfc6!important;font-size:15px;font-weight:550;font-variant-numeric:tabular-nums}
+#toolsPanel #keyboardPanel .free-piano-range-btn{border-radius:24px;min-height:42px}
+#toolsPanel #freePianoKeysContainer{background:#09090a!important;box-shadow:0 7px 22px #0002;padding:7px;border-radius:13px}
+#toolsPanel .piano-white:not(.piano-key-active){background:linear-gradient(180deg,#d9d9db,#fff 10%,#fbfaf8 96%,#bbb9b8);color:#222}
+#toolsPanel .piano-black:not(.piano-key-active){background:linear-gradient(90deg,#0a0a0b,#222224 18%,#171718 76%,#080809);box-shadow:0 4px 4px #0004,inset 0 -5px 0 #09090b}
+#keyboardPanel #pianoCredits{display:inline-block;margin-top:7px;color:var(--text-dim);font-size:11px;text-decoration:underline;text-underline-offset:2px}
+#keyboardPanel div:has(>#matchKeyPitchBtn.hidden){display:none}
+#matchKeyPitchBtn{border-radius:26px}
+#vfCheckDialog,#vfCheckDialog::backdrop{background:#101011}
+@media(max-width:900px){
+ html body #rail{background:var(--bg-header);border-top:1px solid var(--border-soft);backdrop-filter:blur(18px)}
+ html #workArea main{padding-top:15px}
+ html #brandHomeBtn span{display:block;font-size:21px}
+ html #brandHomeBtn svg{width:29px;height:29px}
+ html #rail #primaryNav .nav-btn,html.theme-light #rail #primaryNav .nav-btn{
+   --dock-ink:var(--nav-ink);--dock-focus:var(--mint);font-size:12px;gap:4px;
+   color:var(--nav-ink);font-weight:560;background:transparent}
+ html #rail #primaryNav .nav-btn .vf-dock-icon,html #rail #primaryNav .nav-btn.top-tab-active .vf-dock-icon{
+   width:25px;height:25px;padding:0;box-shadow:none;background:transparent;color:inherit}
+ html #rail #primaryNav .nav-btn .vf-accent,html #rail #primaryNav .nav-btn.top-tab-active .vf-accent{color:inherit}
+ html #rail #primaryNav .nav-btn.top-tab-active,html.theme-light #rail #primaryNav .nav-btn.top-tab-active{color:var(--mint);font-weight:700;background:transparent}
+}
+@media(max-width:620px){
+ html #workArea main{padding-top:12px}
+ #workArea #diagPanel #vfCheck30{min-height:clamp(178px,49vw,238px);padding:21px;margin:0 auto 16px;border-radius:16px}
+ #vfCheck30 .checkCopy{gap:6px}
+ #vfCheck30 b{font-size:clamp(22px,6.1vw,30px)}
+ #vfCheck30 small{font-size:clamp(12px,3.35vw,14px)}
+ #vfCheck30 .checkGo{min-height:42px;margin-top:12px;font-size:14px;padding:0 17px;gap:7px}
+ #vfCheck30 #stageArtwork{object-position:56% 46%}
+ #workArea #diagPanel #vfCapture{padding:10px 16px 14px;border-radius:16px}
+ #diagPanel #vfCapture #statusText.freeTitle{font-size:18px}
+ #diagPanel #vfCapture #inputPreview{height:54px}
+ #diagPanel #vfCapture #vfActions>*{min-height:48px;font-size:15px}
+ #diagPanel #vfCapture #vfPrivacy{font-size:11px}
+ #toolsPanel .grandCover{min-height:124px;padding:16px 18px}
+ #grandStatus{font-size:21px}
+ #keyboardPanel #freePianoActiveNote{font-size:13px}
+ html #toolsPanel button.subtool-btn{font-size:14px;padding-inline:3px;min-height:40px}
+ #toolsPanel #keyboardPanel>*+*{margin-top:14px}
+}
+@media(max-width:365px){
+ html #brandHomeBtn{gap:4px}html #brandHomeBtn span{font-size:18px}
+ html #brandHomeBtn svg{width:24px;height:24px}
+ #workArea #diagPanel #vfCheck30{padding:15px}
+ #vfCheck30 #stageArtwork{object-position:54% center}
+ #workArea #diagPanel #vfCapture{padding-inline:12px}
+ #diagPanel #vfCapture #vfActions>*{font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #workArea #diagPanel #vfCheck30{min-height:132px;padding:14px 24px}
+ #workArea #diagPanel #vfCapture:not(.busy){display:flex}
+}
