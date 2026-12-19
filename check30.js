@@ -8,8 +8,8 @@ export function mountVoiceCheck(host, dialog=null) {
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-:host{display:block;color-scheme:dark;--ice:#74edda;--muted:#bcbad3;--line:#ffffff1c;--shade:#24223c}
-.page{background:radial-gradient(ellipse 90% 620px at 44% -80px,#312358,transparent),#100e20;color:#faf9ff;font:16px/1.52 system-ui,-apple-system,"PingFang SC",sans-serif;margin:0 auto;max-width:560px;padding:calc(12px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));min-height:100svh}
+:host{display:block;color-scheme:dark;--ice:#74edda;--muted:#b0cfdd;--line:#ffffff1c;--shade:#133448}
+.page{background:radial-gradient(ellipse 90% 620px at 44% -80px,#0b4567,transparent),#081826;color:#f0fbff;font:16px/1.52 system-ui,-apple-system,"PingFang SC",sans-serif;margin:0 auto;max-width:560px;padding:calc(12px + env(safe-area-inset-top)) 18px calc(26px + env(safe-area-inset-bottom));min-height:100svh}
 button,a,label{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button{background:#ffffff0d;border:0;padding:10px 14px;min-height:44px;float:none;border-radius:14px;font-size:.94rem}
 button:disabled{opacity:.58}
@@ -18,7 +18,7 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--ice)}
 #top,.between,.logo,.start,.pills,.reviewRow{display:flex;align-items:center}
 #top,.between{justify-content:space-between;gap:10px}
 #top{min-height:44px;margin-bottom:14px}
-#top button{background:none;color:#d4cbee;padding:6px 0 6px 10px;font-size:.9rem}
+#top button{background:none;color:#c4e1eb;padding:6px 0 6px 10px;font-size:.9rem}
 .logo{font-weight:750;font-size:1.25rem;letter-spacing:-.8px;gap:9px}
 .logo svg{width:31px;height:31px}
 .privacy,.muted,#test p,.score p,.tip{color:var(--muted)}
@@ -28,17 +28,17 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--ice)}
 #intro{text-align:center;padding-top:10px}
 #ringWrap{position:relative;height:clamp(155px,26svh,245px);margin:6px auto;display:grid;place-items:center;isolation:isolate}
 #surface{position:absolute;width:100%;height:100%;inset:0;z-index:-1}
-.dial{height:78%;aspect-ratio:1;position:absolute;display:grid;place-items:center;background:#17152bce;border-radius:50%;box-shadow:0 0 45px #997afe21,inset 0 0 20px #9085fb1c}
+.dial{height:78%;aspect-ratio:1;position:absolute;display:grid;place-items:center;background:#0c2436ce;border-radius:50%;box-shadow:0 0 45px #54c7ed21,inset 0 0 20px #5bd9db1c}
 .dial svg{position:absolute;width:100%;height:100%;transform:rotate(-90deg);inset:0}
 #count{font-weight:650;font-size:clamp(2.45rem,6.8svh,3.6rem);font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1}
 .dial div{text-align:center;display:grid;gap:5px}
-#unit{font-size:.85rem;color:#d3cfed}
-#test .start,.start{width:100%;justify-content:center;gap:10px;font-size:1.1rem;font-weight:680;border-radius:17px;min-height:56px;box-shadow:0 6px 24px #8f55ff29;background:linear-gradient(108deg,#6452ed,#8a42da 52%,#c33991);color:#fff}
+#unit{font-size:.85rem;color:#c8e5f0}
+#test .start,.start{width:100%;justify-content:center;gap:10px;font-size:1.1rem;font-weight:680;border-radius:17px;min-height:56px;box-shadow:0 6px 24px #007aaf29;background:linear-gradient(108deg,#135fbc,#007586 52%,#00796d);color:#fff}
 #road{padding:12px 0 17px;display:grid;gap:1px}
 .task{display:flex;align-items:center;gap:13px;padding:9px 3px;border-bottom:1px solid var(--line);min-height:49px}
 .task:last-child{border:0}
 .task svg{width:23px;height:23px;flex-shrink:0}
-.task span{font-size:.92rem;color:#c6c1db;margin-left:auto;text-align:right}
+.task span{font-size:.92rem;color:#bcd5e3;margin-left:auto;text-align:right}
 .task strong{white-space:nowrap;font-weight:600}
 #test .hint{font-size:.86rem;text-align:center;margin:11px auto 0}
 #test #error{color:#ffb2b9;margin:10px 0;text-align:center}
@@ -47,9 +47,9 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--ice)}
 #progress i{flex:1;height:5px;border-radius:5px;background:linear-gradient(90deg,var(--ice) var(--done,0%),#ffffff21 var(--done,0%))}
 #liveTag{color:var(--ice);font-weight:600}
 #test #cue{font-size:clamp(2rem,9vw,3rem);margin:13px auto 8px}
-#test #subcue{min-height:3em;color:#efeaff}
+#test #subcue{min-height:3em;color:#e6f8ff}
 .pills{justify-content:center;gap:7px;margin:12px auto 20px;min-height:53px}
-.pills span{background:#ffffff0c;color:#b7b1cf;border-radius:14px;padding:10px 14px;font-size:1.18rem;font-weight:bold}
+.pills span{background:#ffffff0c;color:#a7c7d7;border-radius:14px;padding:10px 14px;font-size:1.18rem;font-weight:bold}
 .pills .active{background:var(--ice);color:#102728}
 #test #next{min-height:48px;font-size:.94rem}
 #meter{display:flex;gap:4px;justify-content:center;align-items:center;margin:6px 0 16px}
@@ -58,27 +58,27 @@ button:focus-visible,summary:focus-visible{outline:2px solid var(--ice)}
 #abort{padding:10px 24px;color:#ffccd8;margin-top:15px}
 #test.running #ringWrap{height:clamp(136px,24svh,240px)}
 #score{padding:0;margin:0;background:none;border:none}
-#score .lead{padding:17px 18px;background:linear-gradient(125deg,#34265d,#212341);border:1px solid #8a75dc55;border-radius:20px;margin:14px 0}
+#score .lead{padding:17px 18px;background:linear-gradient(125deg,#104563,#103049);border:1px solid #52bfd855;border-radius:20px;margin:14px 0}
 #score .lead strong{color:var(--ice);font-size:.95rem}
 #score .lead p{color:#fff;margin-top:6px}
 #score audio{width:100%;margin:12px 0 4px;height:44px}
 #score .save{color:var(--ice);text-decoration:none;font-size:.9rem;white-space:nowrap}
 #score article,#review article{border-top:1px solid var(--line);padding:13px 0}
-#score article p{font-size:.94rem;color:#cac5dd;margin-top:5px}
+#score article p{font-size:.94rem;color:#bcd9e5;margin-top:5px}
 #score article span{font-weight:590}
 #score article strong{font-weight:600;color:#a8e8f5;font-size:.93rem;text-align:right}
-#score article .dim{color:#bab5d2}
-#score .play,#review .play{color:#cdc3ff;background:#ffffff0d;font-size:.88rem;min-width:74px;white-space:nowrap;flex-shrink:0;padding:5px 9px}
+#score article .dim{color:#adccdd}
+#score .play,#review .play{color:#a4e2ff;background:#ffffff0d;font-size:.88rem;min-width:74px;white-space:nowrap;flex-shrink:0;padding:5px 9px}
 #score details,#review{margin:6px 0 14px}
-summary{color:#d9ceff;padding:13px 0;cursor:pointer}
-#score .tip,#test .tip{font-size:.85rem;color:#bdb6d7;margin:12px 0}
+summary{color:#c0f3fb;padding:13px 0;cursor:pointer}
+#score .tip,#test .tip{font-size:.85rem;color:#abcddd;margin:12px 0}
 #teacher header button{float:none}
-#teacher #deck .row label{background:#363251}
-#review{padding:0 12px;background:#201e36;border-radius:15px}
+#teacher #deck .row label{background:#1e4158}
+#review{padding:0 12px;background:#102b41;border-radius:15px}
 .reviewRow{gap:6px;margin-top:9px}
 .reviewRow button{flex:1;padding:6px}
 .reviewRow button[aria-pressed=true]{background:#72ebd8;color:#13241f}
-#review p{font-size:.93rem;color:#d5cfe9}
+#review p{font-size:.93rem;color:#cce6f1}
 #teacher button:disabled{pointer-events:none}
 @media(max-width:365px){.page{padding-inline:12px}.task{gap:8px}.task span{font-size:.85rem}.pills span{padding:9px 12px}}
 @media(max-height:700px){#ringWrap{height:138px}.task{padding-block:6px;min-height:39px}#top{margin-bottom:5px}#intro{padding-top:4px}#progress{margin-bottom:10px}#road{padding-block:5px 10px}}
@@ -88,11 +88,11 @@ summary{color:#d9ceff;padding:13px 0;cursor:pointer}
 @media(max-height:820px){#ringWrap{height:clamp(138px,21svh,170px)}.task{min-height:43px;padding-block:6px}#road{padding:5px 0 10px}#top{margin-bottom:4px}#intro{padding-top:4px}}#test #intro h1{font-weight:740;letter-spacing:-.035em}
 #test #intro p{font-size:15px}
 #test:not(.running) #ringWrap{height:clamp(128px,23svh,206px)}
-#test #road{background:linear-gradient(135deg,#9987fa14,#d4caff09);border:1px solid #cdb8ff1f;padding:2px 14px;border-radius:21px;margin:3px auto 18px}
+#test #road{background:linear-gradient(135deg,#58d0fa14,#b0faff09);border:1px solid #8deeff24;padding:2px 14px;border-radius:21px;margin:3px auto 18px}
 #road .task{font-size:15px;gap:10px;min-height:47px;padding:9px 0}
 #road .task span{font-size:14px}
 #road .task svg{width:21px}
-#test .start,#score .start{background:linear-gradient(110deg,#6553e2,#8a45df 70%,#a53dc0);min-height:54px}
+#test .start,#score .start{background:linear-gradient(110deg,#1764bd,#00768f 70%,#007b71);min-height:54px}
 #test .hint{font-size:13px}
 #score article strong{font-size:14px;overflow-wrap:anywhere}
 #score article .between>span{flex-shrink:0}
@@ -107,14 +107,14 @@ summary{color:#d9ceff;padding:13px 0;cursor:pointer}
  #test #intro p{font-size:14px}
 }
 </style><div class="page">
-<div id="top"><a id="back" href="./?v=146#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-width="3.2" stroke-linecap="round"><rect width="34" height="34" rx="10" fill="#fbf8ff"/><path stroke="#27b9ca" d="M7 14v6"/><path stroke="#5891fa" d="M12 10v14"/><path stroke="#884dfa" d="M17 6v22"/><path stroke="#e15ba3" d="M22 11v12"/><path stroke="#f59f64" d="M27 14v6"/></svg>VocoFix</a>
+<div id="top"><a id="back" href="./?v=147#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-width="3.2" stroke-linecap="round"><rect width="34" height="34" rx="10" fill="#f1fbff"/><path stroke="#27b9ca" d="M7 14v6"/><path stroke="#5891fa" d="M12 10v14"/><path stroke="#884dfa" d="M17 6v22"/><path stroke="#e15ba3" d="M22 11v12"/><path stroke="#f59f64" d="M27 14v6"/></svg>VocoFix</a>
 <span class="privacy">本机分析</span></div>
 <main id="test">
 <div id="intro"><h1>60 秒声音检测</h1><p>跟着提示唱五小段，结束自动出报告</p></div>
 <div id="live" hidden><div id="progress"><i></i><i></i><i></i><i></i><i></i></div><div id="liveTag"></div>
 <div aria-live="polite" aria-atomic="true"><h1 id="cue"></h1><p id="subcue"></p></div></div>
 <div id="ringWrap"><canvas id="surface" aria-hidden="true"></canvas><div class="dial">
-<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="paint"><stop stop-color="#68e6dd"/><stop offset=".55" stop-color="#9582ff"/><stop offset="1" stop-color="#fd81c2"/></linearGradient></defs><circle r="58" cx="60" cy="60" fill="none" stroke="#ffffff15" stroke-width="2"/><circle r="58" cx="60" cy="60" fill="none" stroke="url(#paint)" stroke-width="2.5" pathLength="100" id="arc" stroke-linecap="round" stroke-dasharray="100 100"/></svg><div><span id="count">60</span><span id="unit">秒</span></div></div></div>
+<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="paint"><stop stop-color="#68e6dd"/><stop offset=".55" stop-color="#55b6ff"/><stop offset="1" stop-color="#74ffd6"/></linearGradient></defs><circle r="58" cx="60" cy="60" fill="none" stroke="#ffffff15" stroke-width="2"/><circle r="58" cx="60" cy="60" fill="none" stroke="url(#paint)" stroke-width="2.5" pathLength="100" id="arc" stroke-linecap="round" stroke-dasharray="100 100"/></svg><div><span id="count">60</span><span id="unit">秒</span></div></div></div>
 <div id="ready">
 <div id="road"></div>
 <button class="start" id="start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></svg><span id="startLabel">开始检测</span></button>
@@ -401,7 +401,7 @@ function assess(frames,plan=PLAN){
 }
 const $=id=>root.getElementById(id);
 const tasks=[
- ['听音模唱','听完唱「啊」约 8 秒','#a18cff','M4 12h3l3-8 4 16 3-8h3','先听参考音','先听，可高或低一个八度','啊——','跟着参考音平稳唱，气不够就停'],
+ ['听音模唱','听完唱「啊」约 8 秒','#65caff','M4 12h3l3-8 4 16 3-8h3','先听参考音','先听，可高或低一个八度','啊——','跟着参考音平稳唱，气不够就停'],
  ['跟拍短音','每拍唱「啊」，共两组','#5ddbd0','M4 10v4m5-9v14m6-12v10m5-7v4','换气','每亮一格，唱一个短「啊」','啊 · 啊 · 啊 · 啊 · 啊','一秒一拍，短音之间留空'],
  ['上下滑音','用「呜」先上滑，再下滑','#75adff','M3 18c10 0 7-12 18-12M16 3l5 3-3 5','换气','从舒服的低音开始','呜 ↗','慢慢滑高，保持连贯，不用冲高音'],
  ['哼鸣开口','「嗯」转「啊」，共两组','#f18bbe','M3 12q4-11 9 0t9 0M3 16q4-11 9 0t9 0','换气','先闭口哼，再张口唱','嗯——','闭口轻哼，保持音高'],
@@ -448,7 +448,7 @@ function draw(t=0){
  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
  const g=canvas.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
  const grad=g.createLinearGradient(0,0,w,0);
- ['#45f3e1','#7c91ff','#b16afd','#ff8ba5'].forEach((c,i)=>grad.addColorStop(i/3,c));
+ ['#45f3e1','#57a9ff','#46dcff','#90ffce'].forEach((c,i)=>grad.addColorStop(i/3,c));
  g.strokeStyle=grad;g.lineWidth=1.1;
  for(let i=0;i<21;i++){
   g.globalAlpha=.18+.5*(1-Math.abs(i-10)/11);g.beginPath();
