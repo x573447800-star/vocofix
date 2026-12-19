@@ -425,13 +425,26 @@ html #toolsPanel div:has(>.subtool-btn){padding:4px;background:var(--quiet);bord
 html #toolsPanel button.subtool-btn{border-radius:30px;font-size:15px;padding-inline:19px;min-height:41px}
 html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel button.sub-pill-active{background:var(--text-main)!important;color:var(--bg-page)!important}
 #workArea #toolsPanel #keyboardPanel{padding:0;border:0;background:transparent}
-#keyboardPanel .grandCover{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;text-align:left;color:#fff;
- padding:28px 35px;min-height:166px;background:linear-gradient(90deg,#0b0603f0,transparent 82%),#151110 url("./stage-grand.jpg") center 53%/cover no-repeat;border-radius:16px;overflow:hidden}
-#grandStatus{color:white;opacity:1;line-height:1.4;font-size:26px;font-weight:740;letter-spacing:-.02em;text-align:left}
-#grandStatus:enabled{font-size:16px;text-decoration:underline;cursor:pointer}
-#grandStatus:disabled{cursor:default}
-#keyboardPanel #freePianoActiveNote{color:#ffdfc6!important;font-size:15px;font-weight:550;font-variant-numeric:tabular-nums}
+#keyboardPanel .grandCover{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;text-align:left;color:#fff;
+ padding:24px 32px;min-height:178px;background:linear-gradient(92deg,#0b0603f2 12%,#0b060399 68%,transparent 100%),#151110 url("./stage-grand.jpg") center 53%/cover no-repeat;border-radius:16px;overflow:hidden}
+#keyboardPanel .grandHeaderRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;width:100%}
+#grandStatus{color:white;opacity:1;line-height:1.3;font-size:26px;font-weight:740;letter-spacing:-.02em;text-align:left;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:opacity .15s ease}
+#grandStatus:hover{opacity:.88}
+#grandStatus.is-retry{font-size:17px;text-decoration:underline;text-underline-offset:3px}
+#grandSampleHint{font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:#ffffff1c;border:1px solid #ffffff26;color:#ffdfc6;backdrop-filter:blur(8px)}
+#pianoToneBar{display:flex;flex-wrap:wrap;gap:7px;max-width:100%}
+#keyboardPanel .piano-tone-btn{padding:6px 13px;min-height:34px;border-radius:999px;font-size:12.5px;font-weight:600;color:#f3ece6;background:#ffffff18;border:1px solid #ffffff2b;backdrop-filter:blur(10px);transition:all .15s ease;cursor:pointer;white-space:nowrap}
+#keyboardPanel .piano-tone-btn:hover{background:#ffffff2b;border-color:#ffffff4d}
+#keyboardPanel .piano-tone-btn.is-active{background:#fff!important;color:#171210!important;border-color:#fff!important;box-shadow:0 3px 10px #00000038}
+#keyboardPanel #freePianoActiveNote{color:#ffdfc6!important;font-size:14.5px;font-weight:550;font-variant-numeric:tabular-nums}
 #toolsPanel #keyboardPanel .free-piano-range-btn{border-radius:24px;min-height:42px}
+#toolsPanel #keyboardPanel .free-piano-sustain-btn{border-radius:24px;min-height:42px;border-color:var(--border-soft);background:var(--quiet);color:var(--text-sub)}
+#toolsPanel #keyboardPanel .free-piano-sustain-btn .sustain-dot{width:8px;height:8px;border-radius:999px;background:currentColor;opacity:.45;transition:all .15s ease}
+#toolsPanel #keyboardPanel .free-piano-sustain-btn.is-on{background:linear-gradient(115deg,#ff8a4c,#ed5729)!important;border-color:#ff9e6b!important;color:#fff!important;box-shadow:0 3px 12px #ed572940}
+#toolsPanel #keyboardPanel .free-piano-sustain-btn.is-on .sustain-dot{background:#fff;opacity:1;box-shadow:0 0 8px #fff}
+.drill-tone-badge{background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main)}
+.drill-tone-badge:hover{border-color:#ff8543}
+.drill-tone-badge .tone-dot{width:7px;height:7px;border-radius:999px;background:#ff774b}
 #toolsPanel #freePianoKeysContainer{background:#09090a!important;box-shadow:0 7px 22px #0002;padding:7px;border-radius:13px}
 #toolsPanel .piano-white:not(.piano-key-active){background:linear-gradient(180deg,#d9d9db,#fff 10%,#fbfaf8 96%,#bbb9b8);color:#222}
 #toolsPanel .piano-black:not(.piano-key-active){background:linear-gradient(90deg,#0a0a0b,#222224 18%,#171718 76%,#080809);box-shadow:0 4px 4px #0004,inset 0 -5px 0 #09090b}
@@ -465,8 +478,9 @@ html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel butt
  #diagPanel #vfCapture #inputPreview{height:54px}
  #diagPanel #vfCapture #vfActions>*{min-height:48px;font-size:15px}
  #diagPanel #vfCapture #vfPrivacy{font-size:11px}
- #toolsPanel .grandCover{min-height:124px;padding:16px 18px}
+ #toolsPanel .grandCover{min-height:142px;padding:16px 18px;gap:8px}
  #grandStatus{font-size:21px}
+ #keyboardPanel .piano-tone-btn{padding:5px 10px;min-height:32px;font-size:12px}
  #keyboardPanel #freePianoActiveNote{font-size:13px}
  html #toolsPanel button.subtool-btn{font-size:14px;padding-inline:3px;min-height:40px}
  #toolsPanel #keyboardPanel>*+*{margin-top:14px}

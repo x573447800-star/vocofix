@@ -1,12 +1,43 @@
 import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=145';
 import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=145';
-// VocoFix — 1:1 复刻参考站「键盘」与「钢琴练声曲」双引擎（硬件双时钟前瞻排程 + MediaSession 锁屏耳机控制 + 双语 C3/C4 自适应记谱）：
-// 1. 独立「键盘」：4 档音域 + 25 键 + 点击浮现「跟唱 X，测音准」联动按钮
-// 2. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 25 键同步亮绿 + 暂停(断点续播)/停止(归零)/录音核对起调
+// VocoFix v151 — 专业多音色钢琴键盘 & 双时钟练声曲引擎：
+// 1. 4 款差异鲜明的声乐钢琴音色：原声大钢琴 / 暖音毡琴 / 明亮舞台钢 / 温暖电钢（Rhodes），键盘与练声曲全站共享
+// 2. 独立「键盘」：4 档音域 + 25 键 + 真钢琴物理延音踏板开关（支持空格键实时踩踏，松踏板 110ms 自然制音）+ 跟唱测音准
+// 3. 「钢琴练声曲」：五度/八度/八度高音/十二度 + 高八度圆点(.upper)实时简谱追光条 + 双时钟硬件前瞻排程（同步使用所选真钢琴/电钢音色）
 import { isZh } from './i18n.js?v=145';
 
 const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 const IS_BLACK = [false, true, false, true, false, false, true, false, true, false, true, false];
+
+// 4 款专业声乐钢琴音色预设（键盘 & 练声曲双向联动）
+export const PIANO_TONES = [
+  { id: 'grand', nameZh: '原声大钢琴', nameEn: 'Acoustic Grand', tagZh: '真实采样', tagEn: 'Real Samples', usesSample: true },
+  { id: 'felt', nameZh: '暖音毡琴', nameEn: 'Warm Felt', tagZh: '柔音立式', tagEn: 'Soft Upright', usesSample: true },
+  { id: 'bright', nameZh: '明亮舞台钢', nameEn: 'Bright Stage', tagZh: '通透高亮', tagEn: 'Crisp Stage', usesSample: true },
+  { id: 'epiano', nameZh: '温暖电钢', nameEn: 'Electric Piano', tagZh: 'Rhodes 音叉', tagEn: 'Rhodes Tine', usesSample: false },
+];
+
+const VALID_TONE_IDS = new Set(PIANO_TONES.map((t) => t.id));
+function loadSavedTone() {
+  try {
+    const saved = globalThis.localStorage?.getItem('vc_piano_tone');
+    if (saved && VALID_TONE_IDS.has(saved)) return saved;
+  } catch {}
+  return 'grand';
+}
+function loadSavedSustain() {
+  try {
+    return globalThis.localStorage?.getItem('vc_piano_sustain') === '1';
+  } catch {
+    return false;
+  }
+}
+
+let activePianoTone = loadSavedTone();
+
+export function getToneMeta(toneId = activePianoTone) {
+  return PIANO_TONES.find((t) => t.id === toneId) || PIANO_TONES[0];
+}
 
 // 严格对齐参考站声乐记谱（中央 C = C3 261.63 Hz，A3 = 440.00 Hz）
 // 内部 midi 标号沿用标准 MIDI（C3 记谱对应标准 MIDI 60 = 261.63 Hz，A3 记谱对应标准 MIDI 69 = 440.00 Hz）
@@ -88,45 +119,62 @@ function ensureAudioCtx() {
   return sharedAudioCtx;
 }
 
-function schedulePianoVoice(ctx, stdMidi, startAt, holdSec = 1.4, chord = false, activeOscs = null, onEnded = null) {
+// 兜底合成器（仅在首次加载采样尚未完成且非电钢时启用，按音色调整滤波器明暗度）
+function scheduleFallbackVoice(ctx, stdMidi, startAt, holdSec = 1.4, chord = false, activeVoices = null, tone = activePianoTone) {
   const start = Math.max(ctx.currentTime, startAt);
   const freq = stdMidiToFreq(stdMidi);
-
   const masterGain = ctx.createGain();
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.setValueAtTime(Math.min(7500, freq * 8), start);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(900, freq * 2.2), start + holdSec * 0.72);
+  const startCut = tone === 'felt' ? Math.min(2400, freq * 3.8) : tone === 'bright' ? Math.min(9500, freq * 11) : Math.min(7500, freq * 8);
+  const endCut = tone === 'felt' ? Math.max(550, freq * 1.6) : tone === 'bright' ? Math.max(1400, freq * 3.4) : Math.max(900, freq * 2.2);
+  filter.frequency.setValueAtTime(startCut, start);
+  filter.frequency.exponentialRampToValueAtTime(endCut, start + holdSec * 0.72);
 
+  const attackSec = tone === 'felt' ? 0.018 : 0.008;
   masterGain.gain.setValueAtTime(0.0001, start);
   if (mobilePlayback) {
     const level = chord ? 0.54 : 1;
-    masterGain.gain.linearRampToValueAtTime(0.88 * level, start + 0.008);
-    masterGain.gain.exponentialRampToValueAtTime(0.53 * level, start + Math.min(0.16, holdSec * 0.38));
-    masterGain.gain.exponentialRampToValueAtTime(0.20 * level, start + holdSec * 0.73);
+    masterGain.gain.linearRampToValueAtTime(0.84 * level, start + attackSec);
+    masterGain.gain.exponentialRampToValueAtTime(0.50 * level, start + Math.min(0.16, holdSec * 0.38));
+    masterGain.gain.exponentialRampToValueAtTime(0.18 * level, start + holdSec * 0.73);
   } else {
-    masterGain.gain.linearRampToValueAtTime(0.48, start + 0.008);
-    masterGain.gain.exponentialRampToValueAtTime(0.22, start + 0.16);
+    const level = chord ? 0.65 : 1;
+    masterGain.gain.linearRampToValueAtTime(0.46 * level, start + attackSec);
+    masterGain.gain.exponentialRampToValueAtTime(0.22 * level, start + 0.16);
   }
   masterGain.gain.exponentialRampToValueAtTime(0.0008, start + holdSec);
 
-  [
-    { mult: 1, type: 'triangle', gain: 0.72 },
-    { mult: 2, type: 'sine', gain: 0.28 },
-    { mult: 3, type: 'sine', gain: 0.11 },
-    { mult: 4, type: 'sine', gain: 0.05 },
-  ].forEach((p) => {
+  const oscs = [];
+  const partials = tone === 'bright'
+    ? [{ mult: 1, type: 'triangle', gain: 0.66 }, { mult: 2, type: 'sine', gain: 0.34 }, { mult: 3, type: 'sine', gain: 0.17 }, { mult: 4, type: 'sine', gain: 0.09 }]
+    : tone === 'felt'
+      ? [{ mult: 1, type: 'sine', gain: 0.82 }, { mult: 2, type: 'sine', gain: 0.18 }, { mult: 3, type: 'sine', gain: 0.04 }]
+      : [{ mult: 1, type: 'triangle', gain: 0.72 }, { mult: 2, type: 'sine', gain: 0.28 }, { mult: 3, type: 'sine', gain: 0.11 }, { mult: 4, type: 'sine', gain: 0.05 }];
+
+  const handle = {
+    stopSmooth(now) {
+      try {
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value || 0.01), now);
+        masterGain.gain.linearRampToValueAtTime(0.0001, now + 0.025);
+        oscs.forEach((o) => { try { o.stop(now + 0.03); } catch {} });
+      } catch {}
+    },
+  };
+  if (activeVoices) activeVoices.add(handle);
+
+  partials.forEach((p, idx) => {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
     osc.type = p.type;
     osc.frequency.setValueAtTime(freq * p.mult, start);
     g.gain.value = p.gain * (mobilePlayback && freq < 280 && p.mult > 1 ? 1.22 : 1);
     osc.connect(g).connect(filter);
-    if (activeOscs) activeOscs.add(osc);
-    osc.onended = () => {
-      if (activeOscs) activeOscs.delete(osc);
-      if (onEnded && p.mult === 1) onEnded();
-    };
+    oscs.push(osc);
+    if (idx === 0) {
+      osc.onended = () => { if (activeVoices) activeVoices.delete(handle); };
+    }
     osc.start(start);
     osc.stop(start + holdSec + 0.04);
   });
@@ -151,20 +199,17 @@ function keyboardBus(ctx) {
 
 // Salamander Grand Piano v3 by Alexander Holm (CC BY 3.0).
 // See piano-credits.txt for the source, license and changes to the excerpts.
-// Decoding never holds up a tap. The oscillator fallback is available offline
-// on first launch or if MP3 decoding is unsupported.
-let grandBank = null, grandLoad = null;
+let grandBank = null, grandLoad = null, grandLoadState = 'idle'; // 'idle' | 'loading' | 'ready' | 'failed'
+let onGrandStateChange = null;
+
+function notifyGrandState() {
+  if (typeof onGrandStateChange === 'function') onGrandStateChange();
+}
+
 function prepareGrand() {
   if (grandLoad) return grandLoad;
-  const label = document.getElementById('grandStatus');
-  const update = (zh, en) => {
-    if (!label) return;
-    label.disabled = !en.includes('Retry');
-    label.dataset.zh = zh;
-    label.dataset.en = en;
-    label.textContent = isZh() ? zh : en;
-  };
-  update('正在加载钢琴采样', 'Loading piano samples');
+  grandLoadState = 'loading';
+  notifyGrandState();
   grandLoad = (async () => {
     const request = await fetch('./grand-148.bin');
     if (!request.ok) throw Error('Missing piano bank');
@@ -186,108 +231,257 @@ function prepareGrand() {
       let peak = 0, onset = 0;
       for (let i = 0; i < buffer.length; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
       if (!(peak > 0)) throw Error('Silent sample');
-      while (onset < buffer.length && Math.max(Math.abs(left[onset]), Math.abs(right[onset])) < peak * .028) onset++;
-      const start = Math.max(1, onset - Math.round(.004 * buffer.sampleRate));
+      while (onset < buffer.length && Math.max(Math.abs(left[onset]), Math.abs(right[onset])) < peak * 0.028) onset++;
+      const start = Math.max(1, onset - Math.round(0.004 * buffer.sampleRate));
       bank.set(root, { left, right, start, cents, rate: buffer.sampleRate });
     }
     grandBank = bank;
-    update('原声大钢琴', 'Acoustic Grand');
+    grandLoadState = 'ready';
+    notifyGrandState();
   })().catch(() => {
     grandLoad = null;
-    update('合成钢琴 · 轻点重试', 'Synth piano · Retry');
+    grandLoadState = 'failed';
+    notifyGrandState();
   });
   return grandLoad;
 }
 
-function grandSample(ctx, midi, duration) {
-  const root = Math.round(midi / 3) * 3, raw = grandBank.get(root);
-  const rate = ctx.sampleRate;
-  const step = raw.rate / rate * 2 ** ((midi - root - raw.cents / 100) / 12);
-  const length = Math.min(Math.round(duration * rate), Math.floor((raw.left.length - 3 - raw.start) / step));
-  const buffer = ctx.createBuffer(2, length, rate);
-  const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
-  const fade = Math.min(.52, duration * .33) * rate;
-  // Cubic interpolation for the adjacent semitones. Keep the perspective
-  // of the two microphones while making the image narrower on phones.
-  const interpolate = (a, i, t) => {
-    const p = a[i - 1], q = a[i], r = a[i + 1], s = a[i + 2];
-    return q + .5 * t * (r - p + t * (2*p - 5*q + 4*r - s + t * (3*(q-r) + s-p)));
-  };
-  let peak = 0;
-  for (let i = 0; i < length; i++) {
-    const pos = raw.start + i * step, k = Math.floor(pos);
-    const l = interpolate(raw.left, k, pos-k), r = interpolate(raw.right, k, pos-k);
-    const mid = (l+r)*.5, side = (l-r)*(mobilePlayback ? .26 : .40);
-    const edge = Math.min(i / (.004 * rate), (length - 1 - i) / fade);
-    const w = edge >= 1 ? 1 : .5 - .5 * Math.cos(Math.PI * edge);
-    left[i] = (mid + side) * w;
-    right[i] = (mid - side) * w;
-    peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
-  }
-  const gain = (mobilePlayback ? .65 : .49) / Math.max(.0001, peak);
-  const remaining = new Float32Array(Math.ceil(length / 256));
-  let bound = 0;
-  for (let i = length - 1; i >= 0; i--) {
-    left[i] *= gain;
-    right[i] *= gain;
-    bound = Math.max(bound, Math.abs(left[i]), Math.abs(right[i]));
-    if ((i & 255) === 0) remaining[i >> 8] = bound;
-  }
-  return { buffer, remaining };
-}
+// 核心离线多音色波形渲染器（零实时 CPU 抖动，同时支持纯函数自动化声学测试）
+// 返回 { left, right, remaining }（立体声 Float32Array + 每 256 采样包络峰值预测数组）
+export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSample = null, mobile = false) {
+  const safeTone = VALID_TONE_IDS.has(tone) ? tone : 'grand';
+  const freq = stdMidiToFreq(midi);
 
-function keySample(ctx, bus, midi, duration) {
-  const sampled = grandBank && midi >= 36 && midi <= 96;
-  const id = (sampled ? 'grand/' : 'basic/') + midi + '/' + duration;
-  if (bus.notes.has(id)) return bus.notes.get(id);
-  if (bus.notes.size >= 16) bus.notes.delete(bus.notes.keys().next().value);
-  if (sampled) {
-    const note = grandSample(ctx, midi, duration < 1 ? duration : 2.32);
-    bus.notes.set(id, note);
-    return note;
+  // 1. 温暖电钢（经典 Rhodes 音叉物理建模：0 延迟、不依赖采样，自带清脆音栓钟声 + 柔和立体声摇摆）
+  if (safeTone === 'epiano') {
+    const length = Math.max(64, Math.ceil(rate * Math.min(2.8, Math.max(0.35, duration))));
+    const left = new Float32Array(length);
+    const right = new Float32Array(length);
+    const w1 = (2 * Math.PI * freq) / rate;
+    const bellMult = freq < 420 ? 7 : freq < 840 ? 5 : 3;
+    const wBell = bellMult * freq < rate * 0.44 ? w1 * bellMult : 0;
+    const wTrem = (2 * Math.PI * 4.6) / rate;
+    const tremDepth = mobile ? 0.075 : 0.15;
+    const attack = Math.max(1, 0.0055 * rate);
+    const fade = Math.max(1, Math.min(0.45, duration * 0.30) * rate);
+    const bodyDecay = Math.exp(-(duration > 1.8 ? 1.15 : 1.75) / rate);
+    const harm2Decay = Math.exp(-2.35 / rate);
+    const bellDecay = Math.exp(-18.5 / rate);
+
+    let env1 = 1;
+    let env2 = 1;
+    let envBell = 1;
+    let peak = 0;
+
+    for (let i = 0; i < length; i++) {
+      const ph = w1 * i;
+      const body = Math.sin(ph) + 0.27 * env2 * Math.sin(2 * ph) + 0.075 * env2 * env2 * Math.sin(3 * ph);
+      const bell = wBell > 0 ? 0.23 * envBell * Math.sin(wBell * i) : 0;
+      const edge = Math.min(i / attack, (length - 1 - i) / fade);
+      const win = edge >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * edge);
+      // 模拟电子管温暖软饱和
+      const mono = Math.tanh((body + bell) * env1 * 1.08) * win;
+      const trem = Math.sin(wTrem * i) * tremDepth;
+      const l = mono * (1 + trem);
+      const r = mono * (1 - trem);
+      left[i] = l;
+      right[i] = r;
+      peak = Math.max(peak, Math.abs(l), Math.abs(r));
+      env1 *= bodyDecay;
+      env2 *= harm2Decay;
+      envBell *= bellDecay;
+    }
+
+    const scale = (mobile ? 0.62 : 0.47) / Math.max(0.0001, peak);
+    const remaining = new Float32Array(Math.ceil(length / 256));
+    let bound = 0;
+    for (let i = length - 1; i >= 0; i--) {
+      left[i] *= scale;
+      right[i] *= scale;
+      bound = Math.max(bound, Math.abs(left[i]), Math.abs(right[i]));
+      if ((i & 255) === 0) remaining[i >> 8] = bound;
+    }
+    return { left, right, remaining };
   }
-  const rate = ctx.sampleRate, n = Math.ceil(rate * duration);
-  const buffer = ctx.createBuffer(1, n, rate);
-  const data = buffer.getChannelData(0);
-  const f = stdMidiToFreq(midi), phase = Math.PI * 2 * f / rate;
-  const second = f < 175 ? .48 : f < 700 ? .35 : .21;
-  const third = f < 700 ? .12 : .065;
-  const fourth = 4 * f < rate * .45 ? .044 : 0;
-  const attack = .013 * rate, fade = Math.min(.2, duration / 3) * rate;
-  const decay = Math.exp(-(duration < 1 ? 3.6 : 2.35) / rate);
-  const damp = Math.exp(-2.8 / rate);
+
+  // 2. 基于 Salamander 真实大钢琴采样的 3 款原声钢琴音色（grand 原声 / felt 暖音毡琴 / bright 明亮舞台钢）
+  if (rawSample) {
+    const step = (rawSample.rate / rate) * 2 ** ((midi - rawSample.root - rawSample.cents / 100) / 12);
+    const maxLen = Math.floor((rawSample.left.length - 3 - rawSample.start) / step);
+    const length = Math.max(64, Math.min(Math.round(duration * rate), maxLen));
+    const left = new Float32Array(length);
+    const right = new Float32Array(length);
+
+    const attackSec = safeTone === 'felt' ? 0.018 : safeTone === 'bright' ? 0.0025 : 0.004;
+    const attackSamples = Math.max(1, attackSec * rate);
+    const fade = Math.max(1, Math.min(0.55, duration * 0.32) * rate);
+    const sideWidth = safeTone === 'felt'
+      ? (mobile ? 0.16 : 0.24)
+      : safeTone === 'bright'
+        ? (mobile ? 0.34 : 0.52)
+        : (mobile ? 0.26 : 0.40);
+
+    const interpolate = (a, i, t) => {
+      const p = a[i - 1], q = a[i], r = a[i + 1], s = a[i + 2];
+      return q + 0.5 * t * (r - p + t * (2 * p - 5 * q + 4 * r - s + t * (3 * (q - r) + s - p)));
+    };
+
+    // 音色 DSP 滤波参数
+    // felt: 2 阶柔和羊毛毡低通（随音高自适应 950–1850 Hz）+ 温暖中低频箱体厚度
+    const feltFc = Math.min(1850, Math.max(950, freq * 3.1));
+    const feltAlpha = 1 - Math.exp((-2 * Math.PI * feltFc) / rate);
+    const warmFc = 340;
+    const warmAlpha = 1 - Math.exp((-2 * Math.PI * warmFc) / rate);
+    // bright: 流行舞台亮音三角钢（轻切低频浑浊 + 1250 Hz 以上高频泛音明显提亮 + 95ms 清脆击弦瞬态）
+    const brightSplitAlpha = 1 - Math.exp((-2 * Math.PI * 1250) / rate);
+    const transientDecay = Math.exp(-10.5 / rate);
+
+    let f1L = 0, f2L = 0, f1R = 0, f2R = 0;
+    let wL = 0, wR = 0;
+    let bLpL = 0, bLpR = 0, trEnv = 1;
+    let peak = 0;
+
+    for (let i = 0; i < length; i++) {
+      const pos = rawSample.start + i * step;
+      const k = Math.floor(pos);
+      const frac = pos - k;
+      let l = interpolate(rawSample.left, k, frac);
+      let r = interpolate(rawSample.right, k, frac);
+
+      if (safeTone === 'felt') {
+        f1L += feltAlpha * (l - f1L);
+        f2L += feltAlpha * (f1L - f2L);
+        f1R += feltAlpha * (r - f1R);
+        f2R += feltAlpha * (f1R - f2R);
+        wL += warmAlpha * (f2L - wL);
+        wR += warmAlpha * (f2R - wR);
+        l = f2L + wL * 0.24;
+        r = f2R + wR * 0.24;
+      } else if (safeTone === 'bright') {
+        bLpL += brightSplitAlpha * (l - bLpL);
+        bLpR += brightSplitAlpha * (r - bLpR);
+        const hiL = l - bLpL;
+        const hiR = r - bLpR;
+        const boost = 1.15 + 0.65 * trEnv;
+        l = bLpL * 0.88 + hiL * (1 + boost);
+        r = bLpR * 0.88 + hiR * (1 + boost);
+        trEnv *= transientDecay;
+      }
+
+      const mid = (l + r) * 0.5;
+      const side = (l - r) * sideWidth;
+      const edge = Math.min(i / attackSamples, (length - 1 - i) / fade);
+      const win = edge >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * edge);
+      const outL = (mid + side) * win;
+      const outR = (mid - side) * win;
+      left[i] = outL;
+      right[i] = outR;
+      peak = Math.max(peak, Math.abs(outL), Math.abs(outR));
+    }
+
+    const baseGain = safeTone === 'felt' ? (mobile ? 0.62 : 0.46) : (mobile ? 0.65 : 0.49);
+    const gain = baseGain / Math.max(0.0001, peak);
+    const remaining = new Float32Array(Math.ceil(length / 256));
+    let bound = 0;
+    for (let i = length - 1; i >= 0; i--) {
+      left[i] *= gain;
+      right[i] *= gain;
+      bound = Math.max(bound, Math.abs(left[i]), Math.abs(right[i]));
+      if ((i & 255) === 0) remaining[i >> 8] = bound;
+    }
+    return { left, right, remaining };
+  }
+
+  // 3. 离线/加载中无采样时的多音色物理合成兜底（依然精准区分 grand / felt / bright）
+  const length = Math.max(64, Math.ceil(rate * duration));
+  const left = new Float32Array(length);
+  const right = new Float32Array(length);
+  const phase = (Math.PI * 2 * freq) / rate;
+  const second = safeTone === 'felt' ? 0.16 : safeTone === 'bright' ? 0.46 : (freq < 175 ? 0.48 : freq < 700 ? 0.35 : 0.21);
+  const third = safeTone === 'felt' ? 0.03 : safeTone === 'bright' ? 0.22 : (freq < 700 ? 0.12 : 0.065);
+  const fourth = 4 * freq < rate * 0.45 ? (safeTone === 'felt' ? 0 : safeTone === 'bright' ? 0.11 : 0.044) : 0;
+  const attack = (safeTone === 'felt' ? 0.022 : safeTone === 'bright' ? 0.006 : 0.013) * rate;
+  const fade = Math.min(0.24, duration / 3) * rate;
+  const decay = Math.exp(-(duration < 1 ? 3.4 : duration > 1.8 ? 1.4 : 2.35) / rate);
+  const damp = Math.exp(-(safeTone === 'felt' ? 4.4 : safeTone === 'bright' ? 1.6 : 2.8) / rate);
+
   let env = 1, brightness = 1, peak = 0;
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < length; i++) {
     const x = phase * i, s = Math.sin(x), c = Math.cos(x);
     const s2 = 2 * s * c, s3 = 2 * c * s2 - s, s4 = 2 * c * s3 - s2;
-    const edge = Math.min(i / attack, (n - 1 - i) / fade);
-    const windowGain = edge < 1 ? .5 - .5 * Math.cos(Math.PI * edge) : 1;
-    data[i] = windowGain * env * (s + brightness * (second * s2 +
-      brightness * (third * s3 + brightness * fourth * s4)));
-    peak = Math.max(peak, Math.abs(data[i]));
+    const edge = Math.min(i / attack, (length - 1 - i) / fade);
+    const win = edge < 1 ? 0.5 - 0.5 * Math.cos(Math.PI * edge) : 1;
+    const val = win * env * (s + brightness * (second * s2 + brightness * (third * s3 + brightness * fourth * s4)));
+    left[i] = val;
+    right[i] = val;
+    peak = Math.max(peak, Math.abs(val));
     env *= decay;
     brightness *= damp;
   }
-  // Maximum remaining amplitude per block, including the full attack.
-  const remaining = new Float32Array(Math.ceil(n / 256));
-  const scale = (mobilePlayback ? .54 : .38) / peak;
+  const remaining = new Float32Array(Math.ceil(length / 256));
+  const scale = (mobile ? 0.54 : 0.38) / Math.max(0.0001, peak);
   let bound = 0;
-  for (let i = n - 1; i >= 0; i--) {
-    data[i] *= scale;
-    bound = Math.max(bound, Math.abs(data[i]));
+  for (let i = length - 1; i >= 0; i--) {
+    left[i] *= scale;
+    right[i] *= scale;
+    bound = Math.max(bound, Math.abs(left[i]), Math.abs(right[i]));
     if ((i & 255) === 0) remaining[i >> 8] = bound;
   }
-  const note = { buffer, remaining };
+  return { left, right, remaining };
+}
+
+function keySample(ctx, bus, midi, duration, tone = activePianoTone) {
+  const safeTone = VALID_TONE_IDS.has(tone) ? tone : 'grand';
+  const useSample = safeTone !== 'epiano' && grandBank && midi >= 36 && midi <= 96;
+  const durKey = Number(duration).toFixed(2);
+  const id = `${safeTone}/${useSample ? 's' : 'b'}/${midi}/${durKey}`;
+  if (bus.notes.has(id)) return bus.notes.get(id);
+  if (bus.notes.size >= 36) bus.notes.delete(bus.notes.keys().next().value);
+
+  let rawSample = null;
+  if (useSample) {
+    const root = Math.round(midi / 3) * 3;
+    const raw = grandBank.get(root);
+    if (raw) rawSample = { ...raw, root };
+  }
+
+  const pcm = synthesizePianoPCM(ctx.sampleRate, midi, duration, safeTone, rawSample, mobilePlayback);
+  const buffer = ctx.createBuffer(2, pcm.left.length, ctx.sampleRate);
+  buffer.getChannelData(0).set(pcm.left);
+  buffer.getChannelData(1).set(pcm.right);
+  const note = { buffer, remaining: pcm.remaining };
   bus.notes.set(id, note);
   return note;
 }
 
-function fadeKey(voice, now, fade = .022) {
-  if (voice.releasing) return;
+function fadeKey(voice, now, fade = 0.022) {
+  if (!voice || voice.releasing) return;
   voice.releasing = true;
-  voice.gate.gain.setValueAtTime(1, now);
-  voice.gate.gain.linearRampToValueAtTime(0, now + fade);
-  voice.source.stop(now + fade + .004);
+  try {
+    voice.gate.gain.cancelScheduledValues(now);
+    voice.gate.gain.setValueAtTime(1, now);
+    voice.gate.gain.linearRampToValueAtTime(0, now + fade);
+    voice.source.stop(now + fade + 0.006);
+  } catch {}
+}
+
+// 延音踏板松开：像真钢琴制音毡温柔落弦一样，将正在延响的余音在 110ms 内丝滑收静
+export function releaseSustainedVoices(bus, now, fadeSec = 0.11) {
+  if (!bus) return 0;
+  let released = 0;
+  for (const v of bus.voices) {
+    if (!v.releasing && v.sustained) {
+      fadeKey(v, now, fadeSec);
+      released++;
+    }
+  }
+  return released;
+}
+
+function releaseSustainedKeys() {
+  if (!sharedAudioCtx) return;
+  const bus = keyboardBuses.get(sharedAudioCtx);
+  if (bus) releaseSustainedVoices(bus, sharedAudioCtx.currentTime, 0.11);
 }
 
 function stopManualKeys() {
@@ -296,49 +490,100 @@ function stopManualKeys() {
   if (bus) for (const v of bus.voices) fadeKey(v, sharedAudioCtx.currentTime);
 }
 
-function playManualKey(ctx, midi, duration, sustain = false) {
+export function playManualKey(ctx, midi, duration, sustain = false, tone = activePianoTone) {
   const bus = keyboardBus(ctx);
-  const { buffer, remaining } = keySample(ctx, bus, midi, duration);
-  const source = ctx.createBufferSource(), gate = ctx.createGain();
+  const playDur = sustain ? Math.max(2.55, duration) : Math.max(0.6, duration);
+  const { buffer, remaining } = keySample(ctx, bus, midi, playDur, tone);
+  const source = ctx.createBufferSource();
+  const gate = ctx.createGain();
   source.buffer = buffer;
   source.connect(gate).connect(bus.output);
-  const now = ctx.currentTime, start = now + .009;
+  const now = ctx.currentTime;
+  const start = now + 0.008;
+  const maxPolyphony = sustain ? 12 : 8;
+
   let bound = remaining[0], count = 0, oldest;
   for (const v of bus.voices) {
-    if (v.midi === midi) fadeKey(v, now);
-    // Keep a chord together. Let the next distinct attack clear older tails
-    // in free play, preserving the dedicated sustain option in scales.
-    else if (!sustain && start - v.start > .11) fadeKey(v, now, .075);
+    if (v.midi === midi) {
+      fadeKey(v, now, 0.025);
+    } else if (!sustain && start - v.start > 0.11) {
+      // 非延音态：单音/和弦干净利落，弹下新音时前音 65ms 平滑制音
+      fadeKey(v, now, 0.065);
+    }
     if (!v.releasing) {
       if (!oldest) oldest = v;
       count++;
     }
-    // Include notes being released until their last audio frame has played.
     const block = Math.max(0, Math.floor((now - v.start) * ctx.sampleRate / 256));
     bound += v.remaining[block] || 0;
   }
-  if (count >= 8) fadeKey(oldest, now);
+  if (count >= maxPolyphony && oldest) fadeKey(oldest, now, 0.04);
 
-  // Finish reducing the level before the new note starts. Interpolate the
-  // previous ramp when another finger lands in the same render interval.
-  const target = Math.min(1, .8 / bound);
-  const level = now >= bus.t1 ? bus.to :
-    bus.from + (bus.to - bus.from) * ((now - bus.t0) / (bus.t1 - bus.t0));
+  const target = Math.min(1, 0.82 / Math.max(0.1, bound));
+  const level = now >= bus.t1
+    ? bus.to
+    : bus.from + (bus.to - bus.from) * ((now - bus.t0) / Math.max(1e-6, bus.t1 - bus.t0));
   const gain = bus.output.gain;
   gain.cancelScheduledValues(now);
   gain.linearRampToValueAtTime(level, now);
-  const end = target > level ? now + .045 : start;
+  const end = target > level ? now + 0.045 : start;
   gain.linearRampToValueAtTime(target, end);
   Object.assign(bus, { from: level, to: target, t0: now, t1: end });
 
-  const voice = { source, gate, midi, start, remaining };
+  const voice = { source, gate, midi, start, remaining, sustained: Boolean(sustain), releasing: false };
   bus.voices.add(voice);
   source.onended = () => {
     bus.voices.delete(voice);
-    source.disconnect();
-    gate.disconnect();
+    try { source.disconnect(); gate.disconnect(); } catch {}
   };
   source.start(start);
+  return voice;
+}
+
+// 【练声曲】双时钟硬件前瞻排程同步接入所选真钢琴/电钢音色（零抖动、零削波、暂停 25ms 丝滑静音）
+function scheduleScaleVoice(ctx, stdMidi, startAt, holdSec = 1.1, chord = false, activeVoices = null, sustain = true) {
+  const safeTone = activePianoTone;
+  const canUseRichEngine = safeTone === 'epiano' || (grandBank && stdMidi >= 36 && stdMidi <= 96);
+  if (!canUseRichEngine) {
+    scheduleFallbackVoice(ctx, stdMidi, startAt, holdSec, chord, activeVoices, safeTone);
+    return;
+  }
+
+  const bus = keyboardBus(ctx);
+  const start = Math.max(ctx.currentTime, startAt);
+  const releaseFade = sustain ? 0.34 : 0.095;
+  const targetDur = Math.min(2.65, Math.max(0.55, holdSec + releaseFade + 0.08));
+  const { buffer } = keySample(ctx, bus, stdMidi, targetDur, safeTone);
+
+  const source = ctx.createBufferSource();
+  const gate = ctx.createGain();
+  source.buffer = buffer;
+
+  const baseLevel = chord ? (mobilePlayback ? 0.62 : 0.56) : (mobilePlayback ? 0.96 : 0.88);
+  const releaseAt = start + Math.max(0.16, holdSec);
+  gate.gain.setValueAtTime(baseLevel, start);
+  gate.gain.setValueAtTime(baseLevel, releaseAt);
+  gate.gain.linearRampToValueAtTime(0.0001, releaseAt + releaseFade);
+
+  source.connect(gate).connect(instrumentOutput(ctx));
+
+  const handle = {
+    stopSmooth(now) {
+      try {
+        gate.gain.cancelScheduledValues(now);
+        gate.gain.setValueAtTime(Math.max(0.0001, gate.gain.value || baseLevel * 0.5), now);
+        gate.gain.linearRampToValueAtTime(0.0001, now + 0.025);
+        source.stop(now + 0.032);
+      } catch {}
+    },
+  };
+  if (activeVoices) activeVoices.add(handle);
+  source.onended = () => {
+    if (activeVoices) activeVoices.delete(handle);
+    try { source.disconnect(); gate.disconnect(); } catch {}
+  };
+  source.start(start);
+  source.stop(releaseAt + releaseFade + 0.03);
 }
 
 async function synthPianoNote(stdMidi, holdSec = 1.4, sustain = false) {
@@ -346,7 +591,9 @@ async function synthPianoNote(stdMidi, holdSec = 1.4, sustain = false) {
   if (ctx.state !== 'running') {
     try { await ctx.resume(); } catch { return; }
   }
-  if (epoch === keyboardEpoch && ctx.state === 'running') playManualKey(ctx, stdMidi, holdSec, sustain);
+  if (epoch === keyboardEpoch && ctx.state === 'running') {
+    playManualKey(ctx, stdMidi, holdSec, sustain, activePianoTone);
+  }
 }
 
 // 供自动化测试与双时钟调度器共用的纯确定性步进状态机（零累积漂移）
@@ -467,19 +714,172 @@ function flashKey(keyMap, midi, ms = 260) {
 }
 
 export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
-  // ======================== 1. 独立「键盘」（1:1 复刻参考站 C1–C3 / C2–C4 / C3–C5 / C4–C6 + 跟唱测音准） ========================
+  // ======================== 1. 独立「键盘」（4 款钢琴音色切换 + 真钢琴延音踏板 + 4 档音域 + 25 键 + 跟唱测音准） ========================
   const freeContainer = document.getElementById('freePianoKeysContainer');
-  const retry = document.getElementById('grandStatus');
-  retry?.addEventListener('click', () => { if (!grandBank) prepareGrand(); });
-  window.addEventListener('online', () => { if (!grandBank) prepareGrand(); });
-  prepareGrand();
+  const keyboardPanel = document.getElementById('keyboardPanel');
+  const grandStatusBtn = document.getElementById('grandStatus');
+  const grandSampleHint = document.getElementById('grandSampleHint');
+  const toneBtns = Array.from(document.querySelectorAll('.piano-tone-btn'));
+  const freeSustainBtn = document.getElementById('freePianoSustainBtn');
+  const freeSustainText = document.getElementById('freePianoSustainText');
+  const drillToneBadge = document.getElementById('drillToneBadge');
+  const drillToneBadgeText = document.getElementById('drillToneBadgeText');
   const freePlayedEl = document.getElementById('freePianoActiveNote');
   const matchKeyBtn = document.getElementById('matchKeyPitchBtn');
   const freeRangeBtns = Array.from(document.querySelectorAll('.free-piano-range-btn'));
 
-  let freeStartMidi = 48; // 默认 C2–C4（MIDI 48..72，与参考站完全一致）
+  let freeStartMidi = 48; // 默认 C2–C4（MIDI 48..72）
   let lastFreeMidi = null;
   let freeKeyMap = new Map();
+  let freeSustainOn = loadSavedSustain();
+  let spacePedalHeld = false;
+
+  const isFreeSustainActive = () => freeSustainOn || spacePedalHeld;
+
+  const syncToneUI = () => {
+    const zh = isZh();
+    const meta = getToneMeta(activePianoTone);
+    const titleZh = meta.nameZh;
+    const titleEn = meta.nameEn;
+
+    if (grandStatusBtn) {
+      let zhLabel = titleZh;
+      let enLabel = titleEn;
+      let isRetry = false;
+      if (meta.usesSample && grandLoadState === 'loading') {
+        zhLabel = `${titleZh} · 加载采样中`;
+        enLabel = `${titleEn} · Loading`;
+      } else if (meta.usesSample && grandLoadState === 'failed') {
+        zhLabel = `${titleZh} · 轻点重试采样`;
+        enLabel = `${titleEn} · Tap to retry`;
+        isRetry = true;
+      }
+      grandStatusBtn.classList.toggle('is-retry', isRetry);
+      grandStatusBtn.dataset.zh = zhLabel;
+      grandStatusBtn.dataset.en = enLabel;
+      grandStatusBtn.textContent = zh ? zhLabel : enLabel;
+    }
+
+    if (grandSampleHint) {
+      const hintZh = meta.usesSample && grandLoadState === 'failed' ? '合成兜底' : meta.tagZh;
+      const hintEn = meta.usesSample && grandLoadState === 'failed' ? 'Synth Fallback' : meta.tagEn;
+      grandSampleHint.dataset.zh = hintZh;
+      grandSampleHint.dataset.en = hintEn;
+      grandSampleHint.textContent = zh ? hintZh : hintEn;
+    }
+
+    toneBtns.forEach((btn) => {
+      const id = btn.getAttribute('data-tone');
+      const active = id === activePianoTone;
+      const tm = getToneMeta(id);
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-checked', String(active));
+      btn.textContent = zh ? tm.nameZh : tm.nameEn;
+    });
+
+    if (drillToneBadgeText) {
+      drillToneBadgeText.textContent = zh ? meta.nameZh : meta.nameEn;
+    }
+    if (drillToneBadge) {
+      drillToneBadge.title = zh ? '点击切换练声曲钢琴音色' : 'Tap to switch piano tone';
+    }
+  };
+
+  const syncFreeSustainUI = () => {
+    const zh = isZh();
+    const on = isFreeSustainActive();
+    if (freeSustainBtn) {
+      freeSustainBtn.classList.toggle('is-on', on);
+      freeSustainBtn.setAttribute('aria-checked', String(on));
+      freeSustainBtn.title = zh
+        ? '踩下/松开延音踏板（电脑端可按住空格键）'
+        : 'Toggle sustain pedal (hold Space on desktop)';
+    }
+    if (freeSustainText) {
+      freeSustainText.textContent = zh ? (on ? '延音 开' : '延音 关') : (on ? 'Sustain On' : 'Sustain Off');
+    }
+  };
+
+  const setActiveTone = (nextToneId, audition = false) => {
+    if (!VALID_TONE_IDS.has(nextToneId)) return;
+    const changed = nextToneId !== activePianoTone;
+    activePianoTone = nextToneId;
+    try { localStorage.setItem('vc_piano_tone', activePianoTone); } catch {}
+    if (changed) stopManualKeys();
+    if (getToneMeta(activePianoTone).usesSample && !grandBank) prepareGrand();
+    syncToneUI();
+    if (audition && keyboardPanel && !keyboardPanel.classList.contains('hidden')) {
+      const previewMidi = lastFreeMidi ?? (freeStartMidi + 12);
+      synthPianoNote(previewMidi, isFreeSustainActive() ? 2.2 : 1.05, isFreeSustainActive());
+      flashKey(freeKeyMap, previewMidi, 240);
+    }
+  };
+
+  const cycleActiveTone = (audition = false) => {
+    const idx = PIANO_TONES.findIndex((t) => t.id === activePianoTone);
+    const next = PIANO_TONES[(idx + 1) % PIANO_TONES.length];
+    setActiveTone(next.id, audition);
+  };
+
+  onGrandStateChange = syncToneUI;
+  grandStatusBtn?.addEventListener('click', () => {
+    if (getToneMeta(activePianoTone).usesSample && grandLoadState === 'failed') {
+      prepareGrand();
+      return;
+    }
+    cycleActiveTone(true);
+  });
+  toneBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-tone');
+      if (id) setActiveTone(id, true);
+    });
+  });
+  drillToneBadge?.addEventListener('click', () => {
+    cycleActiveTone(false);
+  });
+
+  freeSustainBtn?.addEventListener('click', () => {
+    freeSustainOn = !freeSustainOn;
+    try { localStorage.setItem('vc_piano_sustain', freeSustainOn ? '1' : '0'); } catch {}
+    if (!isFreeSustainActive()) releaseSustainedKeys();
+    syncFreeSustainUI();
+  });
+
+  // 电脑端物理延音踏板快捷键：在键盘页按住空格键踩下延音，松开即 110ms 制音收静
+  const isKeyboardPanelActive = () => {
+    const toolsPanel = document.getElementById('toolsPanel');
+    return Boolean(
+      keyboardPanel &&
+      !keyboardPanel.classList.contains('hidden') &&
+      toolsPanel &&
+      !toolsPanel.classList.contains('hidden')
+    );
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat || !isKeyboardPanelActive()) return;
+    const tag = (e.target?.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
+    e.preventDefault();
+    spacePedalHeld = true;
+    syncFreeSustainUI();
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code !== 'Space' || !spacePedalHeld) return;
+    spacePedalHeld = false;
+    if (!isFreeSustainActive()) releaseSustainedKeys();
+    syncFreeSustainUI();
+  });
+  window.addEventListener('blur', () => {
+    if (spacePedalHeld) {
+      spacePedalHeld = false;
+      if (!isFreeSustainActive()) releaseSustainedKeys();
+      syncFreeSustainUI();
+    }
+  });
+
+  window.addEventListener('online', () => { if (!grandBank) prepareGrand(); });
+  prepareGrand();
 
   const syncFreePlayedText = () => {
     const zh = isZh();
@@ -499,8 +899,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   const playFreeKey = (midi) => {
     lastFreeMidi = midi;
-    synthPianoNote(midi, 1.5);
-    flashKey(freeKeyMap, midi, 260);
+    const sustain = isFreeSustainActive();
+    synthPianoNote(midi, sustain ? 2.6 : 1.25, sustain);
+    flashKey(freeKeyMap, midi, sustain ? 340 : 240);
     syncFreePlayedText();
   };
 
@@ -533,8 +934,10 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   renderFreePiano();
   syncFreePlayedText();
+  syncFreeSustainUI();
+  syncToneUI();
 
-  // ======================== 2. 「钢琴练声曲」（1:1 复刻参考站全部模块、高八度点与录音核对起调） ========================
+  // ======================== 2. 「钢琴练声曲」（同步所选真实大钢琴/电钢音色 + 硬件双时钟零漂移排程） ========================
   const drillPatternTabs = document.getElementById('drillPatternTabs');
   const drillScoreBar = document.getElementById('drillScoreBar');
   const drillTipEl = document.getElementById('drillTipText');
@@ -598,7 +1001,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   const renderDrillPiano = () => {
     drillStartMidi = computeDrillKeyboardBase(curRootMidi);
     drillKeyMap = build25KeyPiano(drillPianoContainer, drillStartMidi, (midi) => {
-      synthPianoNote(midi, sustainOn ? 1.5 : 0.65, sustainOn);
+      synthPianoNote(midi, sustainOn ? 2.4 : 0.85, sustainOn);
       flashKey(drillKeyMap, midi, 260);
       if (drillStatusLeft) {
         const zh = isZh();
@@ -695,7 +1098,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     }
   };
 
-  const activeScaleOscs = new Set();
+  const activeScaleVoices = new Set();
   const uiQueue = [];
   let drillWakeHeld = false;
 
@@ -744,10 +1147,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     clearInterval(timerId);
     timerId = null;
     uiQueue.length = 0;
-    for (const osc of activeScaleOscs) {
-      try { osc.stop(); } catch {}
+    const now = sharedAudioCtx?.currentTime || 0;
+    for (const v of activeScaleVoices) {
+      try { v.stopSmooth ? v.stopSmooth(now) : v.stop?.(); } catch {}
     }
-    activeScaleOscs.clear();
+    activeScaleVoices.clear();
     if (drillWakeHeld) {
       drillWakeHeld = false;
       releaseWakeLock();
@@ -831,7 +1235,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
         );
         const snapshot = { rootMidi: cursor.rootMidi, phase: cursor.phase, stepIdx: cursor.stepIdx };
         if (evt.kind === 'chord') {
-          evt.notes.forEach((m) => schedulePianoVoice(ctx, m, evt.time, evt.hold, true, activeScaleOscs));
+          evt.notes.forEach((m) => scheduleScaleVoice(ctx, m, evt.time, evt.hold, true, activeScaleVoices, sustainOn));
           uiQueue.push({
             time: evt.time,
             nextRootState: { rootMidi: evt.rootMidi, phase: 'inhale', stepIdx: 0 },
@@ -855,7 +1259,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
             },
           });
         } else if (evt.kind === 'note') {
-          schedulePianoVoice(ctx, evt.noteMidi, evt.time, evt.hold, false, activeScaleOscs);
+          scheduleScaleVoice(ctx, evt.noteMidi, evt.time, evt.hold, false, activeScaleVoices, sustainOn);
           uiQueue.push({
             time: evt.time,
             nextRootState: snapshot,
@@ -922,6 +1326,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   sustainCheckbox?.addEventListener('change', () => {
     sustainOn = Boolean(sustainCheckbox.checked);
+    if (!sustainOn) releaseSustainedKeys();
   });
 
   playToggleBtn?.addEventListener('click', startOrPauseDrill);
@@ -950,6 +1355,8 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     syncLang() {
       renderFreePiano();
       syncFreePlayedText();
+      syncFreeSustainUI();
+      syncToneUI();
       populateKeySelects();
       renderPatternTabs();
       renderScoreBar();

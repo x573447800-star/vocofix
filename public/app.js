@@ -12,7 +12,7 @@ import {
   initMetronome,
 } from './suno-features.js?v=145';
 import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=145';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=148';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=151';
 import { FULL_I18N } from './i18n.js?v=145';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
