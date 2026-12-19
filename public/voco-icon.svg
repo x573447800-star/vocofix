@@ -1,10 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <rect width="64" height="64" rx="17" fill="#ffffff"/>
-  <g fill="none" stroke-width="6" stroke-linecap="round">
-    <path d="M14 27V37" stroke="#42DFEB"/>
-    <path d="M23 20V44" stroke="#669BFF"/>
-    <path d="M32 13V51" stroke="#AF84FF"/>
-    <path d="M41 22V42" stroke="#FF6EAF"/>
-    <path d="M50 27V37" stroke="#FFAD61"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" width="512" height="512">
+  <defs>
+    <linearGradient id="studio" x1="0" y1="0" x2="0.4" y2="1">
+      <stop stop-color="#242326"/>
+      <stop offset="0.58" stop-color="#131315"/>
+      <stop offset="1" stop-color="#0b0b0d"/>
+    </linearGradient>
+    <radialGradient id="warmth" cx="53%" cy="61%" r="51%">
+      <stop stop-color="#ff5b30" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#ff5b30" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="42" height="42" fill="url(#studio)"/>
+  <rect width="42" height="42" fill="url(#warmth)"/>
+  <g fill="none" stroke-width="4" stroke-linecap="round" transform="translate(8.61 4) skewX(-12)">
+    <path stroke="#ffb770" d="M4 15v6"/>
+    <path stroke="#ff8543" d="M10 9v17"/>
+    <path stroke="#ff5b30" d="M16 4v26"/>
+    <path stroke="#ff6550" d="M22 8v16"/>
+    <path stroke="#ff9272" d="M28 13v6"/>
   </g>
 </svg>
