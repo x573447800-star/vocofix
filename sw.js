@@ -1,24 +1,24 @@
-const CACHE_NAME = 'vocofix-app-v145';
+const CACHE_NAME = 'vocofix-app-v146';
 const CORE_ASSETS = [
-  './index.html?v=145',
-  './check30.html?v=145',
-  './check30.js?v=145',
+  './index.html?v=146',
+  './check30.html?v=146',
+  './check30.js?v=146',
   './layout.css?v=128',
   './studio.css?v=123',
-  './manifest.json?v=145',
+  './manifest.json?v=146',
   './voco-icon.svg?v=128',
   './apple-touch-icon.png?v=128',
   './icon-192.png?v=128',
   './icon-512.png?v=128',
-  './app.js?v=145',
+  './app.js?v=146',
   './practice-audio.js?v=145',
   './mic.js?v=145',
   './take-pair.js?v=145',
   './i18n.js?v=145',
-  './practice.css?v=145',
+  './practice.css?v=146',
   './privacy.html',
   './vocal-acoustics.js?v=145',
-  './coach-engine.js?v=145',
+  './coach-engine.js?v=146',
   './suno-features.js?v=145',
   './piano-keyboard.js?v=145',
   './voloco-studio.js?v=145',
@@ -50,7 +50,7 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=145)) url.searchParams.set('v','145');
+    if(!(Number(url.searchParams.get('v'))>=146)) url.searchParams.set('v','146');
     event.respondWith((async()=>{
       try {
         const res=await fetch(url,{cache:'no-store'});
@@ -65,7 +65,7 @@ self.addEventListener('fetch', event => {
         const res=await fetch(req,{cache:'no-store'});
         if(res.ok)return res;
       }catch{}
-      return (await caches.match(new URL('./check30.html?v=145',scope).href,{cacheName:CACHE_NAME})) || Response.error();
+      return (await caches.match(new URL('./check30.html?v=146',scope).href,{cacheName:CACHE_NAME})) || Response.error();
     })());
   } else if(assets.has(req.url)) {
     event.respondWith(caches.match(req,{cacheName:CACHE_NAME}).then(hit=>hit || fetch(req)));

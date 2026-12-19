@@ -2,7 +2,7 @@ import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=145';
 import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=145';
 // VocoFix v145 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 完整无损 WAV 原声回听）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=145';
-import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=145';
+import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=146';
 import {
   getDiagnosisHistory, saveDiagnosisHistory, stopHistoryAudio,
   renderHistoryList,
@@ -183,6 +183,8 @@ function applyReportLanguageUI() {
   document.documentElement.lang=isZh?'zh-CN':'en';
   document.querySelectorAll('[data-zh]').forEach(n=>n.textContent=isZh?n.dataset.zh:n.dataset.en);
   drawPractice();
+  const title=document.querySelector('#statusText.freeTitle');
+  if(title)title.textContent=isZh?'自由录音':'Free recording';
   const dict = FULL_I18N[currentLang] || FULL_I18N.en;
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
@@ -300,7 +302,7 @@ function animateSilkWave(time=0) {
   if(time-lastWaveTime<delay){requestAnimationFrame(animateSilkWave);return}
   lastWaveTime=time;
   const c = els.silkCanvas;
-  if (c && !document.hidden && !document.getElementById('diagPanel')?.classList.contains('hidden') && c.getBoundingClientRect().bottom>0) {
+  if (c && c.offsetWidth && !document.hidden && !document.getElementById('diagPanel')?.classList.contains('hidden') && c.getBoundingClientRect().bottom>0) {
     const g = c.getContext('2d');
     const w = c.width;
     const h = c.height;
@@ -1673,6 +1675,9 @@ function phoneLabels(){
 }
 
 function setupPhone(){
+  new MutationObserver(()=>{
+    if(!['自由录音','Free recording'].includes(els.statusText.textContent))els.statusText.classList.remove('freeTitle');
+  }).observe(els.statusText,{childList:true});
   elVF('vfReplay').onclick=()=>{
     const player = els.reportAudioPlayer;
     if (player && !player.paused && !player.ended) {
@@ -1703,12 +1708,12 @@ async function openVoiceCheck(){
   els.reportAudioPlayer.pause();
   stopHistoryAudio();
   checkDialog.showModal();
-  if(!history.state?.voiceCheck)history.pushState({voiceCheck:true},'','#check30');
+  if(!history.state?.voiceCheck)history.pushState({voiceCheck:true},'','#check60');
   if(!showVoiceCheck){
     const host=elVF('vfCheckHost');
-    host.textContent=trVF('正在打开体检…','Loading…');
+    host.textContent=trVF('正在打开检测…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=145');
+      const {mountVoiceCheck}=await import('./check30.js?v=146');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){
@@ -1727,7 +1732,7 @@ window.addEventListener('popstate',()=>{
   if(history.state?.voiceCheck)openVoiceCheck();
   else if(checkDialog.open)checkDialog.close();
 });
-if(location.hash==='#check30' && checkDialog.showModal){
+if(['#check30','#check60'].includes(location.hash) && checkDialog.showModal){
   history.replaceState(null,'',location.pathname+location.search);
   openVoiceCheck();
 }
@@ -1736,3 +1741,67 @@ checkEntry.addEventListener('click',e=>{
   e.preventDefault();
   openVoiceCheck();
 });
+
+// One static illustration per layout. No animation loop while waiting for the microphone.
+function paintVoiceCover(){
+ const c=document.getElementById('voiceCover'),w=c.clientWidth,h=c.clientHeight;
+ if(!w||!h)return;
+ const dpr=Math.min(3,devicePixelRatio||1.5);
+ c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
+ const g=c.getContext('2d');g.scale(dpr,dpr);
+ const pi=Math.PI,cx=w*(w<350?.806:w<420?.79:.77),cy=h*.486,r=Math.min(h*.289,w*.137);
+ function circle(x,y,radius,fill,stroke,width=1){
+   g.beginPath();g.arc(x,y,radius,0,pi*2);
+   if(fill){g.fillStyle=fill;g.fill()}
+   if(stroke){g.lineWidth=width;g.strokeStyle=stroke;g.stroke()}
+ }
+ function glow(x,y,size,hex){
+   const color=g.createRadialGradient(x,y,0,x,y,size);
+   color.addColorStop(0,hex+'aa');color.addColorStop(1,hex+'00');
+   circle(x,y,size,color);
+ }
+ glow(cx-r*.6,cy+r*.08,r*2.3,'#896bff');
+ glow(cx+r*.99,cy+r*.68,r*1.95,'#ed4fab');
+ let seed=146;
+ const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ for(let j=0;j<112;j++){
+   const x=(.42+random()*.58)*w,y=random()*h;
+   circle(x,y,random()**4*.86+.18,'rgba(242,239,255,'+(.16+.55*random())+')');
+ }
+ for(let ring=0;ring<4;ring++){
+   circle(cx,cy,r*(1.17+ring*.235),null,'rgba(229,228,255,'+(.215-ring*.049)+')',.8);
+ }
+ const ink=g.createLinearGradient(0,0,w,0);
+ for(const [p,color] of [[0,'#a899ff00'],[.26,'#9e8bff44'],[.46,'#7bceff'],[.65,'#c5aeff'],[.8,'#fff4ff'],[1,'#ffb2dd']])ink.addColorStop(p,color);
+ g.strokeStyle=ink;
+ for(let k=0;k<38;k++){
+   const t=k/37;g.beginPath();g.lineWidth=k%10===0?1.1:.64;g.globalAlpha=.27+.47*t;
+   g.moveTo(0,h*(.92+.16*t));
+   g.bezierCurveTo(w*.26,h*(1.12-.18*t),w*.39,h*(.96-.12*t),cx-r*1.64,cy+r*(.88-.97*t));
+   g.bezierCurveTo(cx-r*.72,cy-r*(.29+1.06*t),cx+r*.48,cy+r*(1.2+.08*t),cx+r*1.2,cy+r*(.17+.43*t));
+   g.bezierCurveTo(cx+r*1.96,cy-r*(.94-.66*t),w*1.05,cy+r*(.34-1.32*t),w*1.13,cy);
+   g.stroke();
+ }
+ g.globalAlpha=1;
+ const orb=g.createLinearGradient(cx-r,cy-r,cx+r,cy+r);
+ ['#c6faff','#8b94ff','#7647e8','#a13de3','#ff92cf'].forEach((v,i)=>orb.addColorStop(i/4,v));
+ g.save();g.shadowColor='#320b8277';g.shadowBlur=20*dpr;g.shadowOffsetY=6*dpr;circle(cx,cy,r,orb);g.restore();
+ const rim=g.createRadialGradient(cx-r*.13,cy-r*.16,r*.36,cx,cy,r);
+ rim.addColorStop(0,'#392a9c22');rim.addColorStop(.76,'#efc9ff0e');rim.addColorStop(1,'#fffaff70');
+ circle(cx,cy,r,rim,'#f7edffb0',1.1);
+ g.save();g.lineCap='round';g.shadowBlur=7*dpr;g.shadowColor='#e7fbffcc';
+ const wave=[.14,.43,.24,.64,.98,.53,.31,.6,.18];
+ for(let i=0;i<wave.length;i++){
+   const x=cx+(i-4)*r*.151,d=wave[i]*r*.52;
+   g.beginPath();g.moveTo(x,cy-d);g.lineTo(x,cy+d);g.lineWidth=r*.083;g.strokeStyle='#ffffff';g.stroke();
+ }
+ g.restore();
+ for(const [x,y,size] of [[-1.17,-.98,4],[1.12,-.7,2.7],[.95,1.04,3.4],[-1.64,.98,2.8]]){
+   const a=cx+r*x,b=cy+r*y;
+   g.beginPath();g.moveTo(a-size,b);
+   for(let j=0;j<4;j++){const v=(j+1)*pi/2;g.quadraticCurveTo(a,b,a-size*Math.cos(v),b-size*Math.sin(v))}
+   g.fillStyle='#ffffff';g.fill();
+ }
+}
+if('ResizeObserver' in window)new ResizeObserver(paintVoiceCover).observe(document.getElementById('voiceCover'));
+else{paintVoiceCover();window.addEventListener('resize',paintVoiceCover)}

@@ -1,6 +1,6 @@
 // Shared by the in-app check and the standalone QR link. No microphone request until Start.
 import { detectPitchYIN } from './yin-pitch.js?v=145';
-import { scanRecording } from './coach-engine.js?v=145';
+import { scanRecording } from './coach-engine.js?v=146';
 export function mountVoiceCheck(host, dialog=null) {
  host.replaceChildren();
  const root=host.attachShadow({mode:'open'});
@@ -85,21 +85,42 @@ summary{color:#d9ceff;padding:13px 0;cursor:pointer}
 
 #back{min-height:44px;color:inherit;text-decoration:none}
 #back:focus-visible{outline:2px solid var(--ice)}
-@media(max-height:820px){#ringWrap{height:clamp(138px,21svh,170px)}.task{min-height:43px;padding-block:6px}#road{padding:5px 0 10px}#top{margin-bottom:4px}#intro{padding-top:4px}}</style><div class="page">
-<div id="top"><a id="back" href="./?v=145#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-width="3.2" stroke-linecap="round"><rect width="34" height="34" rx="10" fill="#fbf8ff"/><path stroke="#27b9ca" d="M7 14v6"/><path stroke="#5891fa" d="M12 10v14"/><path stroke="#884dfa" d="M17 6v22"/><path stroke="#e15ba3" d="M22 11v12"/><path stroke="#f59f64" d="M27 14v6"/></svg>VocoFix</a>
+@media(max-height:820px){#ringWrap{height:clamp(138px,21svh,170px)}.task{min-height:43px;padding-block:6px}#road{padding:5px 0 10px}#top{margin-bottom:4px}#intro{padding-top:4px}}#test #intro h1{font-weight:740;letter-spacing:-.035em}
+#test #intro p{font-size:15px}
+#test:not(.running) #ringWrap{height:clamp(128px,23svh,206px)}
+#test #road{background:linear-gradient(135deg,#9987fa14,#d4caff09);border:1px solid #cdb8ff1f;padding:2px 14px;border-radius:21px;margin:3px auto 18px}
+#road .task{font-size:15px;gap:10px;min-height:47px;padding:9px 0}
+#road .task span{font-size:14px}
+#road .task svg{width:21px}
+#test .start,#score .start{background:linear-gradient(110deg,#6553e2,#8a45df 70%,#a53dc0);min-height:54px}
+#test .hint{font-size:13px}
+#score article strong{font-size:14px;overflow-wrap:anywhere}
+#score article .between>span{flex-shrink:0}
+@media(max-height:760px){
+ #test:not(.running) #ringWrap{height:clamp(120px,20svh,145px)}
+ #road .task{min-height:41px;padding-block:6px}
+ #test #road{margin-bottom:12px}
+}
+@media(max-width:366px){
+ #test #road{padding-inline:10px}#road .task{font-size:14px;gap:6px}
+ #road .task span{font-size:12px}
+ #test #intro p{font-size:14px}
+}
+</style><div class="page">
+<div id="top"><a id="back" href="./?v=146#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-width="3.2" stroke-linecap="round"><rect width="34" height="34" rx="10" fill="#fbf8ff"/><path stroke="#27b9ca" d="M7 14v6"/><path stroke="#5891fa" d="M12 10v14"/><path stroke="#884dfa" d="M17 6v22"/><path stroke="#e15ba3" d="M22 11v12"/><path stroke="#f59f64" d="M27 14v6"/></svg>VocoFix</a>
 <span class="privacy">本机分析</span></div>
 <main id="test">
-<div id="intro"><h1>30 秒声音体检</h1><p>跟着提示唱五小段，结束自动出报告</p></div>
+<div id="intro"><h1>60 秒声音检测</h1><p>跟着提示唱五小段，结束自动出报告</p></div>
 <div id="live" hidden><div id="progress"><i></i><i></i><i></i><i></i><i></i></div><div id="liveTag"></div>
 <div aria-live="polite" aria-atomic="true"><h1 id="cue"></h1><p id="subcue"></p></div></div>
 <div id="ringWrap"><canvas id="surface" aria-hidden="true"></canvas><div class="dial">
-<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="paint"><stop stop-color="#68e6dd"/><stop offset=".55" stop-color="#9582ff"/><stop offset="1" stop-color="#fd81c2"/></linearGradient></defs><circle r="58" cx="60" cy="60" fill="none" stroke="#ffffff15" stroke-width="2"/><circle r="58" cx="60" cy="60" fill="none" stroke="url(#paint)" stroke-width="2.5" pathLength="100" id="arc" stroke-linecap="round" stroke-dasharray="100 100"/></svg><div><span id="count">30</span><span id="unit">秒</span></div></div></div>
+<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="paint"><stop stop-color="#68e6dd"/><stop offset=".55" stop-color="#9582ff"/><stop offset="1" stop-color="#fd81c2"/></linearGradient></defs><circle r="58" cx="60" cy="60" fill="none" stroke="#ffffff15" stroke-width="2"/><circle r="58" cx="60" cy="60" fill="none" stroke="url(#paint)" stroke-width="2.5" pathLength="100" id="arc" stroke-linecap="round" stroke-dasharray="100 100"/></svg><div><span id="count">60</span><span id="unit">秒</span></div></div></div>
 <div id="ready">
 <div id="road"></div>
-<button class="start" id="start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></svg><span id="startLabel">开始体检</span></button>
+<button class="start" id="start"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v4"/></svg><span id="startLabel">开始检测</span></button>
 <p class="hint">建议戴耳机，保持麦距。录音仅在本机分析。</p>
 </div>
-<div id="during" hidden style="text-align:center"><div id="meter" aria-label="麦克风音量"></div><div class="pills" id="beats"></div><p id="next"></p><button id="abort">取消体检</button></div>
+<div id="during" hidden style="text-align:center"><div id="meter" aria-label="麦克风音量"></div><div class="pills" id="beats"></div><p id="next"></p><button id="abort">取消检测</button></div>
 <p id="error" role="alert"></p>
 </main>
 <section id="score" hidden>
@@ -109,7 +130,7 @@ summary{color:#d9ceff;padding:13px 0;cursor:pointer}
 <details id="detailPanel"><summary>更多观察 · 稳定性、起音、颤音等</summary><div id="moreCards"></div></details>
 <audio id="listen" controls playsinline></audio>
 <p id="compare" hidden></p>
-<p class="tip">基于端侧 5 维声学显微镜（多候选 pYIN + 跨帧 Viterbi + LPC 共振峰 + H1-H2）实时分析，中文统一声乐记谱（中央 C = C3）。</p>
+<p class="tip">结果供练习参考。手机录音不能直接测出喉位或气息支撑。</p>
 
 <button id="again" class="start">再测一次</button>
 </section>
@@ -188,7 +209,26 @@ return {vocalCues}})();
 const {vocalCues}=V,elVF=id=>root.getElementById(id),trVF=z=>z;
 
 // Windows are on the same PCM clock as the prompts. Thresholds are practice cues, not norms.
-function assess(frames){
+// All times use the recording's PCM clock. The teacher can still import older takes.
+const PLAN={
+ seconds:60, step:12, hold:[2,10], beats:[13,19],
+ slides:[[25,30],[31,36]], hums:[37,43], vowels:50, vowelSeconds:2
+};
+const LEGACY_PLAN={
+ seconds:30, step:6, hold:[2,6], beats:[7],
+ slides:[[13,18]], hums:[19], vowels:25, vowelSeconds:1
+};
+function takePlan(name,duration){
+ const take=/^VocoFix-(30|60)s-.*[.]wav$/i.exec(name);
+ if(!take||Math.abs(duration-Number(take[1]))>=.2)return null;
+ return take[1]==='60'?PLAN:LEGACY_PLAN;
+}
+function clipBounds(at,plan=PLAN){
+ const base=Math.floor(at/plan.step)*plan.step;
+ const end=base+plan.step;
+ return [Math.max(base,at-.55),Math.min(end,at+Math.min(plan.step,10))];
+}
+function assess(frames,plan=PLAN){
  const ordered=xs=>xs.slice().sort((a,b)=>a-b);
  const pct=(xs,p)=>ordered(xs)[Math.floor((xs.length-1)*p)];
  const med=xs=>pct(xs,.5);
@@ -210,7 +250,8 @@ function assess(frames){
    }
    return parts.filter(g=>g.length>=min);
  }
- const sustained=groups(windowAt(1.55,5.98),valid).sort((a,b)=>b.length-a.length)[0]||[];
+ const targetHold=plan.hold[1]-plan.hold[0];
+ const sustained=groups(windowAt(plan.hold[0]-.3,plan.hold[1]-.02),valid).sort((a,b)=>b.length-a.length)[0]||[];
  const metrics={};
  if(sustained.length>=20){
    const mid=sustained.slice(3,-3), pitches=mid.map(midi),m=med(pitches);
@@ -227,10 +268,10 @@ function assess(frames){
    const breathy = (medHnr !== null && medHnr < 14.0) || (medH1H2 !== null && medH1H2 > 8.0);
    add('音准',cents===0?'贴合参考音':(cents>0?'偏高 ':'偏低 ')+Math.abs(cents)+' 音分',
      Math.abs(cents)>25?'第一段对照 A 音，允许八度。先哼准，再把「啊」唱'+(cents>0?'低':'高')+'一点。':'长音中段接近参考 A 音，允许八度。试着从起音就对准。',at,Math.abs(cents)>25,false,[cents/50,width/100]);
-   add('气息 · 长音',breathy ? `声门偏漏气 · HNR ${medHnr ?? '—'} dB` : dur.toFixed(1)+' 秒 · 波动 '+range+' dB',
+   add('气息 · 长音',breathy ? `气声偏多 · HNR ${medHnr ?? '—'} dB` : dur.toFixed(1)+' 秒 · 波动 '+range+' dB',
      breathy
-       ? `检测到声带闭合偏松（HNR ${medHnr ?? '—'} dB${medH1H2 != null ? `，H1-H2 ${medH1H2 > 0 ? '+' : ''}${medH1H2} dB` : ''}）。先轻哼「嗯」找声带闭合感，用平稳细气流带出声音。`
-       : '尾段比开头'+(delta===0?'音量相近':(delta>0?'强 ':'弱 ')+Math.abs(delta)+' dB')+'。'+(dur<3?'轻吸气后，试着平稳唱满 4 秒。':range>=6?'保持麦距，试着把开头和结尾唱得一样响。':'声门闭合与气息流速稳定，下一次也尽量唱匀。'),at,breathy||dur<3||range>=6,false,[dur/4,range/6,delta/6]);
+       ? `长音里气声可能偏多（HNR ${medHnr ?? '—'} dB${medH1H2 != null ? `，H1-H2 ${medH1H2 > 0 ? '+' : ''}${medH1H2} dB` : ''}）。先轻哼「嗯」找声带闭合感，用平稳细气流带出声音。`
+       : '尾段比开头'+(delta===0?'音量相近':(delta>0?'强 ':'弱 ')+Math.abs(delta)+' dB')+'。'+(dur<targetHold*.75?'轻吸气后，试着平稳唱满 '+targetHold+' 秒。':range>=6?'保持麦距，试着把开头和结尾唱得一样响。':'长音音量比较稳定，下一次也尽量唱匀。'),at,breathy||dur<targetHold*.75||range>=6,false,[dur/targetHold,range/6,delta/6]);
    add('声音稳定性','音高跨度 '+width+' 音分',width>55?'中间八成的音高变化较大。先唱直声，再比较颤音。':'取中间八成音高的跨度，数值越小，直声越稳。',at,width>55,true,[width/60,range/6]);
    let hz=null;
    if(mid.length>=45&&width>12&&width<180){
@@ -247,32 +288,38 @@ function assess(frames){
    add('颤音',mid.length<45?'需更长的直声':hz?'约 '+hz.toFixed(1)+' 次 / 秒':'未见明显周期','只观察长音里的周期性音高波动。直声不扣分。',at,false,true);
  }else{
    missing('音准','听完参考音，用「啊」唱一个清楚的长音。');
-   missing('气息 · 长音','第一段请保持麦距，连唱 4 秒。');
+   missing('气息 · 长音','第一段请保持麦距，连唱 '+targetHold+' 秒。');
    missing('声音稳定性','需要连续、清晰的长音。',true);
    missing('颤音','需要更长的连续音高。',true);
  }
- const short=windowAt(6.8,11.98);
- const cutoff=Math.max(.002,pct(short.map(f=>f.rms),.9)*.15);
- const attacks=groups(short,f=>valid(f)&&f.rms>=cutoff).filter(s=>s.length<=21);
- const events=attacks.map(g=>g[0].t);
- const intervals=events.slice(1).map((t,i)=>Math.abs(t-events[i]-1));
- if(intervals.length>=2&&events.length<=6){
+ // Score within each five-note phrase. The planned breath is not a late beat.
+ const phrases=plan.beats.map(start=>{
+   const short=windowAt(start-.2,start+4.98);
+   const cutoff=Math.max(.002,(pct(short.map(f=>f.rms),.9)||0)*.15);
+   return groups(short,f=>valid(f)&&f.rms>=cutoff).filter(g=>g.length<=21);
+ });
+ const attacks=phrases.flat(),expected=plan.beats.length*5;
+ const intervals=phrases.flatMap(gs=>gs.slice(1).map((g,i)=>Math.abs(g[0].t-gs[i][0].t-1)));
+ if(intervals.length>=2&&phrases.every(gs=>gs.length<=6)){
    const err=Math.round(1000*intervals.reduce((a,b)=>a+b,0)/intervals.length);
    metrics.beat=err;
-   add('节奏',events.length+' 个短音 · '+err+' ms','相邻起音与 1 秒间隔的平均差。'+(err>120?'跟着亮点，每拍唱一次，音与音分开。':'继续保持每秒一拍。'),events[0],err>120||events.length!==5,false,[events.length/5,err/150]);
+   const incomplete=phrases.some(gs=>gs.length!==5);
+   add('节奏',attacks.length+' 个短音 · '+err+' ms','组内起音与 1 秒间隔的平均差。'+(incomplete?'每组唱 5 个短音，音与音分开。':err>120?'跟着亮点，每拍唱一次。':'继续保持每秒一拍。'),attacks[0][0].t,err>120||incomplete,false,[attacks.length/expected,err/150]);
    const jumps=attacks.map(g=>Math.abs(g[0].midi-med(g.map(midi)))*100);
    const big=jumps.filter(x=>x>50).length;
-   add('起音',big+' 次音头偏移','比较起音和同一短音的中间音高。偏差超过半音时，先哼一下再起音。',events[jumps.indexOf(Math.max(...jumps))],big>=2,true,[big/attacks.length]);
+   add('起音',big+' 次音头偏移','比较起音和同一短音的中间音高。偏差超过半音时，先哼一下再起音。',attacks[jumps.indexOf(Math.max(...jumps))][0].t,big>=2,true,[big/attacks.length]);
  }else{
-   missing('节奏','看亮点分开唱 5 个短「啊」，中间留空。');
+   missing('节奏','看亮点，每组分开唱 5 个短「啊」。');
    missing('起音','短音没有清楚分开，暂不判断。',true);
  }
- const sweep=windowAt(12.9,17.97),gv=sweep.filter(valid);
- const span=gv.length?spread(gv.map(midi)):0;
- const glide=vocalCues(sweep).glide;
- if(gv.length>=32&&span>=2.5){
-   const lowPart = gv.slice(0, Math.max(6, Math.floor(gv.length * 0.35)));
-   const highPart = gv.slice(Math.floor(gv.length * 0.65));
+ const slides=plan.slides.map(([a,b],i)=>{
+   const sweep=windowAt(a-.1,b-.03),gv=sweep.filter(valid);
+   const span=gv.length?spread(gv.map(midi)):0;
+   if(gv.length<32||span<2.5)return null;
+   const glide=vocalCues(sweep).glide;
+   const notes = i ? gv.slice().reverse() : gv;
+   const lowPart = notes.slice(0, Math.max(6, Math.floor(gv.length * 0.35)));
+   const highPart = notes.slice(Math.floor(gv.length * 0.65));
    const lowH1H2 = lowPart.map(f=>f.h1h2Db).filter(Number.isFinite);
    const highH1H2 = highPart.map(f=>f.h1h2Db).filter(Number.isFinite);
    const h1h2Flip = lowH1H2.length && highH1H2.length ? +(med(highH1H2) - med(lowH1H2)).toFixed(1) : 0;
@@ -293,19 +340,23 @@ function assess(frames){
      : flipEvent
        ? `声区翻薄 · H1-H2 +${h1h2Flip} dB`
        : '衔接平滑 · 跨度 '+span.toFixed(1)+' 半音';
-   add('换声 · 滑音',info,(event||flipEvent)?'回听高音衔接处是否突然变虚或断层。把音量收轻 30%，用「呜」提前混入头声滑过。':'上行滑音跨度 '+span.toFixed(1)+' 半音，声区衔接较平滑，未见明显断层翻假声。',event?glide.timestampSec+.35:gv[Math.floor(gv.length*0.6)].t,Boolean(event||flipEvent),false,[span/12,(glide?.gapMs||0)/160,(glide?.step||0)/2,(glide?.drop||0)/6]);
-   add('喉位 · 上行稳定度',
-     larynxTight ? `高音偏紧${f2Rise > 220 ? ` · F2 +${f2Rise} Hz` : ''}` : healthyRing ? '喉位松弛 · 明亮聚能' : '喉位整体平稳',
-     larynxTight
-       ? '上行高音时共振峰上漂或宽带偏刺，提示喉位上提挤卡。用轻微“哭泣”表情打开喉咙，声音再轻 30%。'
-       : '上行同元音滑唱中共振峰与频谱聚焦较稳定，未见明显挤卡硬顶。',
-     highPart[0].t, larynxTight, false);
- }else{
-   missing('换声 · 滑音','用「呜」从舒服的低音慢慢滑高，不需要冲到极限。');
-   missing('喉位 · 上行稳定度','完成上行滑音即可实时测算共振峰与喉位稳定度。');
- }
- const hum=voiced(19.15,20.92),open=voiced(21.22,23.85);
- if(hum.length>=12&&open.length>=12){
+   return {label:i?'下行':'上行',index:i,info,flag:!!(event||flipEvent),at:event?glide.timestampSec+.35:gv[Math.floor(gv.length*.6)].t,
+     features:[span/12,(glide?.gapMs||0)/160,(glide?.step||0)/2,(glide?.drop||0)/6],
+     highAt:highPart[0].t,larynxTight,healthyRing,f2Rise};
+ }).filter(Boolean);
+ const focus=slides.find(g=>g.flag)||slides[0];
+ if(focus){
+   add('换声 · 滑音',focus.label+' · '+focus.info,focus.flag?'回听'+focus.label+'时声音是否突然变虚或断开。收轻音量，用「呜」平稳滑过。':slides.length<plan.slides.length?'只识别到一组滑音。听提示，先上滑，换气后再下滑。':'回听滑音的衔接，试着让音量也保持平稳。',focus.at,focus.flag,false,focus.features);
+ }else missing('换声 · 滑音','用「呜」从舒服的低音慢慢滑高，不需要冲到极限。');
+ const rising=slides.find(g=>g.index===0);
+ if(rising){
+   const {larynxTight,f2Rise,healthyRing}=rising;
+   add('喉位 · 上行稳定度',larynxTight?'高音可能偏紧'+(f2Rise>220?' · F2 +'+f2Rise+' Hz':''):healthyRing?'高音较明亮':'音色变化较小',
+     larynxTight?'上行音色变化较大，轻声滑过同一段，留意是否有挤压感。':'回听高音是否放松。录音中的音色只能提供线索，不能直接确定喉位。',rising.highAt,larynxTight,false);
+ }else missing('喉位 · 上行稳定度','请用同一个元音从低往高滑唱，再比较音色。');
+ const pairs=plan.hums.map(t=>{
+   const hum=voiced(t+.15,t+1.92),open=voiced(t+2.22,t+4.85);
+   if(hum.length<12||open.length<12)return null;
    const diff=med(open.map(midi))-med(hum.map(midi));
    const center=g=>med(g.map(f=>f.centroidHz).filter(v=>v>0));
    const sfMed=g=>{const xs=g.map(f=>f.singersFormantDb).filter(Number.isFinite);return xs.length?+med(xs).toFixed(1):null};
@@ -316,49 +367,79 @@ function assess(frames){
    const resDropped = matched && ((openSf !== null && openSf < -25.5) || shift < -120);
    const resSpread = matched && (openFocus !== null && openFocus < 1.2 && shift > 450);
    const resLabel = !matched ? '需同音复唱'
-     : resDropped ? `开口掉暗 · 3kHz芯 ${openSf ?? '—'} dB`
+     : resDropped ? `开口偏暗 · 3 kHz ${openSf ?? '—'} dB`
      : resSpread ? '开口偏扁发散'
-     : `面罩连贯 · 3kHz芯 ${openSf ?? '—'} dB`;
+     : `开口较连贯 · 3 kHz ${openSf ?? '—'} dB`;
    const resTip = !matched
      ? '开口时保持原来的音高，再听音色有没有明显改变。'
      : resDropped
-       ? '从「嗯」张口转「啊」时高频芯掉下去了（掉回嗓子眼）。保持声音位置挂在鼻梁上再轻轻张嘴。'
+       ? '从「嗯」转「啊」时，音色有变暗的迹象。保持声音位置挂在鼻梁上再轻轻张嘴。'
        : resSpread
          ? '张口后声音横向变扁发刺。下巴自然向下松开，保持竖向腔体空间。'
-         : '哼鸣到开口共鸣衔接顺畅，声音位置成功保留在面罩高位置。';
-   add('共鸣 · 嗯转啊', resLabel, resTip, 20.95, !matched || resDropped || resSpread, false, [diff, Number.isFinite(shift)?shift/800:0]);
- }else missing('共鸣 · 嗯转啊','在同一个音上先哼「嗯」，再慢慢张口唱「啊」。');
- const windows=[25,26,27,28,29].map(t=>voiced(t+.14,t+.9));
+         : '从哼鸣到开口的音色过渡较连贯。再试一次，保持同样的音高。';
+   return {at:t+1.95,resLabel,resTip,matched,flag:resDropped||resSpread,features:[diff,Number.isFinite(shift)?shift/800:0]};
+ }).filter(Boolean);
+ const pair=pairs.find(p=>p.flag)||pairs.find(p=>p.matched)||pairs[0];
+ if(pair)add('共鸣 · 嗯转啊',pair.resLabel,pair.resTip,pair.at,!pair.matched||pair.flag,false,pair.features);
+ else missing('共鸣 · 嗯转啊','在同一个音上先哼「嗯」，再慢慢张口唱「啊」。');
+ const windows=Array.from({length:5},(_,i)=>{
+   const t=plan.vowels+i*plan.vowelSeconds;
+   return voiced(t+.14,t+plan.vowelSeconds-.1);
+ });
  const activeVowels = windows.filter(group=>group.length>=7);
  const n=activeVowels.length;
  if(n){
    const vowelSf = activeVowels.map(g=>{const xs=g.map(f=>f.singersFormantDb).filter(Number.isFinite);return xs.length?med(xs):null}).filter(Number.isFinite);
    const sfSpread = vowelSf.length>=3 ? +(Math.max(...vowelSf)-Math.min(...vowelSf)).toFixed(1) : null;
-   add('咬字与元音统一', n+' / 5 段'+(sfSpread!=null?` · 共鸣差 ${sfSpread} dB`:''), sfSpread!=null&&sfSpread>9?'不同元音之间明暗落差较大，唱 e/i 别挤扁、唱 o/u 别闷回喉咙，保持统一共鸣管道。':'五个元音发声清晰、共鸣管道相对统一，保持同一位置连唱歌词。',25,sfSpread!=null&&sfSpread>9,true);
+   add('咬字与元音统一', n+' / 5 段'+(sfSpread!=null?` · 共鸣差 ${sfSpread} dB`:''), sfSpread!=null&&sfSpread>9?'不同元音之间明暗落差较大，唱 e/i 别挤扁、唱 o/u 别闷回喉咙，保持统一共鸣管道。':(n<5?'有些元音未识别到，跟随亮起的元音，每个唱两秒。':'五段都有声音。回听元音切换时音色是否一致。'),plan.vowels,sfSpread!=null&&sfSpread>9,true);
  } else missing('咬字与元音统一','跟着五个元音依次唱，避免伴奏干扰。',true);
- const main=cards.find(c=>c.flag),count=cards.filter(c=>c.at!=null).length;
- return {cards,extra,metrics,headline:main?'先练'+main.tag:count<5?'已测到 '+count+' / 5 段':'五段已完成',
-   advice:main?main.tip:count===0?'没有捕捉到足够清晰的人声。检查麦克风，戴耳机再试一次。':count<5?cards.find(c=>c.at==null).tip:'回听你最想改善的一段，换成歌词再试一次。'};
+ const main=cards.find(c=>c.flag);
+ const sections=[cards[0],cards[2],cards[3],cards[5],extra.at(-1)];
+ const count=sections.filter(c=>c.at!=null).length;
+ return {seconds:plan.seconds,cards,extra,metrics,headline:main?'先练'+main.tag:count<5?'已测到 '+count+' / 5 段':'五段已完成',
+   advice:main?main.tip:count===0?'没有捕捉到足够清晰的人声。检查麦克风，戴耳机再试一次。':count<5?sections.find(c=>c.at==null).tip:'回听你最想改善的一段，换成歌词再试一次。'};
 }
-
 const $=id=>root.getElementById(id);
 const tasks=[
- ['听音模唱','听完唱「啊」4 秒','#a18cff','M4 12h3l3-8 4 16 3-8h3','先听参考音','先听，可高或低一个八度','啊——','跟着刚才的音，平稳唱满 4 秒'],
- ['跟拍短音','每拍一个短「啊」','#5ddbd0','M4 10v4m5-9v14m6-12v10m5-7v4','换气','每亮一格，唱一个短「啊」','啊 · 啊 · 啊 · 啊 · 啊','一秒一拍，短音之间留空'],
- ['向上滑音','用「呜」从低滑到高','#75adff','M3 18c10 0 7-12 18-12M16 3l5 3-3 5','换气','从舒服的低音开始','呜 ↗','慢慢滑高，保持连贯，不用冲高音'],
- ['哼鸣开口','同一个音「嗯」转「啊」','#f18bbe','M3 12q4-11 9 0t9 0M3 16q4-11 9 0t9 0','换气','先闭口哼，再张口唱','嗯——','闭口轻哼，保持音高'],
- ['连唱元音','a　e　i　o　u','#ffb67b','M4 17V7m4 13V4m4 13V7m4 8V9m4 5v-4','换气','跟着亮起的元音唱','a','每秒一个元音，保持同一个音高']
+ ['听音模唱','听完唱「啊」约 8 秒','#a18cff','M4 12h3l3-8 4 16 3-8h3','先听参考音','先听，可高或低一个八度','啊——','跟着参考音平稳唱，气不够就停'],
+ ['跟拍短音','每拍唱「啊」，共两组','#5ddbd0','M4 10v4m5-9v14m6-12v10m5-7v4','换气','每亮一格，唱一个短「啊」','啊 · 啊 · 啊 · 啊 · 啊','一秒一拍，短音之间留空'],
+ ['上下滑音','用「呜」先上滑，再下滑','#75adff','M3 18c10 0 7-12 18-12M16 3l5 3-3 5','换气','从舒服的低音开始','呜 ↗','慢慢滑高，保持连贯，不用冲高音'],
+ ['哼鸣开口','「嗯」转「啊」，共两组','#f18bbe','M3 12q4-11 9 0t9 0M3 16q4-11 9 0t9 0','换气','先闭口哼，再张口唱','嗯——','闭口轻哼，保持音高'],
+ ['连唱元音','a　e　i　o　u','#ffb67b','M4 17V7m4 13V4m4 13V7m4 8V9m4 5v-4','换气','跟着亮起的元音唱','a','每个元音两秒，保持同一个音高']
 ];
 $('road').innerHTML=tasks.map(([name,line,color,d])=>'<div class="task"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="'+color+'" fill="none" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg><strong>'+name+'</strong><span>'+line+'</span></div>').join('');
 $('meter').innerHTML='<i></i>'.repeat(14);
 let lastCue='',volume=0;
 function promptAt(t){
- const i=Math.min(4,Math.floor(t/6)),s=t-i*6,task=tasks[i],prep=s<(i?1:2),n=Math.floor(s)-1;
- let title=task[prep?4:6],sub=task[prep?5:7],pills=[];
- if(i===1||i===4)pills=i===1?['1','2','3','4','5']:['a','e','i','o','u'];
- if(!prep&&i===4)title=pills[Math.min(n,4)];
- if(i===3&&s>=3){title='啊——';sub='慢慢张口，音高不变'}
- return {i,prep,title,sub,pills,n};
+ const i=Math.min(tasks.length-1,Math.floor(t/PLAN.step)),task=tasks[i];
+ const round=t-i*PLAN.step>=6?1:0;
+ let prep=false,n=-1,pills=[],title=task[6],sub=task[7],repeat='';
+ if(i===0){
+   prep=t<PLAN.hold[0];
+   if(t>=PLAN.hold[1]){title='放松';sub='停下来，准备跟拍短音'}
+ }else if(i===1){
+   n=Math.floor(t-PLAN.beats[round]);prep=n<0;
+   pills=['1','2','3','4','5'];
+ }else if(i===2){
+   prep=t<PLAN.slides[round][0];
+   if(round){
+     title='呜 ↘';sub='从舒服的高音，慢慢滑回低音';
+   }
+ }else if(i===3){
+   const elapsed=t-PLAN.hums[round];prep=elapsed<0;
+   if(elapsed>=2){title='啊——';sub='慢慢张口，音高不变'}
+ }else{
+   n=Math.min(4,Math.floor((t-PLAN.vowels)/PLAN.vowelSeconds));prep=n<0;
+   pills=['a','e','i','o','u'];title=pills[n];
+ }
+ if(prep){
+   title=task[4];sub=task[5];
+   if(i===2&&round)sub='准备从高往低滑';
+ }
+ if(i>=1&&i<=3)repeat=' · 第 '+(round+1)+' 组';
+ const next=i===4?'唱完自动生成报告':repeat&&!round?
+   (i===2?'接下来 · 换气后向下滑':'接下来 · 换气后再唱一组'):'接下来 · '+tasks[i+1][1];
+ return {i,prep,title,sub,pills,n,repeat,next};
 }
 function draw(t=0){
  const canvas=$('surface'),w=canvas.clientWidth,h=canvas.clientHeight;
@@ -379,37 +460,37 @@ function draw(t=0){
  }
 }
 function guide(t){
- const {i,prep,title,sub,pills,n}=promptAt(t);
- $('count').textContent=Math.ceil(30-t);$('unit').textContent='秒后完成';
- $('arc').setAttribute('stroke-dasharray',((30-t)*100/30)+' 100');
- Array.from($('progress').children).forEach((e,j)=>e.style.setProperty('--done',Math.min(100,Math.max(0,(t/6-j)*100))+'%'));
- const k=[i,title,n].join();
+ const {i,prep,title,sub,pills,n,repeat,next}=promptAt(t);
+ $('count').textContent=Math.ceil(PLAN.seconds-t);$('unit').textContent='秒后完成';
+ $('arc').setAttribute('stroke-dasharray',((PLAN.seconds-t)*100/PLAN.seconds)+' 100');
+ Array.from($('progress').children).forEach((e,j)=>e.style.setProperty('--done',Math.min(100,Math.max(0,(t/PLAN.step-j)*100))+'%'));
+ const k=[i,title,n,repeat].join();
  if(k!==lastCue){
-  lastCue=k;$('liveTag').textContent=(i+1)+' / 5　'+tasks[i][0];
+  lastCue=k;$('liveTag').textContent=(i+1)+' / 5　'+tasks[i][0]+repeat;
   if($('cue').textContent!==title)$('cue').textContent=title;
   $('cue').style.color=prep?'#ffce98':tasks[i][2];$('subcue').textContent=sub;
-  $('next').textContent=i===4?'唱完自动生成报告':'接下来 · '+tasks[i+1][1];
+  $('next').textContent=next;
   $('beats').innerHTML=pills.map((v,j)=>'<span class="'+(!prep&&j===n?'active':'')+'">'+v+'</span>').join('');
  }
  Array.from($('meter').children).forEach((el,j)=>el.classList.toggle('hot',j<volume*14));draw(t);
 }
 let previous=null,activeURL='',audioFile,clipUntil=0;
-function clipBounds(at){
- const base=Math.floor(at/6)*6;
- return [Math.max(base,at-.55),Math.min(base+6,Math.max(at+2.2,base+5.95))];
-}
+let reportPlan=PLAN;
 function preview(at){
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
- const p=$('listen');p.pause();const [a,b]=clipBounds(at);p.currentTime=a;clipUntil=b;
+ const p=$('listen');p.pause();const [a,b]=clipBounds(at,reportPlan);p.currentTime=a;clipUntil=b;
  p.play().catch(()=>{clipUntil=0});
 }
 $('listen').ontimeupdate=()=>{if(clipUntil&&$('listen').currentTime>=clipUntil){clipUntil=0;$('listen').pause()}};
 $('listen').addEventListener('pointerdown',()=>clipUntil=0);
-$('listen').addEventListener('seeking',()=>{if(clipUntil&&$('listen').currentTime<clipUntil-6.5)clipUntil=0});
+$('listen').addEventListener('seeking',()=>{if(clipUntil&&$('listen').currentTime<clipUntil-reportPlan.step-.55)clipUntil=0});
 function button(text,fn,cls=''){
  const b=document.createElement('button');b.className=cls;b.textContent=text;b.onclick=fn;return b
 }
 function renderTest(r,file){
+ const plan=r.seconds===30?LEGACY_PLAN:PLAN;
+ if(reportPlan!==plan)previous=null;
+ reportPlan=plan;
  $('test').hidden=true;$('score').hidden=false;$('detailPanel').open=false;
  $('priority').textContent=r.headline;$('advice').textContent=r.advice;
  clipUntil=0;if(activeURL)URL.revokeObjectURL(activeURL);
@@ -434,14 +515,13 @@ function renderTest(r,file){
 function ready(){
  $('listen').pause();$('score').hidden=true;$('test').hidden=false;
  $('intro').hidden=$('ready').hidden=false;$('live').hidden=$('during').hidden=true;
- $('test').classList.remove('running');$('start').disabled=false;$('startLabel').textContent='开始体检';
- $('count').textContent='30';$('unit').textContent='秒';$('arc').setAttribute('stroke-dasharray','100 100');
+ $('test').classList.remove('running');$('start').disabled=false;$('startLabel').textContent='开始检测';
+ $('count').textContent=PLAN.seconds;$('unit').textContent='秒';$('arc').setAttribute('stroke-dasharray','100 100');
  if($('mode'))$('mode').hidden=false;
  lastCue='';volume=0;draw();scrollTop();
 }
 $('again').onclick=()=>{ready();$('start').focus({preventScroll:true})};
 window.addEventListener('resize',()=>draw());draw();
-
 function toWav(x,sr){
  const buf=new ArrayBuffer(44+x.length*2),d=new DataView(buf);
  const word=(at,s)=>Array.from(s).forEach((l,i)=>d.setUint8(at+i,l.charCodeAt(0)));
@@ -449,7 +529,7 @@ function toWav(x,sr){
  [[4,36+x.length*2],[16,16],[24,sr],[28,2*sr],[40,2*x.length]].forEach(([i,v])=>d.setUint32(i,v,true));
  [[20,1],[22,1],[32,2],[34,16]].forEach(([i,v])=>d.setUint16(i,v,true));
  for(let i=0;i<x.length;i++)d.setInt16(44+2*i,Math.max(-1,Math.min(x[i],1))*32767,true);
- return new File([buf],'VocoFix-30s-'+Date.now()+'.wav',{type:'audio/wav'});
+ return new File([buf],'VocoFix-'+PLAN.seconds+'s-'+Date.now()+'.wav',{type:'audio/wav'});
 }
 function reference(ctx,time){
  const mobile = (typeof navigator !== 'undefined' && (/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) ||
@@ -506,7 +586,7 @@ async function complete(s){
  $('abort').hidden=true;$('cue').textContent='正在分析';$('subcue').textContent='整理五段录音…';$('count').textContent='0';
  await new Promise(resolve=>setTimeout(resolve,60));
  try{
-   const frames=C.scanRecording({sampleRate:sr,length:x.length,numberOfChannels:1,getChannelData:()=>x},Y.detectPitchYIN);
+   const frames=C.scanRecording({sampleRate:sr,length:x.length,numberOfChannels:1,getChannelData:()=>x},Y.detectPitchYIN,PLAN.seconds);
    renderTest(assess(frames),toWav(x,sr));
    if($('mode'))$('mode').hidden=false;
  }catch(e){ready();$('error').textContent='本次分析没有完成，请重新测试。'}
@@ -570,7 +650,7 @@ $('start').onclick=async()=>{
   await resume;if(session!==s)return;
   if(ctx.state!=='running')await ctx.resume();
   if(session!==s)return;
-  const sr=ctx.sampleRate;s.samples=new Float32Array(30*sr);
+  const sr=ctx.sampleRate;s.samples=new Float32Array(PLAN.seconds*sr);
   let first=null,end=0;
   function receive(x,at){
    if(session!==s)return;
@@ -581,8 +661,8 @@ $('start').onclick=async()=>{
     $('ready').hidden=$('intro').hidden=true;$('live').hidden=$('during').hidden=$('abort').hidden=false;
     $('test').classList.add('running');scrollTop();
     guide(0);clearTimeout(s.watch);
-    s.watch=setTimeout(()=>{if(s===session)cancelCheck('录音中断，请保持页面在前台再试。')},34000);
-    s.paint=setInterval(()=>guide(Math.min(29.999,Math.max(0,ctx.currentTime-first/sr))),50);
+    s.watch=setTimeout(()=>{if(s===session)cancelCheck('录音中断，请保持页面在前台再试。')},(PLAN.seconds+4)*1000);
+    s.paint=setInterval(()=>guide(Math.min(PLAN.seconds-.001,Math.max(0,ctx.currentTime-first/sr))),50);
    }
    const offset=at-first,from=Math.max(0,-offset),to=Math.min(x.length,s.samples.length-offset);
    if(offset>end+sr*.15){cancelCheck('声音输入中断，请重新测一次。');return}
@@ -601,7 +681,7 @@ $('start').onclick=async()=>{
   s.src.connect(s.node).connect(mute).connect(ctx.destination);
   stream.getAudioTracks()[0].onended=()=>{if(session===s)cancelCheck('麦克风已断开，请重试。')};
  }catch(e){
-  if(session===s)cancelCheck(e.name==='NotAllowedError'?'请在网站设置中允许麦克风，然后再点开始体检。':'麦克风无法启动，请关闭其他录音应用，在 Safari 或 Chrome 中重试。');
+  if(session===s)cancelCheck(e.name==='NotAllowedError'?'请在网站设置中允许麦克风，然后再点开始检测。':'麦克风无法启动，请关闭其他录音应用，在 Safari 或 Chrome 中重试。');
  }
 };
 
