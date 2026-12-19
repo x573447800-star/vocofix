@@ -1714,7 +1714,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开检测…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=148');
+      const {mountVoiceCheck}=await import('./check30.js?v=150');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){

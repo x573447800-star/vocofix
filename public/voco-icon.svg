@@ -6,12 +6,12 @@
       <stop offset="1" stop-color="#0b0b0d"/>
     </linearGradient>
     <radialGradient id="warmth" cx="53%" cy="61%" r="51%">
-      <stop stop-color="#ff5b30" stop-opacity=".11"/>
+      <stop stop-color="#ff5b30" stop-opacity=".14"/>
       <stop offset="1" stop-color="#ff5b30" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect width="42" height="42" fill="url(#studio)"/>
-  <rect width="42" height="42" fill="url(#warmth)"/>
+  <rect width="42" height="42" rx="10" fill="url(#studio)"/>
+  <rect width="42" height="42" rx="10" fill="url(#warmth)"/>
   <g fill="none" stroke-width="4" stroke-linecap="round" transform="translate(8.61 4) skewX(-12)">
     <path stroke="#ffb770" d="M4 15v6"/>
     <path stroke="#ff8543" d="M10 9v17"/>

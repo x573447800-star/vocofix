@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="149" lang="zh-CN" class="dark">
+<html data-build="150" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#101011" />
-  <link rel="manifest" href="./manifest.json?v=149" />
+  <link rel="manifest" href="./manifest.json?v=150" />
   <link rel="preload" as="image" href="./voice-stage.jpg">
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="Free pitch tracking, vocal warm-ups and backing track practice. 在线音高检测、钢琴练声与伴奏跟唱。" />
@@ -23,8 +23,8 @@
   <meta name="twitter:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta name="twitter:description" content="Free pitch tracking, vocal warm-ups and backing track practice. 在线音高检测、钢琴练声与伴奏跟唱。" />
   <meta name="twitter:image" content="https://x573447800-star.github.io/vocofix/og-cover.jpg" />
-  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=149" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-149.png" />
+  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=150" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-150.png" />
   <link rel="stylesheet" href="./layout.css?v=128" />
   <style>
     :root {
@@ -523,10 +523,18 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6">
       <div class="h-14 flex items-center justify-between gap-2">
         <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 cursor-pointer">
-          <svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="4">
- <g transform="translate(4 0) skewX(-12)">
- <path stroke="#ffb770" d="M4 15v6"/><path stroke="#ff8543" d="M10 9v17"/><path stroke="#ff5b30" d="M16 4v26"/><path stroke="#ff6550" d="M22 8v16"/><path stroke="#ff9272" d="M28 13v6"/>
- </g></svg>
+          <svg viewBox="0 0 42 42" aria-hidden="true">
+            <defs>
+              <linearGradient id="vfBrandBg" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#242326"/><stop offset="0.58" stop-color="#131315"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+              <radialGradient id="vfBrandGlow" cx="53%" cy="61%" r="51%"><stop stop-color="#ff5b30" stop-opacity=".16"/><stop offset="1" stop-color="#ff5b30" stop-opacity="0"/></radialGradient>
+            </defs>
+            <rect width="42" height="42" rx="10" fill="url(#vfBrandBg)"/>
+            <rect width="42" height="42" rx="10" fill="url(#vfBrandGlow)"/>
+            <rect x="0.5" y="0.5" width="41" height="41" rx="9.5" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1"/>
+            <g fill="none" stroke-linecap="round" stroke-width="4" transform="translate(8.61 4) skewX(-12)">
+              <path stroke="#ffb770" d="M4 15v6"/><path stroke="#ff8543" d="M10 9v17"/><path stroke="#ff5b30" d="M16 4v26"/><path stroke="#ff6550" d="M22 8v16"/><path stroke="#ff9272" d="M28 13v6"/>
+            </g>
+          </svg>
           <span class="font-bold tracking-tight text-lg text-white">VocoFix</span>
         </button>
 
@@ -588,7 +596,7 @@
     <!-- ==================== TAB 1: 声音分析 ==================== -->
     <section id="diagPanel" class="space-y-6">
 
-      <a href="./check30.html?v=149" id="vfCheck30" aria-haspopup="dialog">
+      <a href="./check30.html?v=150" id="vfCheck30" aria-haspopup="dialog">
         <img id="stageArtwork" src="./voice-stage.jpg" width="1600" height="640" alt="" fetchpriority="high" />
         <span class="checkCopy">
           <b data-zh="60 秒声音检测" data-en="60s Voice Check">60 秒声音检测</b>
@@ -1084,7 +1092,7 @@
     <div class="studio-card rounded-3xl max-w-sm w-full p-7 relative">
       <button id="closeInstallModalBtn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer">&times;</button>
       <div class="flex items-center gap-3 mb-4">
-        <img src="./apple-touch-icon-149.png" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
+        <img src="./apple-touch-icon-150.png" alt="VocoFix" class="w-12 h-12 rounded-2xl shrink-0" />
         <div>
           <div class="font-semibold text-base text-white">VocoFix App</div>
           <div data-i18n="install_modal_sub" class="text-xs text-zinc-400">全屏无地址栏 · 支持断网练声</div>
@@ -1101,6 +1109,6 @@
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
   <dialog id="vfCheckDialog" aria-label="60 秒声音检测"><div id="vfCheckHost"></div></dialog>
-  <script type="module" src="./app.js?v=148"></script>
+  <script type="module" src="./app.js?v=150"></script>
 </body>
 </html>
