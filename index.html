@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="150" lang="zh-CN" class="dark">
+<html data-build="151" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="VocoFix" />
   <meta id="metaThemeColor" name="theme-color" content="#101011" />
-  <link rel="manifest" href="./manifest.json?v=150" />
+  <link rel="manifest" href="./manifest.json?v=151" />
   <link rel="preload" as="image" href="./voice-stage.jpg">
   <meta property="og:title" content="VocoFix — Sing a Phrase, See Your Voice" />
   <meta property="og:description" content="Free pitch tracking, vocal warm-ups and backing track practice. 在线音高检测、钢琴练声与伴奏跟唱。" />
@@ -515,7 +515,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=148"></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=151"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -811,17 +811,30 @@
 
       </section>
 
-      <!-- SUB 2: 键盘 (1:1 复刻参考站 4 档音域 + 25 键 + 跟唱测音准 + 钢琴练声曲) -->
+      <!-- SUB 2: 键盘 (4 档音域 + 4 款专业钢琴音色切换 + 真钢琴物理延音踏板开关 + 25 键 + 跟唱测音准) -->
       <section id="keyboardPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-5 text-center">
         <div class="grandCover">
-          <button type="button" id="grandStatus" disabled data-zh="正在加载钢琴采样" data-en="Loading piano samples">正在加载钢琴采样</button>
+          <div class="grandHeaderRow">
+            <button type="button" id="grandStatus" data-zh="正在加载钢琴采样" data-en="Loading piano samples">正在加载钢琴采样</button>
+            <span id="grandSampleHint" class="grandSampleHint" data-zh="真实采样" data-en="Real Samples">真实采样</span>
+          </div>
+          <div id="pianoToneBar" class="pianoToneBar" role="radiogroup" aria-label="钢琴音色 / Piano Tone">
+            <button type="button" data-tone="grand" role="radio" aria-checked="true" class="piano-tone-btn is-active" data-zh="原声大钢琴" data-en="Acoustic Grand">原声大钢琴</button>
+            <button type="button" data-tone="felt" role="radio" aria-checked="false" class="piano-tone-btn" data-zh="暖音毡琴" data-en="Warm Felt">暖音毡琴</button>
+            <button type="button" data-tone="bright" role="radio" aria-checked="false" class="piano-tone-btn" data-zh="明亮舞台钢" data-en="Bright Stage">明亮舞台钢</button>
+            <button type="button" data-tone="epiano" role="radio" aria-checked="false" class="piano-tone-btn" data-zh="温暖电钢" data-en="Electric Piano">温暖电钢</button>
+          </div>
           <div id="freePianoActiveNote" aria-live="polite">25 键 · 点击琴键听音</div>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-2">
+        <div class="freePianoControls flex flex-wrap items-center justify-center gap-2">
           <button type="button" data-base="36" class="free-piano-range-btn px-4 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-mono font-semibold transition cursor-pointer">C1–C3</button>
           <button type="button" data-base="48" class="free-piano-range-btn sub-pill-active px-4 py-2 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-mono font-semibold transition cursor-pointer">C2–C4</button>
           <button type="button" data-base="60" class="free-piano-range-btn px-4 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-mono font-semibold transition cursor-pointer">C3–C5</button>
           <button type="button" data-base="72" class="free-piano-range-btn px-4 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-mono font-semibold transition cursor-pointer">C4–C6</button>
+          <button type="button" id="freePianoSustainBtn" role="switch" aria-checked="false" class="free-piano-sustain-btn px-4 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" title="踩下/松开延音踏板（电脑端可按住空格键）">
+            <span class="sustain-dot" aria-hidden="true"></span>
+            <span id="freePianoSustainText">延音 关</span>
+          </button>
         </div>
 
         <div id="freePianoKeysContainer" class="overflow-x-auto rounded-2xl studio-well p-1.5"></div>
@@ -856,10 +869,14 @@
         </div>
       </section>
 
-      <!-- SUB 4: 练声曲 (1:1 复刻参考站最新完整版：默认首屏展示 + 高八度精准圆点 + 录音核对起调联动) -->
+      <!-- SUB 4: 练声曲 (1:1 复刻参考站最新完整版：默认首屏展示 + 高八度精准圆点 + 录音核对起调联动 + 同步钢琴音色) -->
       <section id="scalesPanel" class="studio-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 data-i18n="drill_card_title" class="text-xl font-bold text-white">钢琴练声曲</h3>
+          <button type="button" id="drillToneBadge" class="drill-tone-badge px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" title="点击切换练声曲钢琴音色">
+            <span class="tone-dot" aria-hidden="true"></span>
+            <span id="drillToneBadgeText">原声大钢琴</span>
+          </button>
         </div>
 
         <div id="drillPatternTabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
@@ -1109,6 +1126,6 @@
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
   <dialog id="vfCheckDialog" aria-label="60 秒声音检测"><div id="vfCheckHost"></div></dialog>
-  <script type="module" src="./app.js?v=150"></script>
+  <script type="module" src="./app.js?v=151"></script>
 </body>
 </html>
