@@ -112,10 +112,7 @@ summary{color:#ffd5bc;padding:13px 0;cursor:pointer}
 #top .logo{font-weight:800;letter-spacing:-.7px}
 #ringWrap .dial{font-variant-numeric:tabular-nums}
 </style><div class="page">
-<div id="top"><a id="back" href="./?v=148#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="4">
- <g transform="translate(4 0) skewX(-12)">
- <path stroke="#ffb770" d="M4 15v6"/><path stroke="#ff8543" d="M10 9v17"/><path stroke="#ff5b30" d="M16 4v26"/><path stroke="#ff6550" d="M22 8v16"/><path stroke="#ff9272" d="M28 13v6"/>
- </g></svg>VocoFix</a>
+<div id="top"><a id="back" href="./?v=150#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 42 42" aria-hidden="true"><defs><linearGradient id="vfC30Bg" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#242326"/><stop offset="0.58" stop-color="#131315"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient><radialGradient id="vfC30Glow" cx="53%" cy="61%" r="51%"><stop stop-color="#ff5b30" stop-opacity=".16"/><stop offset="1" stop-color="#ff5b30" stop-opacity="0"/></radialGradient></defs><rect width="42" height="42" rx="10" fill="url(#vfC30Bg)"/><rect width="42" height="42" rx="10" fill="url(#vfC30Glow)"/><rect x="0.5" y="0.5" width="41" height="41" rx="9.5" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1"/><g fill="none" stroke-linecap="round" stroke-width="4" transform="translate(8.61 4) skewX(-12)"><path stroke="#ffb770" d="M4 15v6"/><path stroke="#ff8543" d="M10 9v17"/><path stroke="#ff5b30" d="M16 4v26"/><path stroke="#ff6550" d="M22 8v16"/><path stroke="#ff9272" d="M28 13v6"/></g></svg>VocoFix</a>
 <span class="privacy">本机分析</span></div>
 <main id="test">
 <div id="intro"><h1>60 秒声音检测</h1><p>跟着提示唱五小段，结束自动出报告</p></div>
