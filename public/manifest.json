@@ -7,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#081826",
-  "theme_color": "#081826",
+  "background_color": "#101011",
+  "theme_color": "#101011",
   "categories": [
     "music",
     "education",
@@ -32,7 +32,7 @@
     {
       "name": "60s Voice Check",
       "short_name": "Diagnosis",
-      "url": "./check30.html?v=147",
+      "url": "./check30.html?v=148",
       "icons": [
         {
           "src": "./icon-192.png?v=128",

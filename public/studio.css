@@ -1,25 +1,25 @@
-/* VocoFix • ocean */
+/* VocoFix — stage */
 :root,html.dark {
-  --bg-page:#081826; --bg-header:#081826ef; --bg-card:#10283b; --bg-card-2:#16354a;
-  --bg-well:#0a2031; --border-soft:#99d9ef26; --text-main:#f2fbff; --text-sub:#b4cedc;
-  --text-dim:#9cb9ca; --solid:#116fa0; --inverse:#fff; --quiet:#6cceef12;
-  --side:#0a1e2f; --side-text:#edfaff; --side-muted:#a4bfce; --nav-ink:#b4cfdd;
-  --hover:#123349; --selected:#164056; --nav-active:#fff; --nav-tint:#36e7d324;
-  --mint:#59e6d3; --mint-deep:#4edccb; --mint-ink:#032a33;
-  --tone1:#53e8da; --tone2:#7bbfff; --tone3:#68d9f3; --tone4:#76e3bc; --tone5:#ffbe83;
-  --bloom:#1876c51c; --rose:#10ac9912;
+  --bg-page:#101011; --bg-header:#101011f5; --bg-card:#1c1c1f; --bg-card-2:#252528;
+  --bg-well:#151517; --border-soft:#ffffff18; --text-main:#f7f6f5; --text-sub:#c7c5c7;
+  --text-dim:#a5a3a6; --solid:#e94f25; --inverse:#141110; --quiet:#ffffff0a;
+  --side:#111113; --side-text:#f5f4f4; --side-muted:#aaa9ac; --nav-ink:#aaa9ad;
+  --hover:#232326; --selected:#29292c; --nav-active:#fff; --nav-tint:#ff673e16;
+  --mint:#ff865b; --mint-deep:#ff7845; --mint-ink:#22110b;
+  --tone1:#ff7948; --tone2:#ffac75; --tone3:#ff8b5d; --tone4:#f89f96; --tone5:#ffca91;
+  --bloom:#ffffff00; --rose:#ffffff00;--frame:#050505;--wave:#646368;--note:#ff7242;
 }
 html.theme-light {
-  --bg-page:#f4f9fa; --bg-header:#f4f9faef; --bg-card:#fff; --bg-card-2:#eaf4f7;
-  --bg-well:#edf5f8; --border-soft:#13496424; --text-main:#102e43; --text-sub:#426174;
-  --text-dim:#526f7f; --solid:#066e8d; --inverse:#fff; --quiet:#217fa510;
-  --side:#eaf4f7; --side-text:#13334b; --side-muted:#486779; --nav-ink:#405f73;
-  --hover:#dfedf3; --selected:#d1eaf0; --nav-active:#043c52; --nav-tint:#008e971a;
-  --mint:#007371; --mint-deep:#006162; --mint-ink:#fff;
-  --tone1:#006e70; --tone2:#155fb3; --tone3:#006c8a; --tone4:#087654; --tone5:#a94d10;
-  --bloom:#8fcfff23; --rose:#58d4c317;
+  --bg-page:#f8f7f5; --bg-header:#f8f7f5f5; --bg-card:#fff; --bg-card-2:#efeeec;
+  --bg-well:#f5f3f0; --border-soft:#25180720; --text-main:#1b1918; --text-sub:#585554;
+  --text-dim:#706b68; --solid:#b83713; --inverse:#181210; --quiet:#2415060a;
+  --side:#f2f1ef; --side-text:#201f1e; --side-muted:#656260; --nav-ink:#666361;
+  --hover:#eae8e6; --selected:#e4e1de; --nav-active:#111; --nav-tint:#d3431415;
+  --mint:#af370c; --mint-deep:#a43010; --mint-ink:#fff;
+  --tone1:#b7340c; --tone2:#96400d; --tone3:#ac3b0e; --tone4:#b1274d; --tone5:#965317;
+  --bloom:#fff0; --rose:#fff0;--frame:#e4e1df;--wave:#b0a9a6;--note:#be3e11;
 }
-:root {--action:linear-gradient(112deg,#115fb6,#00758c 68%,#00796d)}
+:root {--action:linear-gradient(108deg,#ff9e60,#ff7547 55%,#ff674c)}
 #workArea {background:radial-gradient(ellipse 70% 470px at 12% 0%,var(--bloom),transparent),radial-gradient(ellipse 58% 410px at 100% 0%,var(--rose),transparent)}
 #workArea main {max-width:1024px;padding-top:clamp(22px,4vw,54px)}
 body .studio-header {border:0;backdrop-filter:none}
@@ -72,8 +72,8 @@ html #toolsPanel .scale-presets button:not(.sub-pill-active){color:var(--text-su
   #keyboardPanel .free-piano-range-btn {padding-inline:0;min-height:40px}
   #toolsPanel #freePianoKeysContainer > div {touch-action:pan-x}
 }
-#toolsPanel .piano-key-active {background:#54ecdc!important;color:#062f40!important;box-shadow:inset 0 -6px 0 #089aab}
-#toolsPanel .piano-key-active span {color:#062f40!important}
+#toolsPanel .piano-key-active {background:#ff945d!important;color:#261208!important;box-shadow:inset 0 -6px 0 #d34a19}
+#toolsPanel .piano-key-active span {color:#261208!important}
 #toolsPanel .score-step.pressed {color:var(--inverse);background:var(--solid);box-shadow:none}
 #toolsPanel #drillScoreBar {overflow:auto}
 #studioPanel .studio-card {border:0;background:transparent;padding:0}
@@ -98,7 +98,7 @@ html body .exercise-card:hover {border-color:var(--text-sub);transform:translate
 html.theme-light .exercise-card .ex-art {filter:saturate(1.35) brightness(.86);opacity:.68}
 .exercise-card .ex-tag {font-size:13px;margin:6px 0 22px;max-width:100%}
 .exercise-card .ex-meta {margin-top:auto}
-.exercise-card .ex-play {background:var(--c);color:#052334}
+.exercise-card .ex-play {background:var(--c);color:#200f0a}
 .exercise-card .ex-meta .font-mono {font:500 13px system-ui;font-variant-numeric:tabular-nums}
 #lessonSteps .current {background:var(--quiet)}
 #listenCheck {border-color:var(--text-main)}
@@ -196,7 +196,7 @@ html body .main-nav .nav-btn.top-tab-active {color:var(--tone);background:color-
 html body #statusDot:not(.bg-rose-500) {background:var(--tone1);box-shadow:0 0 0 4px color-mix(in srgb,var(--tone1) 12%,transparent)}
 html body .exercise-card {background:radial-gradient(ellipse at 100% 100%,var(--tint),transparent 86%),var(--bg-card)}
 html body .exercise-card:hover {border-color:var(--c)}
-html body .exercise-card .ex-play {background:var(--c);color:#052334}
+html body .exercise-card .ex-play {background:var(--c);color:#200f0a}
 #workArea #studioPanel [data-i18n=fx_t1_lbl] {color:var(--tone4)!important}
 #workArea #studioPanel [data-i18n=fx_t2_lbl] {color:var(--tone1)!important}
 #studioPanel input#fxReverb {--knob:var(--tone2)}
@@ -216,7 +216,7 @@ html body #workArea #studioPanel input[type=range]::-webkit-slider-thumb {backgr
 .take-report dl div:nth-child(3) dd {color:var(--tone3)}
 .take-report dl div:nth-child(4) dd {color:var(--tone4)}
 .take-report summary {color:var(--tone3)}
-.library-rows,.play-history-btn {box-shadow:0 10px 24px -14px #11649338}
+.library-rows,.play-history-btn {box-shadow:0 10px 24px -14px #120c0838}
 @media(max-width:680px){
   #brandHomeBtn svg {width:31px;height:31px}
   .record-head {padding:18px 16px}

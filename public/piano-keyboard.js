@@ -149,9 +149,103 @@ function keyboardBus(ctx) {
   return keyboardBuses.get(ctx);
 }
 
+// Salamander Grand Piano v3 by Alexander Holm (CC BY 3.0).
+// See piano-credits.txt for the source, license and changes to the excerpts.
+// Decoding never holds up a tap. The oscillator fallback is available offline
+// on first launch or if MP3 decoding is unsupported.
+let grandBank = null, grandLoad = null;
+function prepareGrand() {
+  if (grandLoad) return grandLoad;
+  const label = document.getElementById('grandStatus');
+  const update = (zh, en) => {
+    if (!label) return;
+    label.disabled = !en.includes('Retry');
+    label.dataset.zh = zh;
+    label.dataset.en = en;
+    label.textContent = isZh() ? zh : en;
+  };
+  update('正在加载钢琴采样', 'Loading piano samples');
+  grandLoad = (async () => {
+    const request = await fetch('./grand-148.bin');
+    if (!request.ok) throw Error('Missing piano bank');
+    const bytes = await request.arrayBuffer(), view = new DataView(bytes);
+    const Decoder = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const decoder = new Decoder(2, 128, 44100);
+    const bank = new Map();
+    let offset = 0;
+    // Each record contains the MP3 byte length, measured pitch drift in
+    // cents, and an excerpt of the original sample. C2 to C7 in minor thirds.
+    for (let root = 36; root <= 96; root += 3) {
+      const size = view.getUint32(offset, true), cents = view.getFloat32(offset + 4, true);
+      offset += 8;
+      if (!size || offset + size > bytes.byteLength || !(Math.abs(cents) < 50)) throw Error('Invalid sample');
+      const buffer = await decoder.decodeAudioData(bytes.slice(offset, offset + size));
+      offset += size;
+      if (buffer.duration < 2.65) throw Error('Incomplete sample');
+      const left = buffer.getChannelData(0), right = buffer.getChannelData(buffer.numberOfChannels - 1);
+      let peak = 0, onset = 0;
+      for (let i = 0; i < buffer.length; i++) peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+      if (!(peak > 0)) throw Error('Silent sample');
+      while (onset < buffer.length && Math.max(Math.abs(left[onset]), Math.abs(right[onset])) < peak * .028) onset++;
+      const start = Math.max(1, onset - Math.round(.004 * buffer.sampleRate));
+      bank.set(root, { left, right, start, cents, rate: buffer.sampleRate });
+    }
+    grandBank = bank;
+    update('原声大钢琴', 'Acoustic Grand');
+  })().catch(() => {
+    grandLoad = null;
+    update('合成钢琴 · 轻点重试', 'Synth piano · Retry');
+  });
+  return grandLoad;
+}
+
+function grandSample(ctx, midi, duration) {
+  const root = Math.round(midi / 3) * 3, raw = grandBank.get(root);
+  const rate = ctx.sampleRate;
+  const step = raw.rate / rate * 2 ** ((midi - root - raw.cents / 100) / 12);
+  const length = Math.min(Math.round(duration * rate), Math.floor((raw.left.length - 3 - raw.start) / step));
+  const buffer = ctx.createBuffer(2, length, rate);
+  const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+  const fade = Math.min(.52, duration * .33) * rate;
+  // Cubic interpolation for the adjacent semitones. Keep the perspective
+  // of the two microphones while making the image narrower on phones.
+  const interpolate = (a, i, t) => {
+    const p = a[i - 1], q = a[i], r = a[i + 1], s = a[i + 2];
+    return q + .5 * t * (r - p + t * (2*p - 5*q + 4*r - s + t * (3*(q-r) + s-p)));
+  };
+  let peak = 0;
+  for (let i = 0; i < length; i++) {
+    const pos = raw.start + i * step, k = Math.floor(pos);
+    const l = interpolate(raw.left, k, pos-k), r = interpolate(raw.right, k, pos-k);
+    const mid = (l+r)*.5, side = (l-r)*(mobilePlayback ? .26 : .40);
+    const edge = Math.min(i / (.004 * rate), (length - 1 - i) / fade);
+    const w = edge >= 1 ? 1 : .5 - .5 * Math.cos(Math.PI * edge);
+    left[i] = (mid + side) * w;
+    right[i] = (mid - side) * w;
+    peak = Math.max(peak, Math.abs(left[i]), Math.abs(right[i]));
+  }
+  const gain = (mobilePlayback ? .65 : .49) / Math.max(.0001, peak);
+  const remaining = new Float32Array(Math.ceil(length / 256));
+  let bound = 0;
+  for (let i = length - 1; i >= 0; i--) {
+    left[i] *= gain;
+    right[i] *= gain;
+    bound = Math.max(bound, Math.abs(left[i]), Math.abs(right[i]));
+    if ((i & 255) === 0) remaining[i >> 8] = bound;
+  }
+  return { buffer, remaining };
+}
+
 function keySample(ctx, bus, midi, duration) {
-  const id = midi + '/' + duration;
+  const sampled = grandBank && midi >= 36 && midi <= 96;
+  const id = (sampled ? 'grand/' : 'basic/') + midi + '/' + duration;
   if (bus.notes.has(id)) return bus.notes.get(id);
+  if (bus.notes.size >= 16) bus.notes.delete(bus.notes.keys().next().value);
+  if (sampled) {
+    const note = grandSample(ctx, midi, duration < 1 ? duration : 2.32);
+    bus.notes.set(id, note);
+    return note;
+  }
   const rate = ctx.sampleRate, n = Math.ceil(rate * duration);
   const buffer = ctx.createBuffer(1, n, rate);
   const data = buffer.getChannelData(0);
@@ -183,7 +277,6 @@ function keySample(ctx, bus, midi, duration) {
     bound = Math.max(bound, Math.abs(data[i]));
     if ((i & 255) === 0) remaining[i >> 8] = bound;
   }
-  if (bus.notes.size >= 24) bus.notes.delete(bus.notes.keys().next().value);
   const note = { buffer, remaining };
   bus.notes.set(id, note);
   return note;
@@ -376,6 +469,10 @@ function flashKey(keyMap, midi, ms = 260) {
 export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   // ======================== 1. 独立「键盘」（1:1 复刻参考站 C1–C3 / C2–C4 / C3–C5 / C4–C6 + 跟唱测音准） ========================
   const freeContainer = document.getElementById('freePianoKeysContainer');
+  const retry = document.getElementById('grandStatus');
+  retry?.addEventListener('click', () => { if (!grandBank) prepareGrand(); });
+  window.addEventListener('online', () => { if (!grandBank) prepareGrand(); });
+  prepareGrand();
   const freePlayedEl = document.getElementById('freePianoActiveNote');
   const matchKeyBtn = document.getElementById('matchKeyPitchBtn');
   const freeRangeBtns = Array.from(document.querySelectorAll('.free-piano-range-btn'));
