@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=145';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=145';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=151';
-import { FULL_I18N } from './i18n.js?v=145';
+} from './suno-features.js?v=153';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=153';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=153';
+import { FULL_I18N } from './i18n.js?v=153';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -1206,8 +1206,8 @@ function switchMode(mode) {
   elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();
   stopHistoryAudio();
   window.scrollTo(0,0);
-  if (mode !== 'diag' || location.hash) {
-    const hash = mode === 'diag' ? '' : '#' + mode;
+  if (mode !== 'tools' || location.hash) {
+    const hash = mode === 'tools' ? '' : '#' + mode;
     window.history.replaceState(null,'',location.pathname+location.search+hash);
   }
   if (tunerActive) stopTuner();
@@ -1276,7 +1276,7 @@ function switchSubTool(sub) {
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchMode(btn.getAttribute('data-view')));
 });
-document.getElementById('brandHomeBtn')?.addEventListener('click', () => switchMode('diag'));
+document.getElementById('brandHomeBtn')?.addEventListener('click', () => switchMode('tools'));
 document.querySelectorAll('.subtool-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchSubTool(btn.getAttribute('data-subtool')));
 });
@@ -1488,14 +1488,15 @@ window.addEventListener('online',()=>{lastCheck=0;checkVersion();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkVersion();});
 checkVersion();
 switchSubTool('keyboard');
-if (location.hash === '#studio') switchMode('studio');
-if (location.hash === '#warmups') switchMode('warmups');
-if (location.hash === '#history') switchMode('history');
-if (location.hash === '#tools') switchMode('tools');
-if (location.hash === '#piano') switchMode('tools');
-if (location.hash === '#scales') {
+if (location.hash === '#diag') switchMode('diag');
+else if (location.hash === '#studio') switchMode('studio');
+else if (location.hash === '#warmups') switchMode('warmups');
+else if (location.hash === '#history') switchMode('history');
+else if (location.hash === '#scales') {
   switchMode('tools');
   switchSubTool('scales');
+} else {
+  switchMode('tools');
 }
 
 let deferredInstallPrompt = null;

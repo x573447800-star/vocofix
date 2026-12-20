@@ -14,8 +14,12 @@ for(const [recording,processingTake,isRec] of [[true,false,false],[false,true,fa
  assert.equal(invoke(recording,processingTake,isRec,els,mixHint),false);
  assert(els.statusText.textContent||mixHint.textContent);
 }
-assert.deepEqual([...html.matchAll(/data-view="(\w+)"/g)].map(m=>m[1]),['diag','tools','studio','history']);
+assert.deepEqual([...html.matchAll(/data-view="(\w+)"/g)].map(m=>m[1]),['tools','diag','studio','history']);
 assert.deepEqual([...html.matchAll(/data-subtool="(\w+)"/g)].map(m=>m[1]),['keyboard','scales','pitch','metro','warmups']);
+assert(!/人声特效工作室|一键棚录预设|preset_title/.test(html));
+assert(/id="tabToolsBtn"[^>]*aria-current="page"/.test(html));
+assert(/id="toolsPanel"[^>]*class="space-y-6"/.test(html));
+assert(/id="diagPanel"[^>]*class="hidden space-y-6"/.test(html));
 assert(!/vfFold|tools_desc|hero_sub|warmups_desc|studio_intro|drill_card_sub|history_desc/.test(html));
 assert.equal(css.split('{').length,css.split('}').length);
 const nodes={};
