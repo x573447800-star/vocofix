@@ -1168,7 +1168,7 @@ function updateRail() {
       shortLabel.setAttribute('aria-hidden','true');
       btn.append(shortLabel);
     }
-    shortLabel.textContent=zh ? ({diag:'分析',tools:'工具',warmups:'练声',studio:'伴奏',history:'记录'}[btn.dataset.view]||fullLabel)
+    shortLabel.textContent=zh ? ({diag:'分析',tools:'工具',warmups:'练声',studio:'棚录',history:'记录'}[btn.dataset.view]||fullLabel)
       : ({diag:'Analyze',tools:'Tools',warmups:'Drills',studio:'Studio',history:'History'})[btn.dataset.view];
     if(mini) btn.title=fullLabel;
     else btn.removeAttribute('title');

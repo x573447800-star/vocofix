@@ -20,6 +20,7 @@ assert(!/人声特效工作室|一键棚录预设|preset_title/.test(html));
 assert(/id="tabToolsBtn"[^>]*aria-current="page"/.test(html));
 assert(/id="toolsPanel"[^>]*class="space-y-6"/.test(html));
 assert(/id="diagPanel"[^>]*class="hidden space-y-6"/.test(html));
+assert(app.includes("studio:'棚录'"));
 assert(!/vfFold|tools_desc|hero_sub|warmups_desc|studio_intro|drill_card_sub|history_desc/.test(html));
 assert.equal(css.split('{').length,css.split('}').length);
 const nodes={};
