@@ -4,6 +4,13 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { buildLocalCoachReport } from './public/coach-engine.js';
+import {
+  buildJointVocalPrompt,
+  buildPairwisePrompt,
+  normalizeCoachReport,
+} from './vocofix-worker-5734/worker.js';
+
+export { buildJointVocalPrompt, buildPairwisePrompt, normalizeCoachReport };
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,23 +20,114 @@ const LEADS_FILE = path.join(DATA_DIR, 'smoke-test-leads.json');
 const GEMINI_KEY_FILE = path.join(os.homedir(), '.config', 'vocalcheck', 'gemini.key');
 const PORT = Number(process.env.PORT || 3456);
 
-const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-3-flash-preview'];
+const GEMINI_MODELS = [
+  { id: 'gemini-4-hydrogen', thinkingLevel: 'LOW', timeoutMs: 12000 },
+  { id: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', timeoutMs: 10000 },
+  { id: 'gemini-3.8-flash', thinkingLevel: 'LOW', timeoutMs: 10000 },
+];
+
+const DIM_ITEM_SCHEMA = {
+  type: 'OBJECT',
+  required: ['status', 'score', 'badge', 'tip'],
+  properties: {
+    status: { type: 'STRING' },
+    score: { type: 'INTEGER' },
+    badge: { type: 'STRING' },
+    tip: { type: 'STRING' },
+    timestampSec: { type: 'NUMBER' },
+    word: { type: 'STRING' },
+    confidence: { type: 'NUMBER' },
+  },
+};
 
 const REPORT_RESPONSE_SCHEMA = {
   type: 'OBJECT',
-  required: ['overallScore', 'vocalRange', 'avgCents', 'scores', 'coachSummary', 'issues', 'primaryDrill'],
+  required: [
+    'qualityScore0to5',
+    'scoreConfidence',
+    'scoreRationale',
+    'overallScore',
+    'focusHeadline',
+    'vocalRange',
+    'avgCents',
+    'top3Issues',
+    'top3IssueConfidences',
+    'dimensions',
+    'diagnosisClaims',
+    'prescriptionClaims',
+    'strengthClaims',
+    'coachSummary',
+    'issues',
+    'primaryDrill',
+  ],
   properties: {
+    qualityScore0to5: { type: 'NUMBER' },
+    scoreConfidence: { type: 'NUMBER' },
+    scoreRationale: { type: 'STRING' },
     overallScore: { type: 'INTEGER' },
+    focusHeadline: { type: 'STRING' },
     vocalRange: { type: 'STRING' },
     avgCents: { type: 'INTEGER' },
-    scores: {
+    top3Issues: { type: 'ARRAY', items: { type: 'STRING' } },
+    top3IssueConfidences: { type: 'ARRAY', items: { type: 'NUMBER' } },
+    dimensions: {
       type: 'OBJECT',
-      required: ['pitchAccuracy', 'throatRelaxation', 'breathSupport', 'registerBlend'],
+      required: ['pitch', 'breath', 'resonance', 'larynx', 'register'],
       properties: {
-        pitchAccuracy: { type: 'INTEGER' },
-        throatRelaxation: { type: 'INTEGER' },
-        breathSupport: { type: 'INTEGER' },
-        registerBlend: { type: 'INTEGER' },
+        pitch: DIM_ITEM_SCHEMA,
+        breath: DIM_ITEM_SCHEMA,
+        resonance: DIM_ITEM_SCHEMA,
+        larynx: DIM_ITEM_SCHEMA,
+        register: DIM_ITEM_SCHEMA,
+      },
+    },
+    diagnosisClaims: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        required: ['id', 'category', 'text', 'confidence'],
+        properties: {
+          id: { type: 'STRING' },
+          category: { type: 'STRING' },
+          badge: { type: 'STRING' },
+          text: { type: 'STRING' },
+          why: { type: 'STRING' },
+          timestamp: { type: 'STRING' },
+          timestampSec: { type: 'NUMBER' },
+          word: { type: 'STRING' },
+          confidence: { type: 'NUMBER' },
+        },
+      },
+    },
+    prescriptionClaims: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        required: ['id', 'targetDiagnosisId', 'category', 'text', 'confidence'],
+        properties: {
+          id: { type: 'STRING' },
+          targetDiagnosisId: { type: 'STRING' },
+          category: { type: 'STRING' },
+          text: { type: 'STRING' },
+          drillId: { type: 'STRING' },
+          reps: { type: 'STRING' },
+          confidence: { type: 'NUMBER' },
+        },
+      },
+    },
+    strengthClaims: {
+      type: 'ARRAY',
+      items: {
+        type: 'OBJECT',
+        required: ['id', 'category', 'text', 'confidence'],
+        properties: {
+          id: { type: 'STRING' },
+          category: { type: 'STRING' },
+          text: { type: 'STRING' },
+          timestampSec: { type: 'NUMBER' },
+          word: { type: 'STRING' },
+          confidence: { type: 'NUMBER' },
+        },
       },
     },
     coachSummary: { type: 'STRING' },
@@ -42,8 +140,11 @@ const REPORT_RESPONSE_SCHEMA = {
           timestamp: { type: 'STRING' },
           timestampSec: { type: 'NUMBER' },
           badge: { type: 'STRING' },
+          category: { type: 'STRING' },
           title: { type: 'STRING' },
           why: { type: 'STRING' },
+          prescription: { type: 'STRING' },
+          confidence: { type: 'NUMBER' },
         },
       },
     },
@@ -54,9 +155,22 @@ const REPORT_RESPONSE_SCHEMA = {
         id: { type: 'STRING' },
         name: { type: 'STRING' },
         targetIssue: { type: 'STRING' },
+        targetDiagnosisId: { type: 'STRING' },
         steps: { type: 'ARRAY', items: { type: 'STRING' } },
       },
     },
+  },
+};
+
+const COMPARE_RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  required: ['winner', 'confidence', 'rationale', 'improvedAreas', 'remainingIssues'],
+  properties: {
+    winner: { type: 'STRING' },
+    confidence: { type: 'NUMBER' },
+    rationale: { type: 'STRING' },
+    improvedAreas: { type: 'ARRAY', items: { type: 'STRING' } },
+    remainingIssues: { type: 'ARRAY', items: { type: 'STRING' } },
   },
 };
 
@@ -134,118 +248,89 @@ function parseBody(req, maxBytes = 10 * 1024 * 1024) {
   });
 }
 
-// 构造「声学硬指标 + 真耳朵原声听音」联合声乐诊断 Prompt（专业说真话，绝不乱给假高分）
-export function buildJointVocalPrompt(metrics, lang = 'zh') {
-  const isEn = lang === 'en';
-  const langInstruction = isEn
-    ? 'Output ALL text fields strictly in natural, direct, warm vocal-coach English (no robotic clichés, no em dashes).'
-    : '请全程使用自然、直接、有温度的真人声乐老师简体中文输出所有文本字段（禁止套话彩虹屁）。';
-
-  const digestText = JSON.stringify(metrics || {}, null, 2);
-
-  return `你是一位从业 15 年、耳朵极毒但说话真诚实在的一线声乐老师。你现在同时拥有两份一手证据：
-1. 眼前这段真实人声清唱音频（请用耳朵仔细听：真实的音色质感、歌词咬字、哪一秒漏气/声带闭合松、哪一秒喉位上提挤卡、哪一秒尾音气息下沉或换声断层）；
-2. 前端 DSP 声学显微镜对同一段音频的客观物理测量结果（仅供参考与辅助定位，最终必须以你真实听到的听感为主）：
-${digestText}
-
-严格诊断原则（必须遵守）：
-1. **绝对诚实、说真话（禁止彩虹屁）**：
-   - 严禁盲目给高分！按真实专业标准在 **35–96** 之间如实打分：
-     - 专业稳定、音准扎实且松弛：86–95；
-     - 唱得不错但有明显可听短板（如局部漏气、尾音微沉、换声小瑕疵）：68–84；
-     - 明显跑调、严重挤卡嘶吼或气虚失控：40–67。
-2. **听出具体细节，精确到秒（能听清歌词时务必点出具体唱到的字/词）**：
-   - 例如：“0:06 唱到「胸膛」那个长音尾端明显漏气并下沉”或“0:04.2 高音收尾喉位顶紧发扁”。
-   - 绝不能写放之四海而皆准的空话。
-3. **语气像真实琴房老师**：
-   - 总评先用 1 句说出你**真听出来的一个亮点**（如音色自然、中音区放松、乐感不错），紧接着直接点透最核心的 1–2 个真问题与为什么会这样。
-4. **2 分钟急救练声处方（primaryDrill）必须自然融入这套经过实战验证的 6 条声乐老师急救口诀**（按最核心病灶挑选最对症的 3 步，不硬凑）：
-   - 放松身体 / Relax shoulders, jaw, and neck first
-   - 哭泣的表情让喉咙打开 / Subtle "cry / sob" expression to drop the larynx and open the throat
-   - 气息吸到哪就从哪里发声 / Initiate sound from the exact low spot where your breath lands
-   - 声音位置挂在鼻子上 / Hang vocal placement lightly on the bridge of your nose
-   - 用气带出声音 / Let steady airflow carry the sound out
-   - 声音轻一点 / Sing lighter (dial volume down 20–30%)
-
-LANGUAGE REQUIREMENT: ${langInstruction}
-严格只返回合法 JSON（无 Markdown 包裹），字段结构如下：
-{
-  "overallScore": number,
-  "vocalRange": "A3 – G4",
-  "avgCents": number,
-  "scores": {
-    "pitchAccuracy": number,
-    "throatRelaxation": number,
-    "breathSupport": number,
-    "registerBlend": number
-  },
-  "coachSummary": "2–3 sentences: 1 genuine observed strength + straight-shooting diagnosis of the main technical bottleneck.",
-  "issues": [
-    {
-      "timestamp": "0:06.0",
-      "timestampSec": 6.0,
-      "badge": "简短标签（2–5字，如：尾音漏气下沉 / 高音喉位偏紧）",
-      "title": "精确到秒与具体字词/音高的问题标题",
-      "why": "从声带闭合/气息/喉位/音准的发声原理说清原因，并结合听觉细节。"
-    }
-  ],
-  "primaryDrill": {
-    "id": "wakeup | cry | breath | pitch | passaggio",
-    "name": "最对症的 2 分钟急救练声法名称",
-    "targetIssue": "对应解决的首要病灶",
-    "steps": ["具体动作步骤 1", "具体动作步骤 2", "具体动作步骤 3"]
-  }
-}`;
-}
-
-async function analyzeWithGeminiIfConfigured(audioBase64, mimeType, metrics, lang = 'zh') {
+async function callGeminiAudioChain(parts, schema) {
   const apiKey = getGeminiApiKey();
-  if (!apiKey || !audioBase64) return null;
+  if (!apiKey) return null;
 
-  const cleanMime = String(mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
-  const prompt = buildJointVocalPrompt(metrics, lang);
-
-  for (const model of GEMINI_MODELS) {
+  for (const spec of GEMINI_MODELS) {
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${spec.id}:generateContent`;
       const resp = await fetch(url, {
         method: 'POST',
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(spec.timeoutMs),
         headers: {
           'Content-Type': 'application/json',
           'x-goog-api-key': apiKey,
         },
         body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: cleanMime, data: audioBase64 } },
-              ],
-            },
-          ],
+          contents: [{ parts }],
           generationConfig: {
             responseMimeType: 'application/json',
-            responseSchema: REPORT_RESPONSE_SCHEMA,
-            temperature: 0.25,
+            responseSchema: schema,
+            thinkingConfig: { thinkingLevel: spec.thinkingLevel },
           },
         }),
       });
 
       if (!resp.ok) {
-        console.error(`[Gemini ${model} error]`, resp.status, (await resp.text()).slice(0, 200));
+        console.error(`[Gemini ${spec.id} error]`, resp.status, (await resp.text()).slice(0, 200));
         continue;
       }
       const json = await resp.json();
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const text = json?.candidates?.[0]?.content?.parts?.find((p) => typeof p.text === 'string')?.text;
       if (!text) continue;
-      const parsed = JSON.parse(text);
-      return { ...parsed, mode: `gemini-multimodal-audio (${model})` };
+      return { parsed: JSON.parse(text), model: spec.id };
     } catch (err) {
-      console.error(`[Gemini ${model} exception]`, err.message);
+      console.error(`[Gemini ${spec.id} exception]`, err.message);
     }
   }
   return null;
+}
+
+async function analyzeWithGeminiIfConfigured(audioBase64, mimeType, metrics, lang = 'zh') {
+  if (!audioBase64) return null;
+  const cleanMime = String(mimeType || 'audio/webm').split(';')[0].trim() || 'audio/webm';
+  const prompt = buildJointVocalPrompt(metrics, lang);
+  const res = await callGeminiAudioChain(
+    [
+      { text: prompt },
+      { inline_data: { mime_type: cleanMime, data: audioBase64 } },
+    ],
+    REPORT_RESPONSE_SCHEMA
+  );
+  if (!res) return null;
+  const normalized = normalizeCoachReport(res.parsed, lang);
+  return {
+    ...normalized,
+    protocol: 'vocalcoachbench-v1',
+    mode: `gemini-multimodal-audio (${res.model})`,
+  };
+}
+
+async function compareWithGeminiIfConfigured(audioABase64, mimeA, audioBBase64, mimeB, lang = 'zh') {
+  if (!audioABase64 || !audioBBase64) return null;
+  const cleanA = String(mimeA || 'audio/wav').split(';')[0].trim() || 'audio/wav';
+  const cleanB = String(mimeB || 'audio/wav').split(';')[0].trim() || 'audio/wav';
+  const res = await callGeminiAudioChain(
+    [
+      { text: buildPairwisePrompt(lang) },
+      { text: 'Audio A:' },
+      { inline_data: { mime_type: cleanA, data: audioABase64 } },
+      { text: 'Audio B:' },
+      { inline_data: { mime_type: cleanB, data: audioBBase64 } },
+    ],
+    COMPARE_RESPONSE_SCHEMA
+  );
+  if (!res) return null;
+  const winner = String(res.parsed?.winner || '').trim().toUpperCase() === 'B' ? 'B' : 'A';
+  return {
+    winner,
+    confidence: Math.max(0, Math.min(1, Number(res.parsed?.confidence ?? 0.65))),
+    rationale: String(res.parsed?.rationale || '').trim(),
+    improvedAreas: Array.isArray(res.parsed?.improvedAreas) ? res.parsed.improvedAreas.slice(0, 3) : [],
+    remainingIssues: Array.isArray(res.parsed?.remainingIssues) ? res.parsed.remainingIssues.slice(0, 2) : [],
+    mode: `gemini-pairwise (${res.model})`,
+  };
 }
 
 const server = http.createServer(async (req, res) => {
@@ -301,6 +386,27 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // API 1b: 成对 A/B 盲听对比（对应 VocalCoachBench direct_pairwise 协议）
+  if (req.method === 'POST' && url.pathname === '/api/compare') {
+    try {
+      const body = await parseBody(req, 12 * 1024 * 1024);
+      const lang = body.lang === 'en' ? 'en' : 'zh';
+      const cmp = await compareWithGeminiIfConfigured(
+        body.audioABase64,
+        body.mimeTypeA,
+        body.audioBBase64,
+        body.mimeTypeB,
+        lang
+      );
+      if (!cmp) {
+        return sendJson(res, 503, { ok: false, error: 'Gemini pairwise comparison unavailable' });
+      }
+      return sendJson(res, 200, { ok: true, comparison: cmp });
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: err.message });
+    }
+  }
+
   // API 2: 付费意向 / Waitlist 邮箱收集
   if (req.method === 'POST' && url.pathname === '/api/lead') {
     try {
@@ -348,7 +454,8 @@ const server = http.createServer(async (req, res) => {
       waitlistLeads: store.leads.length,
       conversionRate: runs > 0 ? `${((store.leads.length / runs) * 100).toFixed(1)}%` : '0.0%',
       geminiEnabled: Boolean(getGeminiApiKey()),
-      models: GEMINI_MODELS,
+      models: GEMINI_MODELS.map((m) => m.id),
+      protocol: 'vocalcoachbench-v1',
     });
   }
 

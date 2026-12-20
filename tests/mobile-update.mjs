@@ -12,7 +12,7 @@ const ctx={
       const path=new URL(r.url).pathname.slice('/vocofix/'.length);
       cache.set(r.url,fs.readFileSync('public/'+path,'utf8'));
     }}}),
-    keys:async()=>['vocofix-app-v36','vocofix-app-v154','other-app'],
+    keys:async()=>['vocofix-app-v36','vocofix-app-v155','other-app'],
     delete:k=>deleted.push(k),match:async k=>cache.get(k)
   },
   fetch:async(url,options)=>{if(!online)throw Error();return {ok:true,url:url.href,mode:options.cache}}
@@ -23,9 +23,9 @@ assert.deepEqual(deleted,['vocofix-app-v36']);
 const open=path=>new Promise(resolve=>listeners.fetch({request:{method:'GET',mode:'navigate',url:root+path},respondWith:resolve}));
 for(const path of ['','?v=108','?v=123','index.html?v=119']){
  const res=await open(path);
- assert.ok(res.url.endsWith('?v=154'));assert.equal(res.mode,'no-store');
+ assert.ok(res.url.endsWith('?v=155'));assert.equal(res.mode,'no-store');
 }
-assert.ok((await open('?v=154')).url.endsWith('?v=154'));
+assert.ok((await open('?v=155')).url.endsWith('?v=155'));
 online=false;
-assert.match(await open('?v=108'),/data-build="154"/);
+assert.match(await open('?v=108'),/data-build="155"/);
 console.log('Old launch URLs, newer releases, offline shell and scoped cache cleanup passed');
