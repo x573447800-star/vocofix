@@ -112,7 +112,7 @@ summary{color:#ffd5bc;padding:13px 0;cursor:pointer}
 #top .logo{font-weight:800;letter-spacing:-.7px}
 #ringWrap .dial{font-variant-numeric:tabular-nums}
 </style><div class="page">
-<div id="top"><a id="back" href="./?v=150#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 42 42" aria-hidden="true"><defs><linearGradient id="vfC30Bg" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#242326"/><stop offset="0.58" stop-color="#131315"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient><radialGradient id="vfC30Glow" cx="53%" cy="61%" r="51%"><stop stop-color="#ff5b30" stop-opacity=".16"/><stop offset="1" stop-color="#ff5b30" stop-opacity="0"/></radialGradient></defs><rect width="42" height="42" rx="10" fill="url(#vfC30Bg)"/><rect width="42" height="42" rx="10" fill="url(#vfC30Glow)"/><rect x="0.5" y="0.5" width="41" height="41" rx="9.5" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1"/><g fill="none" stroke-linecap="round" stroke-width="4" transform="translate(8.61 4) skewX(-12)"><path stroke="#ffb770" d="M4 15v6"/><path stroke="#ff8543" d="M10 9v17"/><path stroke="#ff5b30" d="M16 4v26"/><path stroke="#ff6550" d="M22 8v16"/><path stroke="#ff9272" d="M28 13v6"/></g></svg>VocoFix</a>
+<div id="top"><a id="back" href="./?v=152#diag" aria-label="返回 VocoFix 声音分析" class="logo"><svg aria-hidden="true" style="width:18px;height:24px" viewBox="0 0 18 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M13 4 5 12l8 8"/></svg><svg viewBox="0 0 42 42" aria-hidden="true"><defs><linearGradient id="vfC30Bg" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#242326"/><stop offset="0.58" stop-color="#131315"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient><radialGradient id="vfC30Glow" cx="53%" cy="61%" r="51%"><stop stop-color="#ff5b30" stop-opacity=".16"/><stop offset="1" stop-color="#ff5b30" stop-opacity="0"/></radialGradient></defs><rect width="42" height="42" rx="10" fill="url(#vfC30Bg)"/><rect width="42" height="42" rx="10" fill="url(#vfC30Glow)"/><rect x="0.5" y="0.5" width="41" height="41" rx="9.5" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="1"/><g fill="none" stroke-linecap="round" stroke-width="4" transform="translate(8.61 4) skewX(-12)"><path stroke="#ffb770" d="M4 15v6"/><path stroke="#ff8543" d="M10 9v17"/><path stroke="#ff5b30" d="M16 4v26"/><path stroke="#ff6550" d="M22 8v16"/><path stroke="#ff9272" d="M28 13v6"/></g></svg>VocoFix</a>
 <span class="privacy">本机分析</span></div>
 <main id="test">
 <div id="intro"><h1>60 秒声音检测</h1><p>跟着提示唱五小段，结束自动出报告</p></div>
@@ -135,7 +135,7 @@ summary{color:#ffd5bc;padding:13px 0;cursor:pointer}
 <details id="detailPanel"><summary>更多观察 · 稳定性、起音、颤音等</summary><div id="moreCards"></div></details>
 <audio id="listen" controls playsinline></audio>
 <p id="compare" hidden></p>
-<p class="tip">结果供练习参考。手机录音不能直接测出喉位或气息支撑。</p>
+<p class="tip">结果供练习参考。长音的时长和音量变化不能直接反映气息支撑。</p>
 
 <button id="again" class="start">再测一次</button>
 </section>
@@ -155,34 +155,7 @@ function vocalCues(frames) {
   const valid = p => p.midi>0 && p.rms>0 && p.clarity>=.8;
   const level = p => 20*Math.log10(p.rms);
   const marker = t => ({timestampSec: Math.max(0,t-.35),timestamp:t.toFixed(1)+'s'});
-  const out = {hold:null,tone:null,glide:null};
-  // Seek the longest continuous near-unison window, allowing vibrato.
-  let best=[], start=0;
-  for(let i=0;i<frames.length;i++){
-    if(!valid(frames[i])){start=i+1;continue}
-    if(i && frames[i].t-frames[i-1].t>.065)start=i;
-    while(start<i){
-      const m=frames.slice(start,i+1).map(p=>p.midi);
-      if(Math.max(...m)-Math.min(...m)<=1.6)break;
-      start++;
-    }
-    if(i-start+1>best.length)best=frames.slice(start,i+1);
-  }
-  if(best.length>=50){
-    const core=best.slice(4,-4), sorted=core.map(level).sort((a,b)=>a-b);
-    const q=n=>sorted[Math.floor(n*sorted.length)];
-    const head=core.slice(0,10),tail=core.slice(-10);
-    const delta=med(tail.map(level))-med(head.map(level));
-    out.hold={...marker(best[0].t),seconds:(best.length*.04).toFixed(1),
-      spread:+(q(.9)-q(.1)).toFixed(1),delta:+delta.toFixed(1)};
-    // Compare high/low band ratio only at similar pitches and levels, away from clipping of the feature.
-    const usable=p=>Number.isFinite(p.harshDb)&&p.harshDb>-35.9&&p.harshDb<11.9;
-    if([...head,...tail].every(usable) && Math.abs(delta)<3 &&
-      Math.abs(med(head.map(p=>p.midi))-med(tail.map(p=>p.midi)))<.35){
-      const d=med(tail.map(p=>p.harshDb))-med(head.map(p=>p.harshDb));
-      out.tone={...marker(tail[0].t),delta:+d.toFixed(1)};
-    }
-  }
+  const out = {glide:null};
   // Require moving pitch on BOTH sides, to exclude two sustained notes and ordinary leaps.
   function slope(a){
     if(a.length!==9||!a.every(valid))return 0;
@@ -297,24 +270,17 @@ function assess(frames,plan=PLAN){
    missing('声音稳定性','需要连续、清晰的长音。',true);
    missing('颤音','需要更长的连续音高。',true);
  }
- // Score within each five-note phrase. The planned breath is not a late beat.
- const phrases=plan.beats.map(start=>{
+ // Short notes inform onset pitch only. Ignore spacing and timing.
+ const attacks=plan.beats.flatMap(start=>{
    const short=windowAt(start-.2,start+4.98);
    const cutoff=Math.max(.002,(pct(short.map(f=>f.rms),.9)||0)*.15);
    return groups(short,f=>valid(f)&&f.rms>=cutoff).filter(g=>g.length<=21);
  });
- const attacks=phrases.flat(),expected=plan.beats.length*5;
- const intervals=phrases.flatMap(gs=>gs.slice(1).map((g,i)=>Math.abs(g[0].t-gs[i][0].t-1)));
- if(intervals.length>=2&&phrases.every(gs=>gs.length<=6)){
-   const err=Math.round(1000*intervals.reduce((a,b)=>a+b,0)/intervals.length);
-   metrics.beat=err;
-   const incomplete=phrases.some(gs=>gs.length!==5);
-   add('节奏',attacks.length+' 个短音 · '+err+' ms','组内起音与 1 秒间隔的平均差。'+(incomplete?'每组唱 5 个短音，音与音分开。':err>120?'跟着亮点，每拍唱一次。':'继续保持每秒一拍。'),attacks[0][0].t,err>120||incomplete,false,[attacks.length/expected,err/150]);
+ if(attacks.length>=3){
    const jumps=attacks.map(g=>Math.abs(g[0].midi-med(g.map(midi)))*100);
    const big=jumps.filter(x=>x>50).length;
    add('起音',big+' 次音头偏移','比较起音和同一短音的中间音高。偏差超过半音时，先哼一下再起音。',attacks[jumps.indexOf(Math.max(...jumps))][0].t,big>=2,true,[big/attacks.length]);
  }else{
-   missing('节奏','看亮点，每组分开唱 5 个短「啊」。');
    missing('起音','短音没有清楚分开，暂不判断。',true);
  }
  const slides=plan.slides.map(([a,b],i)=>{
@@ -328,16 +294,6 @@ function assess(frames,plan=PLAN){
    const lowH1H2 = lowPart.map(f=>f.h1h2Db).filter(Number.isFinite);
    const highH1H2 = highPart.map(f=>f.h1h2Db).filter(Number.isFinite);
    const h1h2Flip = lowH1H2.length && highH1H2.length ? +(med(highH1H2) - med(lowH1H2)).toFixed(1) : 0;
-   const lowF2 = lowPart.map(f=>f.f2).filter(Number.isFinite);
-   const highF2 = highPart.map(f=>f.f2).filter(Number.isFinite);
-   const f2Rise = lowF2.length && highF2.length ? Math.round(med(highF2) - med(lowF2)) : 0;
-   const highHarsh = highPart.map(f=>f.harshDb).filter(Number.isFinite);
-   const highFocus = highPart.map(f=>f.sfFocusDb).filter(Number.isFinite);
-   const medHighHarsh = highHarsh.length ? +med(highHarsh).toFixed(1) : -24;
-   const medHighFocus = highFocus.length ? +med(highFocus).toFixed(1) : 3;
-   const healthyRing = medHighFocus >= 2.2 && (med(highPart.map(f=>f.hnrDb).filter(Number.isFinite)) || 16) >= 14.5;
-   const larynxTight = !healthyRing && (f2Rise > 280 || medHighHarsh > -13.5);
-
    const event=glide&&glide.kind!=='smooth';
    const flipEvent = !event && h1h2Flip >= 5.0;
    const info=event
@@ -345,20 +301,13 @@ function assess(frames,plan=PLAN){
      : flipEvent
        ? `声区翻薄 · H1-H2 +${h1h2Flip} dB`
        : '衔接平滑 · 跨度 '+span.toFixed(1)+' 半音';
-   return {label:i?'下行':'上行',index:i,info,flag:!!(event||flipEvent),at:event?glide.timestampSec+.35:gv[Math.floor(gv.length*.6)].t,
-     features:[span/12,(glide?.gapMs||0)/160,(glide?.step||0)/2,(glide?.drop||0)/6],
-     highAt:highPart[0].t,larynxTight,healthyRing,f2Rise};
+   return {label:i?'下行':'上行',info,flag:!!(event||flipEvent),at:event?glide.timestampSec+.35:gv[Math.floor(gv.length*.6)].t,
+     features:[span/12,(glide?.gapMs||0)/160,(glide?.step||0)/2,(glide?.drop||0)/6]};
  }).filter(Boolean);
  const focus=slides.find(g=>g.flag)||slides[0];
  if(focus){
    add('换声 · 滑音',focus.label+' · '+focus.info,focus.flag?'回听'+focus.label+'时声音是否突然变虚或断开。收轻音量，用「呜」平稳滑过。':slides.length<plan.slides.length?'只识别到一组滑音。听提示，先上滑，换气后再下滑。':'回听滑音的衔接，试着让音量也保持平稳。',focus.at,focus.flag,false,focus.features);
  }else missing('换声 · 滑音','用「呜」从舒服的低音慢慢滑高，不需要冲到极限。');
- const rising=slides.find(g=>g.index===0);
- if(rising){
-   const {larynxTight,f2Rise,healthyRing}=rising;
-   add('喉位 · 上行稳定度',larynxTight?'高音可能偏紧'+(f2Rise>220?' · F2 +'+f2Rise+' Hz':''):healthyRing?'高音较明亮':'音色变化较小',
-     larynxTight?'上行音色变化较大，轻声滑过同一段，留意是否有挤压感。':'回听高音是否放松。录音中的音色只能提供线索，不能直接确定喉位。',rising.highAt,larynxTight,false);
- }else missing('喉位 · 上行稳定度','请用同一个元音从低往高滑唱，再比较音色。');
  const pairs=plan.hums.map(t=>{
    const hum=voiced(t+.15,t+1.92),open=voiced(t+2.22,t+4.85);
    if(hum.length<12||open.length<12)return null;
@@ -396,10 +345,13 @@ function assess(frames,plan=PLAN){
  if(n){
    const vowelSf = activeVowels.map(g=>{const xs=g.map(f=>f.singersFormantDb).filter(Number.isFinite);return xs.length?med(xs):null}).filter(Number.isFinite);
    const sfSpread = vowelSf.length>=3 ? +(Math.max(...vowelSf)-Math.min(...vowelSf)).toFixed(1) : null;
-   add('咬字与元音统一', n+' / 5 段'+(sfSpread!=null?` · 共鸣差 ${sfSpread} dB`:''), sfSpread!=null&&sfSpread>9?'不同元音之间明暗落差较大，唱 e/i 别挤扁、唱 o/u 别闷回喉咙，保持统一共鸣管道。':(n<5?'有些元音未识别到，跟随亮起的元音，每个唱两秒。':'五段都有声音。回听元音切换时音色是否一致。'),plan.vowels,sfSpread!=null&&sfSpread>9,true);
+   add('咬字与元音统一', n+' / 5 段'+(sfSpread!=null?` · 共鸣差 ${sfSpread} dB`:''), sfSpread!=null&&sfSpread>9?'不同元音之间的明暗差异较大。慢慢连唱五个元音，保持音高和音量稳定。':(n<5?'有些元音未识别到，跟随亮起的元音，每个唱两秒。':'五段都有声音。回听元音切换时音色是否一致。'),plan.vowels,sfSpread!=null&&sfSpread>9,true);
  } else missing('咬字与元音统一','跟着五个元音依次唱，避免伴奏干扰。',true);
  const main=cards.find(c=>c.flag);
- const sections=[cards[0],cards[2],cards[3],cards[5],extra.at(-1)];
+ // Five recorded exercises, independent of report card order. The second
+ // exercise is represented by onset pitch in the detailed observations.
+ const byTag=new Map([...cards,...extra].map(c=>[c.tag,c]));
+ const sections=['音准','起音','换声 · 滑音','共鸣 · 嗯转啊','咬字与元音统一'].map(tag=>byTag.get(tag));
  const count=sections.filter(c=>c.at!=null).length;
  return {seconds:plan.seconds,cards,extra,metrics,headline:main?'先练'+main.tag:count<5?'已测到 '+count+' / 5 段':'五段已完成',
    advice:main?main.tip:count===0?'没有捕捉到足够清晰的人声。检查麦克风，戴耳机再试一次。':count<5?sections.find(c=>c.at==null).tip:'回听你最想改善的一段，换成歌词再试一次。'};
@@ -504,13 +456,13 @@ function renderTest(r,file){
    const panel=$(id);panel.replaceChildren();
    for(const c of items){
      const el=document.createElement('article');
-     const text=c.tip===r.advice?(c.at==null?'这段没有足够的清晰人声。':({'音准':'按长音中段的音高与参考音比较。','气息 · 长音':'波动取长音中间八成音量的范围。','节奏':'与每秒一拍的间隔比较。','换声 · 滑音':'滑音出现变化，需结合听感判断。','共鸣 · 嗯转啊':'两段音高不一致，无法直接比较音色。'})[c.tag]||c.tip):c.tip;
+     const text=c.tip===r.advice?(c.at==null?'这段没有足够的清晰人声。':({'音准':'按长音中段的音高与参考音比较。','气息 · 长音':'波动取长音中间八成音量的范围。','换声 · 滑音':'滑音出现变化，需结合听感判断。','共鸣 · 嗯转啊':'两段音高不一致，无法直接比较音色。'})[c.tag]||c.tip):c.tip;
      el.innerHTML='<div class="between"><span>'+c.tag+'</span><strong class="'+(c.at==null?'dim':'')+'">'+c.value+'</strong></div><div class="between"><p>'+text+'</p></div>';
      if(c.at!=null)el.lastChild.append(button('▶ '+c.at.toFixed(1)+'s',()=>preview(c.at),'play'));
      panel.append(el);
    }
  }
- const comparisons=[['pitch','音准偏差','音分'],['hold','长音','秒'],['beat','节拍间隔偏差','ms']]
+ const comparisons=[['pitch','音准偏差','音分'],['hold','长音','秒']]
  .filter(([k])=>previous?.[k]!=null&&r.metrics[k]!=null).map(([k,n,u])=>n+' '+previous[k]+' → '+r.metrics[k]+' '+u);
  $('compare').hidden=!comparisons.length;$('compare').textContent='上次与本次 · '+comparisons.join('，');
  if(Object.keys(r.metrics).length)previous=r.metrics;
