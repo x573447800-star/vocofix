@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="154" lang="zh-CN" class="dark">
+<html data-build="155" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -728,6 +728,15 @@
             </div>
           </div>
 
+          <div id="vcbMetaBar" class="hidden space-y-2.5 pt-1">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span id="vcbTierBadge" class="hidden px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-200 border border-amber-400/30 font-mono font-semibold"></span>
+              <span id="vcbTop3Wrap" class="hidden inline-flex flex-wrap items-center gap-1.5"></span>
+            </div>
+            <p id="vcbScoreRationale" class="hidden text-xs text-zinc-400 leading-relaxed"></p>
+            <div id="vcbStrengthBox" class="hidden rounded-2xl p-3.5 bg-emerald-500/10 border border-emerald-400/25 space-y-1.5"></div>
+          </div>
+
           <p id="coachSummary" class="text-sm text-zinc-200 leading-relaxed pt-1"></p>
         </div>
 
@@ -1051,7 +1060,7 @@
       <span data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</span><div class="vfFlex"><a href="./privacy.html">隐私与条款 · Privacy & Terms</a><a href="./pitch.html">Pitch trainer</a><a href="./warmups.html">Warm-ups</a><a href="./backing.html">Backing tracks</a></div>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v154 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v155 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1125,6 +1134,6 @@
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
   <dialog id="vfCheckDialog" aria-label="60 秒声音检测"><div id="vfCheckHost"></div></dialog>
-  <script type="module" src="./app.js?v=154"></script>
+  <script type="module" src="./app.js?v=155"></script>
 </body>
 </html>

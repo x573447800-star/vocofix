@@ -605,6 +605,83 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   elVF('vfCardStatus').textContent='';
   els.coachSummary.textContent = report.coachSummary || '';
 
+  // VocalCoachBench 协议增强区块：0–5 档位锚点 / Top-3 优先改 / 真实亮点（纯本地无字段时自动隐藏）
+  const vcbMetaBar = document.getElementById('vcbMetaBar');
+  const vcbTierBadge = document.getElementById('vcbTierBadge');
+  const vcbTop3Wrap = document.getElementById('vcbTop3Wrap');
+  const vcbScoreRationale = document.getElementById('vcbScoreRationale');
+  const vcbStrengthBox = document.getElementById('vcbStrengthBox');
+  const zhLocal = currentLang === 'zh';
+  const escHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const catLabel = (cat) => {
+    const map = zhLocal
+      ? { PITCH: '音准', RHYTHM: '节奏', DICTION: '咬字', BREATH: '气息', PHONATION: '发声/共鸣', VOCALIZATION: '发声/共鸣', TECHNIQUE: '技巧/换声', EXPRESSION: '表达' }
+      : { PITCH: 'Pitch', RHYTHM: 'Rhythm', DICTION: 'Diction', BREATH: 'Breath', PHONATION: 'Phonation', VOCALIZATION: 'Phonation', TECHNIQUE: 'Technique', EXPRESSION: 'Expression' };
+    return map[String(cat || '').toUpperCase()] || '';
+  };
+  let hasVcbMeta = false;
+  if (vcbTierBadge) {
+    if (Number.isFinite(Number(report.qualityScore0to5))) {
+      const q = Number(report.qualityScore0to5).toFixed(1);
+      const tierNamesZh = ['无法听清', '基础很弱', '问题较明显', '合格业余', '良好·小瑕疵', '专业优秀'];
+      const tierNamesEn = ['Unusable', 'Very weak', 'Major issues', 'Adequate amateur', 'Good · minor flaws', 'Excellent'];
+      const idx = Math.max(0, Math.min(5, Math.round(Number(q))));
+      const confPct = Number.isFinite(Number(report.scoreConfidence)) ? ` · ${Math.round(Number(report.scoreConfidence) * 100)}%` : '';
+      vcbTierBadge.textContent = zhLocal
+        ? `专业档位 ${q} / 5（${tierNamesZh[idx]}${confPct}）`
+        : `Tier ${q} / 5 (${tierNamesEn[idx]}${confPct})`;
+      vcbTierBadge.classList.remove('hidden');
+      hasVcbMeta = true;
+    } else {
+      vcbTierBadge.classList.add('hidden');
+    }
+  }
+  if (vcbTop3Wrap) {
+    const top3 = Array.isArray(report.top3Issues) ? report.top3Issues : [];
+    const top3Conf = Array.isArray(report.top3IssueConfidences) ? report.top3IssueConfidences : [];
+    if (top3.length) {
+      vcbTop3Wrap.innerHTML = `<span class="text-zinc-500 mr-0.5">${zhLocal ? '优先改' : 'Top priorities'}:</span>` + top3.map((cat, i) => {
+        const lbl = escHtml(catLabel(cat) || cat);
+        const pct = Number.isFinite(Number(top3Conf[i])) ? ` ${Math.round(Number(top3Conf[i]) * 100)}%` : '';
+        return `<span class="px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-200 border border-rose-400/25 font-medium">#${i + 1} ${lbl}${pct}</span>`;
+      }).join('');
+      vcbTop3Wrap.classList.remove('hidden');
+      hasVcbMeta = true;
+    } else {
+      vcbTop3Wrap.classList.add('hidden');
+    }
+  }
+  if (vcbScoreRationale) {
+    if (report.scoreRationale) {
+      vcbScoreRationale.textContent = report.scoreRationale;
+      vcbScoreRationale.classList.remove('hidden');
+      hasVcbMeta = true;
+    } else {
+      vcbScoreRationale.classList.add('hidden');
+    }
+  }
+  if (vcbStrengthBox) {
+    const strengths = Array.isArray(report.strengthClaims) ? report.strengthClaims.filter((x) => x?.text) : [];
+    if (strengths.length) {
+      vcbStrengthBox.innerHTML = `<div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">${zhLocal ? '听出的亮点（继续保持）' : 'Heard Strengths'}</div>` + strengths.map((s) => {
+        const lbl = catLabel(s.category);
+        const hasSeek = Number.isFinite(Number(s.timestampSec));
+        const seekBtn = hasSeek
+          ? `<button type="button" data-seek-sec="${Number(s.timestampSec)}" class="vcb-strength-seek ml-2 inline-flex items-center px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-200 font-mono text-[10px] cursor-pointer">▶ ${escHtml(s.timestamp || Number(s.timestampSec).toFixed(1) + 's')}${s.word ? ` 「${escHtml(s.word)}」` : ''}</button>`
+          : '';
+        return `<p class="text-xs text-emerald-50/90 leading-relaxed">${lbl ? `<span class="text-emerald-300 font-semibold">[${escHtml(lbl)}]</span> ` : ''}${escHtml(s.text)}${seekBtn}</p>`;
+      }).join('');
+      vcbStrengthBox.querySelectorAll('.vcb-strength-seek').forEach((btn) => {
+        btn.addEventListener('click', () => seekAndPlayReportAudio(Number(btn.getAttribute('data-seek-sec'))));
+      });
+      vcbStrengthBox.classList.remove('hidden');
+      hasVcbMeta = true;
+    } else {
+      vcbStrengthBox.classList.add('hidden');
+    }
+  }
+  if (vcbMetaBar) vcbMetaBar.classList.toggle('hidden', !hasVcbMeta);
+
   if (audioBlob && els.reportAudioPlayer && els.reportAudioWrap) {
     if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
     lastAudioUrl = URL.createObjectURL(audioBlob);
@@ -623,17 +700,40 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   const zh = currentLang === 'zh';
   els.issuesGrid.innerHTML = (report.issues || [])
     .map(
-      (issue) => `
-      <div class="studio-card rounded-2xl p-5 border-l-4 border-l-rose-400 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">${issue.badge}</span>
-          <button type="button" data-seek-sec="${issue.timestampSec ?? 0}" class="issue-replay-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#61EFCA]/12 hover:bg-[#61EFCA]/25 text-[#61EFCA] font-mono text-[11px] font-semibold transition cursor-pointer">
-            ▶ ${zh ? `跳至 ${issue.timestamp} 回听` : `Play ${issue.timestamp}`}
+      (issue, idx) => {
+        const rank = Number.isFinite(Number(issue.priorityRank)) ? Number(issue.priorityRank) : null;
+        const cLabel = catLabel(issue.category);
+        const confText = Number.isFinite(Number(issue.confidence)) ? `${Math.round(Number(issue.confidence) * 100)}%` : '';
+        const rxText = issue.prescription ? escHtml(issue.prescription) : '';
+        const rxReps = issue.prescriptionReps ? ` · ${escHtml(issue.prescriptionReps)}` : '';
+        const safeWarn = issue.safetyFlag
+          ? `<div class="text-[10px] text-amber-300/90">🛡 ${zh ? '已启用安全发声替代建议' : 'Replaced with safer vocal exercise'}</div>`
+          : '';
+        const rxBlock = rxText
+          ? `<div class="mt-2 pt-2 border-t border-white/[0.07] space-y-1">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-[#61EFCA]">${zh ? '1:1 针对性处方' : 'Targeted Fix'}${rxReps}</div>
+              <p class="text-xs text-zinc-200 leading-relaxed">${rxText}</p>
+              ${safeWarn}
+            </div>`
+          : '';
+        const wordHint = issue.word ? ` 「${escHtml(issue.word)}」` : '';
+        return `
+      <div class="studio-card rounded-2xl p-5 border-l-4 ${idx === 0 ? 'border-l-rose-400' : 'border-l-amber-400/80'} space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${rank ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/[0.08] text-zinc-200">#${rank}</span>` : ''}
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">${escHtml(issue.badge)}</span>
+            ${cLabel ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/[0.05] text-zinc-300 border border-white/[0.08]">${escHtml(cLabel)}${confText ? ` · ${confText}` : ''}</span>` : ''}
+          </div>
+          <button type="button" data-seek-sec="${Number(issue.timestampSec ?? 0)}" class="issue-replay-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#61EFCA]/12 hover:bg-[#61EFCA]/25 text-[#61EFCA] font-mono text-[11px] font-semibold transition cursor-pointer">
+            ▶ ${zh ? `跳至 ${escHtml(issue.timestamp)}${wordHint} 回听` : `Play ${escHtml(issue.timestamp)}${wordHint}`}
           </button>
         </div>
-        <h4 class="font-bold text-sm text-white">${issue.title}</h4>
-        <p class="text-xs text-zinc-400 leading-relaxed">${issue.why}</p>
-      </div>`
+        <h4 class="font-bold text-sm text-white">${escHtml(issue.title)}</h4>
+        <p class="text-xs text-zinc-400 leading-relaxed">${escHtml(issue.why)}</p>
+        ${rxBlock}
+      </div>`;
+      }
     )
     .join('');
 
@@ -642,7 +742,7 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   });
 
   els.drillName.textContent = report.primaryDrill.name;
-  els.drillSteps.innerHTML = report.primaryDrill.steps.map((s) => `<li class="leading-relaxed">${s}</li>`).join('');
+  els.drillSteps.innerHTML = report.primaryDrill.steps.map((s) => `<li class="leading-relaxed">${escHtml(s)}</li>`).join('');
 
   if (els.jumpDrillBtn) {
     els.jumpDrillBtn.onclick = () => {
@@ -948,6 +1048,19 @@ elVF('vfAI').onclick=async()=>{
     const merged = { ...lastReport };
     const dur = activeAudio.duration || lastMetrics?.duration || 30;
     if (Number.isFinite(Number(aiRep.overallScore))) merged.overallScore = Math.round(Number(aiRep.overallScore));
+    if (aiRep.qualityScore0to5 != null && Number.isFinite(Number(aiRep.qualityScore0to5))) {
+      merged.qualityScore0to5 = Number(aiRep.qualityScore0to5);
+      merged.scoreConfidence = aiRep.scoreConfidence;
+      merged.scoreRationale = aiRep.scoreRationale || '';
+    }
+    if (Array.isArray(aiRep.top3Issues)) {
+      merged.top3Issues = aiRep.top3Issues;
+      merged.top3IssueConfidences = Array.isArray(aiRep.top3IssueConfidences) ? aiRep.top3IssueConfidences : [];
+    }
+    if (Array.isArray(aiRep.strengthClaims)) merged.strengthClaims = aiRep.strengthClaims;
+    if (Array.isArray(aiRep.diagnosisClaims)) merged.diagnosisClaims = aiRep.diagnosisClaims;
+    if (Array.isArray(aiRep.prescriptionClaims)) merged.prescriptionClaims = aiRep.prescriptionClaims;
+    if (aiRep.normalizationAudit) merged.normalizationAudit = aiRep.normalizationAudit;
     if (aiRep.coachSummary) merged.coachSummary = aiRep.coachSummary;
     if (aiRep.focusHeadline) merged.aiFocusHeadline = aiRep.focusHeadline;
     if (aiRep.primaryDrill?.steps?.length) merged.primaryDrill = aiRep.primaryDrill;
