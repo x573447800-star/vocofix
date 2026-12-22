@@ -485,6 +485,9 @@ html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel butt
  html #toolsPanel button.subtool-btn{font-size:14px;padding-inline:3px;min-height:40px}
  #toolsPanel #keyboardPanel>*+*{margin-top:14px}
 }
+@media(max-width:540px){
+ #toolsPanel #keyboardPanel .free-piano-sustain-btn{grid-column:1/-1;justify-self:center;min-width:126px;padding-inline:18px;white-space:nowrap}
+}
 @media(max-width:365px){
  html #brandHomeBtn{gap:4px}html #brandHomeBtn span{font-size:18px}
  html #brandHomeBtn svg{width:24px;height:24px}

@@ -6,7 +6,7 @@ import {createPair} from './take-pair.js?v=145';
 // 2. 音域与声部智能匹配
 // 3. 精准 Web Audio 双时钟前瞻节拍器（40–210 BPM，硬件采样时钟 <0.1ms 零抖动）
 // 4. 本地 IndexedDB 练习历史库（原声永久保存、播放、导出、删除）
-import { isZh } from './i18n.js?v=153';
+import { isZh } from './i18n.js?v=156';
 
 const HISTORY_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 function formatHistoryRange(item, zh) {
