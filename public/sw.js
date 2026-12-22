@@ -1,6 +1,6 @@
-const CACHE_NAME = 'vocofix-app-v158';
+const CACHE_NAME = 'vocofix-app-v159';
 const CORE_ASSETS = [
-  './index.html?v=158',
+  './index.html?v=159',
   './voice-stage.jpg',
   './stage-grand.jpg',
   './grand-148.bin',
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   './apple-touch-icon.png',
   './icon-192.png?v=150',
   './icon-512.png?v=150',
-  './app.js?v=158',
+  './app.js?v=159',
   './practice-audio.js?v=145',
   './mic.js?v=145',
   './take-pair.js?v=145',
@@ -25,7 +25,7 @@ const CORE_ASSETS = [
   './vocal-acoustics.js?v=145',
   './coach-engine.js?v=146',
   './suno-features.js?v=157',
-  './piano-keyboard.js?v=158',
+  './piano-keyboard.js?v=159',
   './voloco-studio.js?v=157',
   './yin-pitch.js?v=145',
 ];
@@ -69,7 +69,7 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=158)) url.searchParams.set('v','158');
+    if(!(Number(url.searchParams.get('v'))>=159)) url.searchParams.set('v','159');
     event.respondWith(raceNavigation(event,url,shell.href));
   } else if(req.mode==='navigate' && url.pathname===new URL('./check30.html',scope).pathname) {
     // An existing classroom QR has no version query. Keep it usable offline too.

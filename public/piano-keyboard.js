@@ -608,13 +608,15 @@ const isLastScaleRoot = (root, dir, startMidi, endMidi, direction) => {
 
 // 练声曲设置记忆：读取并校验本机保存的速度、起调、终调、曲型与延音（越界或损坏的值一律忽略）
 export const SCALE_PREFS_KEY = 'vc_scale_prefs';
+export const SCALE_BPM_MIN = 60;
+export const SCALE_BPM_MAX = 260;
 export function readScalePrefs(storage, exerciseCount = 4) {
   const out = { bpm: null, start: null, end: null, exIdx: null, sustain: null };
   let raw = null;
   try { raw = JSON.parse(storage?.getItem(SCALE_PREFS_KEY) || 'null'); } catch { raw = null; }
   if (!raw || typeof raw !== 'object') return out;
   const bpm = Math.round(Number(raw.bpm) / 5) * 5;
-  if (Number.isFinite(bpm) && bpm >= 60 && bpm <= 180) out.bpm = bpm;
+  if (Number.isFinite(bpm) && bpm >= SCALE_BPM_MIN && bpm <= SCALE_BPM_MAX) out.bpm = bpm;
   const key = (v) => (Number.isInteger(v) && v >= 48 && v <= 84 ? v : null);
   out.start = key(raw.start);
   out.end = key(raw.end);
@@ -665,7 +667,7 @@ export function shiftScalePosition(rootMidi, curDir, delta, startMidi, endMidi, 
 
 // 供自动化测试与双时钟调度器共用的纯确定性步进状态机：升调、降调或单次往返，结束不循环。
 export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustainOn = true, inhaleSec = 0.5, direction = 'up') {
-  const stepSec = 60 / Math.max(60, Math.min(180, Number(bpm) || 95));
+  const stepSec = 60 / Math.max(SCALE_BPM_MIN, Math.min(SCALE_BPM_MAX, Number(bpm) || 95));
   const at = cursor.nextTime;
   if (cursor.phase === 'done') return { kind: 'finish', time: at, rootMidi: cursor.rootMidi };
   if (cursor.phase === 'chord') {
@@ -1114,7 +1116,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     }
     return Math.min(span + 1, Math.max(1, root - lo + 1));
   };
-  const getStepMs = () => Math.round(60000 / Math.max(60, Math.min(180, currentBpm)));
+  const getStepMs = () => Math.round(60000 / Math.max(SCALE_BPM_MIN, Math.min(SCALE_BPM_MAX, currentBpm)));
 
   // C2 (48) 到 C5 (84) 共 37 个半音（1:1 匹配参考站下拉选项）
   const populateKeySelects = () => {
