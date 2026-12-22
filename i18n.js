@@ -116,6 +116,10 @@ export const FULL_I18N = {
     scale_p_female: '女声',
     scale_speed_lbl: '速度',
     scale_sustain_lbl: '延音',
+    scale_dir_lbl: '移调方向',
+    scale_dir_up: '↑ 上行',
+    scale_dir_down: '↓ 下行',
+    scale_dir_updown: '⇅ 往返',
     drill_stop_btn: '停止',
     drill_record_check: '核对起调',
     // 练习记录 & 页脚 & 弹窗
@@ -237,6 +241,10 @@ export const FULL_I18N = {
     scale_p_female: 'Female',
     scale_speed_lbl: 'Tempo',
     scale_sustain_lbl: 'Sustain',
+    scale_dir_lbl: 'Direction',
+    scale_dir_up: '↑ Up',
+    scale_dir_down: '↓ Down',
+    scale_dir_updown: '⇅ Up & Down',
     drill_stop_btn: 'Stop',
     drill_record_check: 'Check key',
     // History & Footer & Modals
