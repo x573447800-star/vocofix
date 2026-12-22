@@ -606,6 +606,23 @@ const isLastScaleRoot = (root, dir, startMidi, endMidi, direction) => {
   return root >= hi;
 };
 
+// 练声曲设置记忆：读取并校验本机保存的速度、起调、终调、曲型与延音（越界或损坏的值一律忽略）
+export const SCALE_PREFS_KEY = 'vc_scale_prefs';
+export function readScalePrefs(storage, exerciseCount = 4) {
+  const out = { bpm: null, start: null, end: null, exIdx: null, sustain: null };
+  let raw = null;
+  try { raw = JSON.parse(storage?.getItem(SCALE_PREFS_KEY) || 'null'); } catch { raw = null; }
+  if (!raw || typeof raw !== 'object') return out;
+  const bpm = Math.round(Number(raw.bpm) / 5) * 5;
+  if (Number.isFinite(bpm) && bpm >= 60 && bpm <= 180) out.bpm = bpm;
+  const key = (v) => (Number.isInteger(v) && v >= 48 && v <= 84 ? v : null);
+  out.start = key(raw.start);
+  out.end = key(raw.end);
+  if (Number.isInteger(raw.exIdx) && raw.exIdx >= 0 && raw.exIdx < exerciseCount) out.exIdx = raw.exIdx;
+  if (typeof raw.sustain === 'boolean') out.sustain = raw.sustain;
+  return out;
+}
+
 // 计算 25 键练声键盘最佳起始 MIDI，确保起调到曲型最高音（含十二度 +19 半音）均落在可亮灯范围内
 export function computeDrillKeyboardBase(rootMidi, maxOffset = 12) {
   const highMidi = rootMidi + Math.max(0, Number(maxOffset) || 0);
@@ -941,7 +958,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   });
 
   window.addEventListener('online', () => { if (!grandBank) prepareGrand(); });
-  prepareGrand();
+  // 钢琴采样延后到首屏画好、手机空闲时再解码；用户提前点击任何地方则立即开始
+  const kickGrand = () => { if (!grandBank && grandLoadState !== 'loading') prepareGrand(); };
+  document.addEventListener('pointerdown', kickGrand, { once: true, capture: true });
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(kickGrand, { timeout: 1500 });
+  else setTimeout(kickGrand, 1200);
 
   const syncFreePlayedText = () => {
     const zh = isZh();
@@ -1031,6 +1052,26 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   let customEndMidi = 67;   // G3
   let currentBpm = Number(bpmInput?.value || 95);
   let sustainOn = sustainCheckbox ? sustainCheckbox.checked : true;
+
+  // 恢复上次的练声曲设置（速度、起调、终调、曲型、延音）
+  {
+    const saved = readScalePrefs(globalThis.localStorage, VOCAL_EXERCISES.length);
+    if (saved.bpm !== null) currentBpm = saved.bpm;
+    if (saved.start !== null) customStartMidi = saved.start;
+    if (saved.end !== null) customEndMidi = saved.end;
+    if (saved.exIdx !== null) selectedExIdx = saved.exIdx;
+    if (saved.sustain !== null) sustainOn = saved.sustain;
+    if (bpmInput) bpmInput.value = String(currentBpm);
+    if (bpmValEl) bpmValEl.textContent = `${currentBpm} BPM`;
+    if (sustainCheckbox) sustainCheckbox.checked = sustainOn;
+  }
+  const saveScalePrefs = () => {
+    try {
+      globalThis.localStorage?.setItem(SCALE_PREFS_KEY, JSON.stringify({
+        bpm: currentBpm, start: customStartMidi, end: customEndMidi, exIdx: selectedExIdx, sustain: sustainOn,
+      }));
+    } catch {}
+  };
 
   const getFirstRoot = () => {
     const lo = Math.min(customStartMidi, customEndMidi);
@@ -1122,6 +1163,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     drillPatternTabs.querySelectorAll('.drill-pattern-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedExIdx = Number(btn.getAttribute('data-ex-idx')) || 0;
+        saveScalePrefs();
         stopDrill(true);
         renderAllDrillUI();
       });
@@ -1465,6 +1507,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   startKeySelect?.addEventListener('change', () => {
     customStartMidi = Number(startKeySelect.value) || 60;
+    saveScalePrefs();
     stopDrill(true);
     renderDrillPiano();
     syncPresetHighlights();
@@ -1473,6 +1516,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   endKeySelect?.addEventListener('change', () => {
     customEndMidi = Number(endKeySelect.value) || 67;
+    saveScalePrefs();
     stopDrill(true);
     renderDrillPiano();
     syncPresetHighlights();
@@ -1485,6 +1529,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       customEndMidi = Number(btn.getAttribute('data-end')) || 67;
       if (startKeySelect) startKeySelect.value = String(customStartMidi);
       if (endKeySelect) endKeySelect.value = String(customEndMidi);
+      saveScalePrefs();
       stopDrill(true);
       renderDrillPiano();
       syncPresetHighlights();
@@ -1496,9 +1541,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     currentBpm = Number(bpmInput.value) || 95;
     if (bpmValEl) bpmValEl.textContent = `${currentBpm} BPM`;
   });
+  bpmInput?.addEventListener('change', saveScalePrefs);
 
   sustainCheckbox?.addEventListener('change', () => {
     sustainOn = Boolean(sustainCheckbox.checked);
+    saveScalePrefs();
     if (!sustainOn) releaseSustainedKeys();
   });
 

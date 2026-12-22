@@ -1,6 +1,6 @@
-const CACHE_NAME = 'vocofix-app-v157';
+const CACHE_NAME = 'vocofix-app-v158';
 const CORE_ASSETS = [
-  './index.html?v=157',
+  './index.html?v=158',
   './voice-stage.jpg',
   './stage-grand.jpg',
   './grand-148.bin',
@@ -15,7 +15,7 @@ const CORE_ASSETS = [
   './apple-touch-icon.png',
   './icon-192.png?v=150',
   './icon-512.png?v=150',
-  './app.js?v=157',
+  './app.js?v=158',
   './practice-audio.js?v=145',
   './mic.js?v=145',
   './take-pair.js?v=145',
@@ -25,7 +25,7 @@ const CORE_ASSETS = [
   './vocal-acoustics.js?v=145',
   './coach-engine.js?v=146',
   './suno-features.js?v=157',
-  './piano-keyboard.js?v=157',
+  './piano-keyboard.js?v=158',
   './voloco-studio.js?v=157',
   './yin-pitch.js?v=145',
 ];
@@ -33,6 +33,20 @@ const CORE_ASSETS = [
 const shell = new URL(CORE_ASSETS[0],self.location.href);
 const scope = new URL('./',self.location.href);
 const assets = new Set(CORE_ASSETS.map(path=>new URL(path,scope).href));
+// 启动提速：网络与本机缓存同时抢跑，网络超过该时长就先显示缓存，避免慢网下长时间白屏
+const NAV_TIMEOUT_MS = 1200;
+function raceNavigation(event, request, cachedUrl) {
+  const network = fetch(request,{cache:'no-store'}).then(res=>res.ok?res:null).catch(()=>null);
+  event.waitUntil(network);
+  return (async()=>{
+    const timer = new Promise(resolve=>setTimeout(()=>resolve('timeout'),NAV_TIMEOUT_MS));
+    const first = await Promise.race([network,timer]);
+    if(first && first!=='timeout') return first;
+    const hit = await caches.match(cachedUrl,{cacheName:CACHE_NAME});
+    if(hit) return hit;
+    return (await network) || Response.error();
+  })();
+}
 self.addEventListener('install', event => {
   event.waitUntil((async()=>{
     const cache = await caches.open(CACHE_NAME);
@@ -55,23 +69,11 @@ self.addEventListener('fetch', event => {
   if(url.origin!==scope.origin) return;
   if(req.mode==='navigate' && [scope.pathname,shell.pathname].includes(url.pathname)) {
     // Old home-screen shortcuts may still contain a previous release number.
-    if(!(Number(url.searchParams.get('v'))>=157)) url.searchParams.set('v','157');
-    event.respondWith((async()=>{
-      try {
-        const res=await fetch(url,{cache:'no-store'});
-        if(res.ok) return res;
-      } catch {}
-      return (await caches.match(shell.href,{cacheName:CACHE_NAME})) || Response.error();
-    })());
+    if(!(Number(url.searchParams.get('v'))>=158)) url.searchParams.set('v','158');
+    event.respondWith(raceNavigation(event,url,shell.href));
   } else if(req.mode==='navigate' && url.pathname===new URL('./check30.html',scope).pathname) {
     // An existing classroom QR has no version query. Keep it usable offline too.
-    event.respondWith((async()=>{
-      try {
-        const res=await fetch(req,{cache:'no-store'});
-        if(res.ok)return res;
-      }catch{}
-      return (await caches.match(new URL('./check30.html?v=152',scope).href,{cacheName:CACHE_NAME})) || Response.error();
-    })());
+    event.respondWith(raceNavigation(event,req,new URL('./check30.html?v=152',scope).href));
   } else if(assets.has(req.url)) {
     event.respondWith(caches.match(req,{cacheName:CACHE_NAME}).then(hit=>hit || fetch(req)));
   }
