@@ -4,6 +4,8 @@ import {
   stepScaleCursor,
   computeDrillKeyboardBase,
   shiftScalePosition,
+  readScalePrefs,
+  SCALE_PREFS_KEY,
 } from '../public/piano-keyboard.js';
 
 // 验证各方向只完成一轮：起点、顶点、终点不额外重复，最后一个音唱完即结束。
@@ -64,5 +66,19 @@ console.log('PASS: three directions, reversed endpoints, equal endpoints, sustai
   assert.equal([...sw.matchAll(/\.\/i18n\.js\?v=\d+/g)].length, 1, 'sw.js must cache only one unified i18n.js version');
   assert.ok(kb.includes('if (isPlaying) stopDrill(false);'), 'stopAll must not put idle scales into fake paused state');
   assert.ok(kb.includes('const finishDrill = () =>'), 'Natural completion must use finishDrill without hard-cutting final tail');
+}
+// v158：练声曲设置记忆（速度 100 重启后仍是 100）与损坏值保护
+{
+  const store = (obj) => ({ getItem: (k) => (k === SCALE_PREFS_KEY ? (typeof obj === 'string' ? obj : JSON.stringify(obj)) : null) });
+  assert.deepEqual(readScalePrefs(store({ bpm: 100, start: 67, end: 76, exIdx: 3, sustain: false }), 4),
+    { bpm: 100, start: 67, end: 76, exIdx: 3, sustain: false });
+  assert.deepEqual(readScalePrefs(store({ bpm: 999, start: 10, end: 'x', exIdx: 9, sustain: 'yes' }), 4),
+    { bpm: null, start: null, end: null, exIdx: null, sustain: null });
+  assert.equal(readScalePrefs(store('{broken'), 4).bpm, null);
+  assert.equal(readScalePrefs(null, 4).bpm, null);
+  const kb = readFileSync(new URL('../public/piano-keyboard.js', import.meta.url), 'utf8');
+  assert.ok(kb.includes("bpmInput?.addEventListener('change', saveScalePrefs)"), 'BPM change must be persisted');
+  assert.ok(!/\n  prepareGrand\(\);\n/.test(kb), 'Piano bank must not decode synchronously at startup');
+  assert.ok(kb.includes('requestIdleCallback(kickGrand'), 'Piano bank must load when idle');
 }
 console.log('PASS: v157 6-bug regression suite (no fake pause, natural tail, mobile sustain, zero CLS, 12th range, round-trip shift, clean sw)');
