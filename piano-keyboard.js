@@ -1542,6 +1542,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   bpmInput?.addEventListener('input', () => {
     currentBpm = Number(bpmInput.value) || 95;
     if (bpmValEl) bpmValEl.textContent = `${currentBpm} BPM`;
+    saveScalePrefs();
   });
   bpmInput?.addEventListener('change', saveScalePrefs);
 
