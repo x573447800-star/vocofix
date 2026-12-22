@@ -606,6 +606,46 @@ const isLastScaleRoot = (root, dir, startMidi, endMidi, direction) => {
   return root >= hi;
 };
 
+// 计算 25 键练声键盘最佳起始 MIDI，确保起调到曲型最高音（含十二度 +19 半音）均落在可亮灯范围内
+export function computeDrillKeyboardBase(rootMidi, maxOffset = 12) {
+  const highMidi = rootMidi + Math.max(0, Number(maxOffset) || 0);
+  const preferred = rootMidi < 60 ? 48 : rootMidi >= 72 ? 72 : 60;
+  if (rootMidi >= preferred && highMidi <= preferred + 24) return preferred;
+  for (const base of [60, 72, 48]) {
+    if (rootMidi >= base && highMidi <= base + 24) return base;
+  }
+  const minNeeded = Math.max(36, highMidi - 24);
+  let base = Math.min(rootMidi, minNeeded);
+  // 若起调落在黑键且不挤出高音，微调回最近白键起点更美观
+  if (IS_BLACK[((base % 12) + 12) % 12] && highMidi <= base - 1 + 24 && base - 1 >= 36) {
+    base -= 1;
+  }
+  return Math.max(36, Math.min(72, base));
+}
+
+// 供媒体控制上一曲/下一曲共用的确定性移调步进（往返模式下可丝滑跨过顶点折返，绝不卡死）
+export function shiftScalePosition(rootMidi, curDir, delta, startMidi, endMidi, scaleDir = 'updown') {
+  const lo = Math.min(startMidi, endMidi);
+  const hi = Math.max(startMidi, endMidi);
+  if (lo === hi) return { rootMidi: lo, dir: scaleDir === 'down' ? -1 : 1 };
+
+  const seq = [];
+  if (scaleDir === 'down') {
+    for (let m = hi; m >= lo; m--) seq.push({ rootMidi: m, dir: -1 });
+  } else if (scaleDir === 'up') {
+    for (let m = lo; m <= hi; m++) seq.push({ rootMidi: m, dir: 1 });
+  } else {
+    for (let m = lo; m <= hi; m++) seq.push({ rootMidi: m, dir: 1 });
+    for (let m = hi - 1; m >= lo; m--) seq.push({ rootMidi: m, dir: -1 });
+  }
+
+  let idx = seq.findIndex((item) => item.rootMidi === rootMidi && item.dir === curDir);
+  if (idx < 0) idx = seq.findIndex((item) => item.rootMidi === rootMidi);
+  if (idx < 0) idx = 0;
+  const nextIdx = Math.max(0, Math.min(seq.length - 1, idx + (delta >= 0 ? 1 : -1)));
+  return seq[nextIdx];
+}
+
 // 供自动化测试与双时钟调度器共用的纯确定性步进状态机：升调、降调或单次往返，结束不循环。
 export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustainOn = true, inhaleSec = 0.5, direction = 'up') {
   const stepSec = 60 / Math.max(60, Math.min(180, Number(bpm) || 95));
@@ -1005,6 +1045,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   let isPlaying = false;
   let isPaused = false;
+  let isCompleted = false;
   let timerId = null;
   let playSession = 0;
   const inhaleMs = 500;
@@ -1049,15 +1090,12 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   };
   populateKeySelects();
 
-  const computeDrillKeyboardBase = (rootMidi) => {
-    if (rootMidi < 60) return 48; // C2–C4
-    if (rootMidi >= 72) return 72; // C4–C6
-    return 60; // C3–C5
-  };
-
   const renderDrillPiano = () => {
-    drillStartMidi = computeDrillKeyboardBase(curRootMidi);
+    const ex = getEx();
+    const maxOffset = Math.max(...ex.pattern);
+    drillStartMidi = computeDrillKeyboardBase(curRootMidi, maxOffset);
     drillKeyMap = build25KeyPiano(drillPianoContainer, drillStartMidi, (midi) => {
+      isCompleted = false;
       synthPianoNote(midi, sustainOn ? 2.4 : 0.85, sustainOn);
       flashKey(drillKeyMap, midi, 260);
       if (drillStatusLeft) {
@@ -1146,8 +1184,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     const maxOffset = Math.max(...ex.pattern);
     const highestNote = stdMidiToVocalLabel(curRootMidi + maxOffset);
     const dirArrow = curDir === -1 ? '↓ ' : '↑ ';
+    const total = getGroupTotal();
     if (drillStatusLeft) {
-      if (noteMidi !== null) {
+      if (isCompleted) {
+        drillStatusLeft.textContent = zh ? '练声结束' : 'Practice complete';
+      } else if (noteMidi !== null) {
         drillStatusLeft.textContent = zh
           ? `${dirArrow}当前调 ${stdMidiToVocalLabel(curRootMidi)} · ${stdMidiToVocalLabel(noteMidi)} · ${stdMidiToFreq(noteMidi).toFixed(1)} Hz`
           : `${dirArrow}Key ${stdMidiToVocalLabel(curRootMidi)} · ${stdMidiToVocalLabel(noteMidi)} · ${stdMidiToFreq(noteMidi).toFixed(1)} Hz`;
@@ -1162,9 +1203,10 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       }
     }
     if (drillStatusRight) {
+      const idxShow = isCompleted ? total : getGroupIndex(curRootMidi);
       drillStatusRight.textContent = zh
-        ? `${getGroupIndex(curRootMidi)} / ${getGroupTotal()} 组`
-        : `Set ${getGroupIndex(curRootMidi)} / ${getGroupTotal()}`;
+        ? `${idxShow} / ${total} 组`
+        : `Set ${idxShow} / ${total}`;
     }
     if (playToggleBtn) {
       if (isPlaying) {
@@ -1208,13 +1250,13 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     );
   };
 
-  const shiftActiveRoot = (dir) => {
-    const lo = Math.min(customStartMidi, customEndMidi);
-    const hi = Math.max(customStartMidi, customEndMidi);
-    const step = dir * curDir;
-    curRootMidi = Math.max(lo, Math.min(hi, curRootMidi + step));
+  const shiftActiveRoot = (delta) => {
+    const nextPos = shiftScalePosition(curRootMidi, curDir, delta, customStartMidi, customEndMidi, scaleDir);
+    curRootMidi = nextPos.rootMidi;
+    curDir = nextPos.dir;
     curPhase = 'chord';
     curStepIdx = 0;
+    isCompleted = false;
     if (isPlaying) {
       stopDrill(false);
       startOrPauseDrill();
@@ -1224,7 +1266,32 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     }
   };
 
+  // 自然播完收尾：保留最后一个音已在音频时间轴排好的 releaseFade 自然余音不硬掐断，同步满组进度并自动待机
+  const finishDrill = () => {
+    playSession++;
+    clearInterval(timerId);
+    timerId = null;
+    uiQueue.length = 0;
+    if (drillWakeHeld) {
+      drillWakeHeld = false;
+      releaseWakeLock();
+    }
+    isPlaying = false;
+    isPaused = false;
+    isCompleted = true;
+    curRootMidi = getFirstRoot();
+    curDir = getInitialDir();
+    curPhase = 'chord';
+    curStepIdx = 0;
+    activeScoreStep = -1;
+    updateScaleMediaSession('none');
+    renderDrillPiano();
+    renderScoreBar();
+    syncStatusAndButtons();
+  };
+
   const stopDrill = (resetToStart = true) => {
+    const wasPlaying = isPlaying;
     playSession++;
     clearInterval(timerId);
     timerId = null;
@@ -1241,15 +1308,20 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     isPlaying = false;
     if (resetToStart) {
       isPaused = false;
+      isCompleted = false;
       curRootMidi = getFirstRoot();
       curDir = getInitialDir();
       curPhase = 'chord';
       curStepIdx = 0;
       activeScoreStep = -1;
       updateScaleMediaSession('none');
-    } else {
+    } else if (wasPlaying) {
+      // 仅当原本真在播放时才进入暂停态，防止切 Tab 或首次加载把待机状态误置为“已暂停”
       isPaused = true;
+      isCompleted = false;
       updateScaleMediaSession('paused');
+    } else {
+      return;
     }
     renderScoreBar();
     syncStatusAndButtons();
@@ -1261,6 +1333,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       return;
     }
 
+    isCompleted = false;
     if (!isPaused) {
       curRootMidi = getFirstRoot();
       curDir = getInitialDir();
@@ -1327,9 +1400,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
             finish: true,
             nextRootState: snapshot,
             apply: () => {
-              stopDrill(true);
-              renderDrillPiano();
-              if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '练声结束' : 'Practice complete';
+              finishDrill();
             },
           });
           break;
@@ -1337,9 +1408,10 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
           evt.notes.forEach((m) => scheduleScaleVoice(ctx, m, evt.time, evt.hold, true, activeScaleVoices, sustainOn));
           uiQueue.push({
             time: evt.time,
-            nextRootState: { rootMidi: evt.rootMidi, phase: 'inhale', stepIdx: 0 },
+            nextRootState: { rootMidi: evt.rootMidi, dir: cursor.dir, phase: 'inhale', stepIdx: 0 },
             apply: () => {
-              const desiredBase = computeDrillKeyboardBase(evt.rootMidi);
+              const maxOffset = Math.max(...getEx().pattern);
+              const desiredBase = computeDrillKeyboardBase(evt.rootMidi, maxOffset);
               if (desiredBase !== drillStartMidi) renderDrillPiano();
               activeScoreStep = -1;
               renderScoreBar();
@@ -1352,7 +1424,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
         } else if (evt.kind === 'inhale') {
           uiQueue.push({
             time: evt.time,
-            nextRootState: { rootMidi: evt.rootMidi, phase: 'notes', stepIdx: 0 },
+            nextRootState: { rootMidi: evt.rootMidi, dir: cursor.dir, phase: 'notes', stepIdx: 0 },
             apply: () => {
               if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '吸气 · 0.5 秒' : 'Inhale · 0.5 s';
             },
@@ -1363,7 +1435,8 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
             time: evt.time,
             nextRootState: snapshot,
             apply: () => {
-              const desiredBase = computeDrillKeyboardBase(evt.rootMidi);
+              const maxOffset = Math.max(...getEx().pattern);
+              const desiredBase = computeDrillKeyboardBase(evt.rootMidi, maxOffset);
               if (desiredBase !== drillStartMidi) renderDrillPiano();
               activeScoreStep = evt.stepIdx;
               renderScoreBar();
@@ -1401,6 +1474,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   endKeySelect?.addEventListener('change', () => {
     customEndMidi = Number(endKeySelect.value) || 67;
     stopDrill(true);
+    renderDrillPiano();
     syncPresetHighlights();
     syncStatusAndButtons();
   });
@@ -1463,7 +1537,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   return {
     stopAll() {
       stopManualKeys();
-      stopDrill(false);
+      if (isPlaying) stopDrill(false);
     },
     syncLang() {
       renderFreePiano();
