@@ -6,7 +6,7 @@ const root = 'https://example.org/vocofix/';
 const listeners = {}, cache = new Map(), deleted = [], installedUrls = [];
 let online = true, netDelayMs = 0;
 
-// 预置一个旧版已缓存的同版本号资产，验证 v160 install 零流量直接复用
+// 预置一个旧版已缓存的同版本号资产，验证 v161 install 零流量直接复用
 cache.set(root + 'layout.css?v=128', fs.readFileSync('public/layout.css', 'utf8'));
 
 const ctx = {
@@ -23,7 +23,7 @@ const ctx = {
         }
       },
     }),
-    keys: async () => ['vocofix-app-v36', 'vocofix-app-v160', 'vocofix-media-v1', 'other-app'],
+    keys: async () => ['vocofix-app-v36', 'vocofix-app-v161', 'vocofix-media-v1', 'other-app'],
     delete: k => deleted.push(k),
     match: async k => cache.get(typeof k === 'string' ? k : k.url),
   },
@@ -51,14 +51,14 @@ const open = path => new Promise(resolve => listeners.fetch({
 
 for (const path of ['', '?v=108', '?v=123', 'index.html?v=119']) {
   const res = await open(path);
-  assert.ok(res.url.endsWith('?v=160'));
+  assert.ok(res.url.endsWith('?v=161'));
   assert.equal(res.mode, 'no-store');
 }
-assert.ok((await open('?v=160')).url.endsWith('?v=160'));
+assert.ok((await open('?v=161')).url.endsWith('?v=161'));
 
 // 3. 离线回退到本机缓存
 online = false;
-assert.match(await open('?v=108'), /data-build="160"/);
+assert.match(await open('?v=108'), /data-build="161"/);
 
 // 4. 慢网 5 秒下常规打开：约 1.2 秒内先出本机缓存，不长时间白屏
 online = true;
@@ -66,13 +66,13 @@ netDelayMs = 5000;
 const t0 = Date.now();
 const slow = await open('');
 const waited = Date.now() - t0;
-assert.match(slow, /data-build="160"/, 'slow network must fall back to cached shell');
+assert.match(slow, /data-build="161"/, 'slow network must fall back to cached shell');
 assert.ok(waited >= 1100 && waited < 2000, `cached shell must show within ~1.2s, took ${waited}ms`);
 
-// 5. 显式更新到更高版本（如 ?v=161）：不受 1.2s 截断，直接等待新版返回
+// 5. 显式更新到更高版本（如 ?v=162）：不受 1.2s 截断，直接等待新版返回
 netDelayMs = 1500;
-const newer = await open('?v=161');
-assert.ok(newer.url.endsWith('?v=161'), 'explicit newer version must wait for network instead of stale cache');
+const newer = await open('?v=162');
+assert.ok(newer.url.endsWith('?v=162'), 'explicit newer version must wait for network instead of stale cache');
 
 console.log(`Incremental SW install, media cache persistence, slow-network cache race (${waited}ms), and explicit upgrade passed`);
 process.exit(0);

@@ -76,18 +76,27 @@ console.log('PASS: three directions, reversed endpoints, equal endpoints, sustai
   assert.deepEqual(readScalePrefs(store({ bpm: 999, start: 10, end: 'x', exIdx: 9, sustain: 'yes' }), 4),
     { bpm: null, start: null, end: null, exIdx: null, sustain: null });
   assert.equal(readScalePrefs(store('{broken'), 4).bpm, null);
-  // v159：速度上限 260
-  assert.equal(SCALE_BPM_MAX, 260);
-  assert.equal(readScalePrefs(store({ bpm: 260 }), 4).bpm, 260);
-  assert.equal(readScalePrefs(store({ bpm: 265 }), 4).bpm, null);
+  // v161：速度上限 360
+  assert.equal(SCALE_BPM_MAX, 360);
+  assert.equal(readScalePrefs(store({ bpm: 360 }), 4).bpm, 360);
+  assert.equal(readScalePrefs(store({ bpm: 365 }), 4).bpm, null);
   {
     const c = { rootMidi: 60, dir: 1, phase: 'notes', stepIdx: 0, nextTime: 0 };
-    const e1 = stepScaleCursor(c, [0, 2, 4], 60, 62, 260, true, 0.5, 'up');
-    const e2 = stepScaleCursor(c, [0, 2, 4], 60, 62, 260, true, 0.5, 'up');
-    assert.ok(Math.abs((e2.time - e1.time) - 60 / 260) < 1e-9, '260 BPM must not be clamped to 180');
+    const e1 = stepScaleCursor(c, [0, 2, 4], 60, 62, 360, true, 0.5, 'up');
+    const e2 = stepScaleCursor(c, [0, 2, 4], 60, 62, 360, true, 0.5, 'up');
+    assert.ok(Math.abs((e2.time - e1.time) - 60 / 360) < 1e-9, "360 BPM must not be clamped");
   }
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="vocalScaleBpm" type="range" min="60" max="260"/);
+  assert.match(html, /id="vocalScaleBpm" type="range" min="60" max="360"/);
+  // 360 BPM 时音符时值收紧，不再拖成 0.36s 长尾；95 BPM 时值保持不变
+  {
+    const fast = { rootMidi: 60, dir: 1, phase: 'notes', stepIdx: 0, nextTime: 0 };
+    const f = stepScaleCursor(fast, [0], 60, 60, 360, true, 0.5, 'up');
+    assert.ok(f.hold <= (60 / 360) * 1.6 + 1e-9, `360 BPM sustain hold ${f.hold} too long`);
+    const norm = { rootMidi: 60, dir: 1, phase: 'notes', stepIdx: 0, nextTime: 0 };
+    const n = stepScaleCursor(norm, [0], 60, 60, 95, true, 0.5, 'up');
+    assert.ok(Math.abs(n.hold - (60 / 95) * 1.18) < 1e-9, '95 BPM hold must be unchanged');
+  }
   assert.equal(readScalePrefs(null, 4).bpm, null);
   const kb = readFileSync(new URL('../public/piano-keyboard.js', import.meta.url), 'utf8');
   assert.ok(kb.includes("bpmInput?.addEventListener('change', saveScalePrefs)"), 'BPM change must be persisted');
