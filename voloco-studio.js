@@ -457,17 +457,12 @@ export function initVolocoStudio() {
     airEl.value = p.air;
     dblEl.value = p.dbl;
 
-    if (abBtn) {
-      abBtn.textContent = isZh() ? '棚录特效已开启' : 'FX ON (Studio)';
-      abBtn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition cursor-pointer';
-    }
+    if (abBtn) abBtn.textContent = isZh() ? '效果：开' : 'Effect: On';
 
     document.querySelectorAll('.fx-preset-btn').forEach((b) => {
       const active = b.getAttribute('data-preset') === key;
       b.setAttribute('aria-pressed',String(active));
-      b.className = active
-        ? 'fx-preset-btn px-3.5 py-2 rounded-xl border border-transparent text-xs font-bold suno-cta transition shadow cursor-pointer'
-        : 'fx-preset-btn px-3.5 py-2 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] text-zinc-200 text-xs font-semibold transition cursor-pointer';
+      b.classList.toggle('suno-cta', active);
     });
     syncLabels();
     if (!isRec && autoPlay && (vocalBuffer || beatBuffer) && !isPlaying) startPlayback();
@@ -502,12 +497,10 @@ export function initVolocoStudio() {
   abBtn.addEventListener('click', () => {
     const zh = isZh();
     state.bypass = !state.bypass;
+    // 原声 / 效果 一键对比
     abBtn.textContent = zh
-      ? (state.bypass ? '原始干声 (关闭特效)' : '棚录特效已开启')
-      : (state.bypass ? 'RAW DRY (Bypass)' : 'FX ON (Studio)');
-    abBtn.className = state.bypass
-      ? 'px-4 py-2.5 rounded-xl bg-zinc-800 text-zinc-300 border border-zinc-600 text-xs font-bold transition'
-      : 'px-4 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-xs font-bold transition';
+      ? (state.bypass ? '效果：关（原声）' : '效果：开')
+      : (state.bypass ? 'Effect: Off (dry)' : 'Effect: On');
     syncLabels();
   });
 
@@ -680,6 +673,8 @@ export function initVolocoStudio() {
       return Math.min(51,Math.max(2,peak*51));
     });
     seek.max=String(beatBuffer.duration);progress(0);
+    // 导入伴奏后自动展开高级区，方便看到伴奏波形和音量
+    const adv=document.getElementById('vfAdvanced');if(adv)adv.open=true;
   }
   function follow(ctx,start,offset=0){
     cancelAnimationFrame(frame);

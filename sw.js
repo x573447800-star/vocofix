@@ -1,16 +1,16 @@
-const BUILD_VERSION = 165;
-const CACHE_NAME = 'vocofix-app-v165';
+const BUILD_VERSION = 166;
+const CACHE_NAME = 'vocofix-app-v166';
 const MEDIA_CACHE = 'vocofix-media-v1';
 
 // 首屏核心壳资产：install 时优先从旧缓存零流量复用同版本号文件，只下载本次真正变更的极少数文件
 const CORE_ASSETS = [
-  './index.html?v=165',
+  './index.html?v=166',
   './layout.css?v=128',
   './studio.css?v=148',
-  './practice.css?v=163',
+  './practice.css?v=166',
   './manifest.json?v=152',
   './voco-icon.svg?v=150',
-  './app.js?v=165',
+  './app.js?v=166',
   './practice-audio.js?v=162',
   './mic.js?v=145',
   './take-pair.js?v=145',
@@ -18,8 +18,8 @@ const CORE_ASSETS = [
   './vocal-acoustics.js?v=145',
   './coach-engine.js?v=146',
   './suno-features.js?v=162',
-  './piano-keyboard.js?v=165',
-  './voloco-studio.js?v=165',
+  './piano-keyboard.js?v=166',
+  './voloco-studio.js?v=166',
   './yin-pitch.js?v=145',
 ];
 
