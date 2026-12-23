@@ -71,6 +71,9 @@ const len = sr * 2;
   assert.equal(normalizeTakeAlignMs(-999), -300);
   assert.equal(normalizeTakeAlignMs(213), 215);
   assert.ok(kb.includes('setTakeAlign(takeAlignMs + 10)') && kb.includes('setTakeAlign(takeAlignMs - 10)'));
+  // v167：录完必须丢弃“边放边录”模式下的音频引擎，否则手机上键盘/回听声音会走听筒，像没声音
+  const fin = kb.slice(kb.indexOf('const finalizeScaleRecording'), kb.indexOf('const renderTakeReview'));
+  assert.ok(/if \(sharedAudioCtx === r\.ctx\) \{\s*sharedAudioCtx = null;\s*r\.ctx\.close\(\)/.test(fin), 'recording engine must be closed after a take');
   assert.ok(kb.includes('if (scaleRec !== r) return;\n        const ib'));
   assert.ok(kb.includes('if (!r.finalizing && r.frames >= r.maxFrames)'));
 }

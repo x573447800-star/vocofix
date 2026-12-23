@@ -1792,6 +1792,12 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       r.stream.getTracks().forEach((t) => t.stop());
       scaleRecSession = false;
       ensureAudioSession('playback');
+      // 录完立刻换回“纯播放”音频引擎：边放边录模式下建的引擎在手机上会把声音送到听筒（几乎听不见），
+      // 不换的话录完以后键盘、练声曲和回听都会像“没声音”
+      if (sharedAudioCtx === r.ctx) {
+        sharedAudioCtx = null;
+        r.ctx.close().catch(() => {});
+      }
       const join = (list) => {
         const out = new Float32Array(r.frames);
         let o = 0;
@@ -1954,6 +1960,12 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       scaleRecSession = false;
       scaleRecStarting = false;
       ensureAudioSession('playback');
+      // 录音没启动成功时同样丢弃可能处于“边放边录”模式的引擎，保证键盘有声音
+      if (stream && sharedAudioCtx) {
+        const stale = sharedAudioCtx;
+        sharedAudioCtx = null;
+        stale.close().catch(() => {});
+      }
       setTakeStatus('raw', micHint(e, isZh(), phase));
       syncRecUI();
     }
