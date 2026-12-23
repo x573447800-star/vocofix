@@ -3,9 +3,19 @@ export const mobilePlayback = (typeof navigator !== 'undefined' && (/iPhone|iPad
   (navigator.maxTouchPoints > 1 && (navigator.platform === 'MacIntel' || globalThis.matchMedia?.('(pointer: coarse)').matches))));
 
 const outputs = new WeakMap();
+const taps = new WeakMap();
 export function instrumentOutput(ctx) {
-  if (!mobilePlayback) return ctx.destination;
   if (outputs.has(ctx)) return outputs.get(ctx);
+  // 录音接口：琴声最终输出同时送一份到 tap（未接任何东西时不参与播放，不影响平时听感）
+  const tap = ctx.createGain();
+  if (!mobilePlayback) {
+    const input = ctx.createGain();
+    input.connect(ctx.destination);
+    input.connect(tap);
+    outputs.set(ctx, input);
+    taps.set(ctx, tap);
+    return input;
+  }
   // Let quiet notes through unchanged. Gently round off dense chords and key rolls.
   const input = ctx.createGain();
   input.gain.value = 0.25;
@@ -18,8 +28,16 @@ export function instrumentOutput(ctx) {
   }
   shaper.curve = shape;
   input.connect(shaper).connect(ctx.destination);
+  shaper.connect(tap);
   outputs.set(ctx, input);
+  taps.set(ctx, tap);
   return input;
+}
+
+// 跟琴录音用：返回与扬声器听到的一致的琴声信号节点
+export function instrumentTap(ctx) {
+  instrumentOutput(ctx);
+  return taps.get(ctx);
 }
 
 export function guideEnvelope(gain, start, duration, attack) {

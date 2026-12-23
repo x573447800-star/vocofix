@@ -1,5 +1,5 @@
-import { mobilePlayback, instrumentOutput } from './practice-audio.js?v=145';
-import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession } from './mic.js?v=145';
+import { mobilePlayback, instrumentOutput, instrumentTap } from './practice-audio.js?v=162';
+import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession, getMic, micHint, resumeMic, readOutputLatencySec } from './mic.js?v=145';
 // VocoFix v151 — 专业多音色钢琴键盘 & 双时钟练声曲引擎：
 // 1. 4 款差异鲜明的声乐钢琴音色：原声大钢琴 / 暖音毡琴 / 明亮舞台钢 / 温暖电钢（Rhodes），键盘与练声曲全站共享
 // 2. 独立「键盘」：4 档音域 + 25 键 + 真钢琴物理延音踏板开关（支持空格键实时踩踏，松踏板 110ms 自然制音）+ 跟唱测音准
@@ -108,8 +108,9 @@ const VOCAL_EXERCISES = [
 ];
 
 let sharedAudioCtx = null;
+let scaleRecSession = false; // 跟琴录音期间保持“边放边录”音频会话，避免 iOS 切回纯播放导致麦克风断开
 function ensureAudioCtx() {
-  ensureAudioSession('playback');
+  ensureAudioSession(scaleRecSession ? 'play-and-record' : 'playback');
   if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
     const Ctor = window.AudioContext || window.webkitAudioContext;
     try { sharedAudioCtx = new Ctor({ latencyHint: 'interactive' }); }
@@ -625,6 +626,34 @@ export function readScalePrefs(storage, exerciseCount = 4) {
   return out;
 }
 
+// 跟琴录音混音：人声按硬件往返延迟提前对齐到琴声，分别乘音量后叠加；超过 0.98 时整体等比压低，绝不削波
+export function alignVocal(vocal, sampleRate, latencySec = 0) {
+  const shift = Math.max(0, Math.round((Number(latencySec) || 0) * sampleRate));
+  const out = new Float32Array(vocal.length);
+  out.set(vocal.subarray(Math.min(shift, vocal.length)));
+  return out;
+}
+export function mixScaleTake({ vocal, pianoL, pianoR, sampleRate, latencySec = 0, vocalGain = 1, pianoGain = 0.8 }) {
+  const aligned = alignVocal(vocal, sampleRate, latencySec);
+  const len = Math.min(aligned.length, pianoL.length, pianoR.length);
+  const left = new Float32Array(len);
+  const right = new Float32Array(len);
+  let peak = 0;
+  for (let i = 0; i < len; i++) {
+    const v = aligned[i] * vocalGain;
+    left[i] = pianoL[i] * pianoGain + v;
+    right[i] = pianoR[i] * pianoGain + v;
+    const a = Math.max(Math.abs(left[i]), Math.abs(right[i]));
+    if (a > peak) peak = a;
+  }
+  if (peak > 0.98) {
+    const k = 0.98 / peak;
+    for (let i = 0; i < len; i++) { left[i] *= k; right[i] *= k; }
+    peak = 0.98;
+  }
+  return { left, right, peak, shiftSamples: Math.round((Number(latencySec) || 0) * sampleRate) };
+}
+
 // 计算 25 键练声键盘最佳起始 MIDI，确保起调到曲型最高音（含十二度 +19 半音）均落在可亮灯范围内
 export function computeDrillKeyboardBase(rootMidi, maxOffset = 12) {
   const highMidi = rootMidi + Math.max(0, Number(maxOffset) || 0);
@@ -797,7 +826,7 @@ function flashKey(keyMap, midi, ms = 260) {
   el.keyFlashTimer = setTimeout(() => el.classList.remove('piano-key-active'), ms);
 }
 
-export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
+export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav, onSaveScaleTake } = {}) {
   // ======================== 1. 独立「键盘」（4 款钢琴音色切换 + 真钢琴延音踏板 + 4 档音域 + 25 键 + 跟唱测音准） ========================
   const freeContainer = document.getElementById('freePianoKeysContainer');
   const keyboardPanel = document.getElementById('keyboardPanel');
@@ -1266,6 +1295,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
     }
     if (stopResetBtn) {
       stopResetBtn.disabled = !isPlaying && !isPaused;
+      // 播放中显示「停止」（停在当前位置）；已停住时变成「从头」，再点才回到开头
+      stopResetBtn.textContent = isPaused ? (zh ? '↺ 从头' : '↺ Restart') : (zh ? '■ 停止' : '■ Stop');
+      stopResetBtn.title = isPaused ? (zh ? '回到第 1 组' : 'Back to set 1') : (zh ? '停在当前位置，再点播放从这里继续' : 'Stop here; Play resumes from this point');
     }
   };
 
@@ -1315,6 +1347,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
 
   // 自然播完收尾：保留最后一个音已在音频时间轴排好的 releaseFade 自然余音不硬掐断，同步满组进度并自动待机
   const finishDrill = () => {
+    if (scaleRec) finalizeScaleRecording(450);
     playSession++;
     clearInterval(timerId);
     timerId = null;
@@ -1338,6 +1371,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   };
 
   const stopDrill = (resetToStart = true) => {
+    if (scaleRec) finalizeScaleRecording(0);
     const wasPlaying = isPlaying;
     playSession++;
     clearInterval(timerId);
@@ -1556,7 +1590,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
   });
 
   playToggleBtn?.addEventListener('click', startOrPauseDrill);
-  stopResetBtn?.addEventListener('click', () => stopDrill(true));
+  stopResetBtn?.addEventListener('click', () => {
+    // 第一下：停在当前位置（再点播放接着唱）；已停住时再点：回到开头
+    if (isPlaying) stopDrill(false);
+    else stopDrill(true);
+  });
   recordCheckBtn?.addEventListener('click', () => {
     stopDrill(false);
     if (typeof onRecordCheckStart === 'function') {
@@ -1576,6 +1614,229 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       syncStatusAndButtons();
     });
   });
+
+  // ======================== 3. 跟琴录音：人声（麦克风）+ 琴声（内部数字信号）同一时钟双轨录制 ========================
+  const recTakeBtn = document.getElementById('drillRecTakeBtn');
+  const recTakeText = document.getElementById('drillRecTakeText');
+  const takePanel = document.getElementById('scaleTakePanel');
+  const takeAudio = document.getElementById('scaleTakeAudio');
+  const takeMeta = document.getElementById('scaleTakeMeta');
+  const takeStatus = document.getElementById('scaleTakeStatus');
+  const voiceVol = document.getElementById('scaleTakeVoiceVol');
+  const pianoVol = document.getElementById('scaleTakePianoVol');
+  const voiceVal = document.getElementById('scaleTakeVoiceVal');
+  const pianoVal = document.getElementById('scaleTakePianoVal');
+  const takeExportBtn = document.getElementById('scaleTakeExportBtn');
+  const takeSaveBtn = document.getElementById('scaleTakeSaveBtn');
+  let scaleRec = null;
+  let scaleRecStarting = false;
+  let lastTake = null;
+  let lastMixBlob = null;
+  let takeUrl = '';
+  let takeStatusKey = '';
+
+  const TAKE_MSG = {
+    mic: ['请允许麦克风权限…', 'Allow microphone access…'],
+    rec: ['● 录音中 · 建议戴耳机 · 练声曲播完自动停', '● Recording · Headphones recommended · Stops when the scale ends'],
+    short: ['录音太短，请至少唱完一组。', 'Too short. Sing at least one set.'],
+    done: ['录好了，可以回听、调音量、导出或存入练习记录。', 'Done. Play it back, adjust levels, export or save.'],
+    saving: ['正在存入练习记录…', 'Saving to history…'],
+    saved: ['✓ 已存入练习记录', '✓ Saved to history'],
+    saveFail: ['保存失败，可先导出 WAV 保留。', 'Could not save. Export the WAV instead.'],
+  };
+  const setTakeStatus = (key, raw = '') => {
+    takeStatusKey = key;
+    if (!takeStatus) return;
+    takeStatus.textContent = key === 'raw' ? raw : key ? TAKE_MSG[key][isZh() ? 0 : 1] : '';
+  };
+  const syncRecUI = () => {
+    const zh = isZh();
+    const on = Boolean(scaleRec);
+    recTakeBtn?.classList.toggle('is-recording', on);
+    recTakeBtn?.setAttribute('aria-pressed', String(on));
+    if (recTakeBtn) recTakeBtn.disabled = scaleRecStarting;
+    if (recTakeText) recTakeText.textContent = on ? (zh ? '结束录音' : 'Stop take') : (zh ? '跟琴录音' : 'Record take');
+    if (takeStatusKey && takeStatusKey !== 'raw') setTakeStatus(takeStatusKey);
+  };
+
+  const takeTitle = () => {
+    const zh = isZh();
+    const ex = getEx();
+    const range = `${stdMidiToVocalLabel(customStartMidi)}–${stdMidiToVocalLabel(customEndMidi)}`;
+    return `${zh ? '跟琴录音' : 'Scale take'} · ${zh ? ex.titleZh : ex.titleEn} ${range} · ${currentBpm} BPM`;
+  };
+
+  const finalizeScaleRecording = (delayMs = 0) => {
+    const r = scaleRec;
+    if (!r || r.finalizing) return;
+    r.finalizing = true;
+    setTimeout(() => {
+      if (scaleRec !== r) return;
+      scaleRec = null;
+      try { r.proc.onaudioprocess = null; } catch {}
+      try { r.tap.disconnect(r.split); } catch {}
+      r.nodes.forEach((n) => { try { n.disconnect(); } catch {} });
+      r.stream.getTracks().forEach((t) => t.stop());
+      scaleRecSession = false;
+      ensureAudioSession('playback');
+      const join = (list) => {
+        const out = new Float32Array(r.frames);
+        let o = 0;
+        for (const a of list) {
+          if (o >= r.frames) break;
+          const n = Math.min(a.length, r.frames - o);
+          out.set(a.subarray(0, n), o);
+          o += n;
+        }
+        return out;
+      };
+      const sr = r.ctx.sampleRate;
+      if (r.frames < sr * 0.8) {
+        setTakeStatus('short');
+        syncRecUI();
+        return;
+      }
+      lastTake = {
+        vocal: join(r.chunks[0]),
+        pianoL: join(r.chunks[1]),
+        pianoR: join(r.chunks[2]),
+        sampleRate: sr,
+        latencySec: r.latencySec,
+        title: r.title,
+        saved: false,
+      };
+      renderTakeReview(true);
+      setTakeStatus('done');
+      syncRecUI();
+    }, delayMs);
+  };
+
+  const renderTakeReview = (fresh = false) => {
+    if (!lastTake || typeof encodeWav !== 'function') return;
+    const vg = Number(voiceVol?.value ?? 100) / 100;
+    const pg = Number(pianoVol?.value ?? 80) / 100;
+    const mix = mixScaleTake({ ...lastTake, vocalGain: vg, pianoGain: pg });
+    lastMixBlob = encodeWav({
+      numberOfChannels: 2,
+      sampleRate: lastTake.sampleRate,
+      length: mix.left.length,
+      getChannelData: (c) => (c ? mix.right : mix.left),
+    });
+    const resumeAt = fresh ? 0 : (takeAudio?.currentTime || 0);
+    if (takeUrl) URL.revokeObjectURL(takeUrl);
+    takeUrl = URL.createObjectURL(lastMixBlob);
+    if (takeAudio) {
+      takeAudio.src = takeUrl;
+      if (resumeAt > 0) takeAudio.addEventListener('loadedmetadata', () => { try { takeAudio.currentTime = resumeAt; } catch {} }, { once: true });
+    }
+    if (takeMeta) takeMeta.textContent = `${lastTake.title} · ${(mix.left.length / lastTake.sampleRate).toFixed(1)}s`;
+    if (takePanel) takePanel.hidden = false;
+    if (takeSaveBtn) takeSaveBtn.disabled = Boolean(lastTake.saved);
+  };
+
+  const startScaleRecording = async () => {
+    if (scaleRec) { stopDrill(true); return; }
+    if (scaleRecStarting) return;
+    if (isPlaying || isPaused) stopDrill(true);
+    takeAudio?.pause();
+    scaleRecStarting = true;
+    syncRecUI();
+    setTakeStatus('mic');
+    scaleRecSession = true;
+    ensureAudioSession('play-and-record');
+    let stream = null;
+    let phase = 'input';
+    try {
+      stream = await getMic();
+      phase = 'audio';
+      const ctx = ensureAudioCtx();
+      await resumeMic(ctx);
+      const micSrc = ctx.createMediaStreamSource(stream);
+      const micMono = ctx.createGain();
+      micMono.channelCount = 1;
+      micMono.channelCountMode = 'explicit';
+      micMono.channelInterpretation = 'speakers';
+      const split = ctx.createChannelSplitter(2);
+      const merger = ctx.createChannelMerger(3);
+      const proc = ctx.createScriptProcessor(4096, 3, 1);
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      const tap = instrumentTap(ctx);
+      micSrc.connect(micMono);
+      micMono.connect(merger, 0, 0);
+      tap.connect(split);
+      split.connect(merger, 0, 1);
+      split.connect(merger, 1, 2);
+      merger.connect(proc);
+      proc.connect(mute);
+      mute.connect(ctx.destination);
+      const r = {
+        stream, ctx, tap, split, proc,
+        nodes: [micSrc, micMono, split, merger, proc, mute],
+        chunks: [[], [], []],
+        frames: 0,
+        maxFrames: Math.round(ctx.sampleRate * 360),
+        latencySec: readOutputLatencySec(ctx),
+        title: takeTitle(),
+      };
+      proc.onaudioprocess = (e) => {
+        if (scaleRec !== r || r.finalizing) return;
+        const ib = e.inputBuffer;
+        for (let c = 0; c < 3; c++) r.chunks[c].push(new Float32Array(ib.getChannelData(c)));
+        r.frames += ib.length;
+        if (r.frames >= r.maxFrames) stopDrill(true);
+      };
+      scaleRec = r;
+      scaleRecStarting = false;
+      setTakeStatus('rec');
+      syncRecUI();
+      startOrPauseDrill();
+    } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop());
+      scaleRecSession = false;
+      scaleRecStarting = false;
+      ensureAudioSession('playback');
+      setTakeStatus('raw', micHint(e, isZh(), phase));
+      syncRecUI();
+    }
+  };
+
+  recTakeBtn?.addEventListener('click', startScaleRecording);
+  [[voiceVol, voiceVal], [pianoVol, pianoVal]].forEach(([input, out]) => {
+    input?.addEventListener('input', () => { if (out) out.textContent = `${input.value}%`; });
+    input?.addEventListener('change', () => renderTakeReview(false));
+  });
+  takeExportBtn?.addEventListener('click', () => {
+    if (!lastMixBlob) return;
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(lastMixBlob);
+    a.download = `VocoFix-scale-take-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.wav`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  takeSaveBtn?.addEventListener('click', async () => {
+    if (!lastTake || !lastMixBlob || lastTake.saved || typeof onSaveScaleTake !== 'function') return;
+    takeSaveBtn.disabled = true;
+    setTakeStatus('saving');
+    try {
+      const vocal = alignVocal(lastTake.vocal, lastTake.sampleRate, lastTake.latencySec);
+      await onSaveScaleTake({
+        vocal: { sampleRate: lastTake.sampleRate, length: vocal.length, numberOfChannels: 1, duration: vocal.length / lastTake.sampleRate, getChannelData: () => vocal },
+        mixBlob: lastMixBlob,
+        title: lastTake.title,
+      });
+      lastTake.saved = true;
+      setTakeStatus('saved');
+    } catch {
+      takeSaveBtn.disabled = false;
+      setTakeStatus('saveFail');
+    }
+  });
+  syncRecUI();
 
   const renderAllDrillUI = () => {
     renderPatternTabs();
@@ -1604,6 +1865,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
       syncPresetHighlights();
       syncDirHighlights();
       syncStatusAndButtons();
+      syncRecUI();
     },
   };
 }

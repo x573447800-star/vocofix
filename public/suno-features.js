@@ -1,4 +1,4 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=145';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=162';
 import { ensureAudioSession } from './mic.js?v=145';
 import {createPair} from './take-pair.js?v=145';
 // VocoFix — 扩展功能模块（完整中英双语支持）：

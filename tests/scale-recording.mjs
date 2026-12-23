@@ -1,0 +1,47 @@
+// v162 跟琴录音：人声延迟对齐、混音防削波、停止后原位继续
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { mixScaleTake, alignVocal } from '../public/piano-keyboard.js';
+
+const sr = 48000;
+const len = sr * 2;
+
+// 1. 延迟对齐：琴声脉冲在 0.500s，人声因硬件往返延迟 85ms 在 0.585s 出现；对齐后误差必须 < 5ms
+{
+  const pianoL = new Float32Array(len), pianoR = new Float32Array(len), vocal = new Float32Array(len);
+  const pianoAt = Math.round(0.5 * sr), latency = 0.085;
+  pianoL[pianoAt] = pianoR[pianoAt] = 0.5;
+  vocal[pianoAt + Math.round(latency * sr)] = 0.5;
+  const aligned = alignVocal(vocal, sr, latency);
+  const vocalAt = aligned.findIndex((x) => x > 0.4);
+  const errMs = Math.abs(vocalAt - pianoAt) / sr * 1000;
+  assert.ok(errMs < 5, `vocal/piano alignment error ${errMs}ms must be < 5ms`);
+  assert.equal(aligned.length, vocal.length, 'aligned vocal keeps full length');
+  console.log(`1. Latency-compensated alignment error: ${errMs.toFixed(3)} ms`);
+}
+
+// 2. 混音不削波：人声和琴声都接近满幅时，输出峰值压到 0.98；音量滑块按比例生效
+{
+  const pianoL = new Float32Array(len).fill(0.9), pianoR = new Float32Array(len).fill(0.9), vocal = new Float32Array(len).fill(0.9);
+  const loud = mixScaleTake({ vocal, pianoL, pianoR, sampleRate: sr, latencySec: 0, vocalGain: 1.5, pianoGain: 1.5 });
+  let peak = 0;
+  for (let i = 0; i < loud.left.length; i++) peak = Math.max(peak, Math.abs(loud.left[i]), Math.abs(loud.right[i]));
+  assert.ok(peak <= 0.98 + 1e-6, `mix peak ${peak} must be <= 0.98`);
+  assert.equal(loud.left.length, len, 'mix length equals take length');
+
+  const quiet = mixScaleTake({ vocal: new Float32Array(len).fill(0.1), pianoL: new Float32Array(len).fill(0.1), pianoR: new Float32Array(len), sampleRate: sr, vocalGain: 1, pianoGain: 0 });
+  assert.ok(Math.abs(quiet.left[100] - 0.1) < 1e-6 && Math.abs(quiet.right[100] - 0.1) < 1e-6, 'piano volume 0 must leave voice only');
+  console.log(`2. Mix peak guarded at ${peak.toFixed(3)}, gains applied correctly`);
+}
+
+// 3. 界面与行为：录音按钮/回听条存在；停止第一下停在当前位置，第二下才回开头
+{
+  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const kb = readFileSync(new URL('../public/piano-keyboard.js', import.meta.url), 'utf8');
+  for (const id of ['drillRecTakeBtn', 'scaleTakePanel', 'scaleTakeAudio', 'scaleTakeVoiceVol', 'scaleTakePianoVol', 'scaleTakeExportBtn', 'scaleTakeSaveBtn', 'scaleTakeStatus']) {
+    assert.ok(html.includes(`id="${id}"`), `index.html must include #${id}`);
+  }
+  assert.ok(kb.includes('if (isPlaying) stopDrill(false);\n    else stopDrill(true);'), 'Stop must keep position first, restart on second press');
+  assert.ok(kb.includes("createMediaStreamSource(stream)") && kb.includes('instrumentTap(ctx)'), 'Take must record mic + internal piano tap');
+}
+console.log('PASS: scale take recording (alignment < 5ms, no clipping, UI) and stop-resume behaviour');
