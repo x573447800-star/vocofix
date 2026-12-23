@@ -609,7 +609,7 @@ const isLastScaleRoot = (root, dir, startMidi, endMidi, direction) => {
 // 练声曲设置记忆：读取并校验本机保存的速度、起调、终调、曲型与延音（越界或损坏的值一律忽略）
 export const SCALE_PREFS_KEY = 'vc_scale_prefs';
 export const SCALE_BPM_MIN = 60;
-export const SCALE_BPM_MAX = 260;
+export const SCALE_BPM_MAX = 360;
 export function readScalePrefs(storage, exerciseCount = 4) {
   const out = { bpm: null, start: null, end: null, exIdx: null, sustain: null };
   let raw = null;
@@ -686,7 +686,10 @@ export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustai
   if (cursor.stepIdx < pattern.length) {
     const idx = cursor.stepIdx;
     const noteMidi = cursor.rootMidi + pattern[idx];
-    const hold = sustainOn ? Math.max(0.36, stepSec * 1.18) : Math.max(0.24, stepSec * 0.72);
+    // 快速度时把音符时值收紧，避免 300+ BPM 前后音糊成一片；常规速度时值不变
+    const hold = sustainOn
+      ? Math.max(Math.min(0.36, stepSec * 1.6), stepSec * 1.18)
+      : Math.max(Math.min(0.24, stepSec), stepSec * 0.72);
     cursor.stepIdx++;
     // 最后一组的末音保留完整时值，不追加换调休止。
     const terminal = cursor.stepIdx === pattern.length && isLastScaleRoot(cursor.rootMidi, cursor.dir, startMidi, endMidi, direction);
@@ -1484,7 +1487,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart } = {}) {
               if (desiredBase !== drillStartMidi) renderDrillPiano();
               activeScoreStep = evt.stepIdx;
               renderScoreBar();
-              flashKey(drillKeyMap, evt.noteMidi, Math.max(180, Math.round(evt.stepSec * 1000) - 40));
+              flashKey(drillKeyMap, evt.noteMidi, Math.max(110, Math.round(evt.stepSec * 1000) - 40));
               syncStatusAndButtons(evt.noteMidi);
             },
           });
