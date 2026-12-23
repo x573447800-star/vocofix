@@ -526,3 +526,57 @@ html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel butt
 #toolsPanel .scale-take-actions button{min-height:42px;border-radius:12px;font-size:14px;font-weight:600;background:var(--bg-card);border:1px solid var(--border-soft);color:var(--text-main)}
 #toolsPanel .scale-take-actions button:disabled{opacity:.5;cursor:default}
 @media(max-width:540px){.scale-take-mix{grid-template-columns:1fr}}
+
+/* 跟琴录音 · 人声对齐 */
+.scale-take-align{display:flex;flex-direction:column;gap:8px;padding-top:4px;border-top:1px solid var(--border-soft)}
+.scale-take-align-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text-sub);padding-top:8px}
+.scale-take-align-head output{color:var(--text-main);font-weight:600;font-variant-numeric:tabular-nums}
+.scale-take-align-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px}
+.scale-take-align-row input{width:100%;min-width:0}
+#toolsPanel .scale-take-align-row button{min-height:40px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;background:var(--bg-card);border:1px solid var(--border-soft);color:var(--text-main);white-space:nowrap}
+.scale-take-align-tip{margin:0;font-size:12px;line-height:1.6;color:var(--text-sub)}
+#toolsPanel .scale-take-align-tip button{border:0;background:none;padding:0 2px;font-size:12px;color:var(--mint);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#toolsPanel .scale-take-align-tip button:disabled{opacity:.4;text-decoration:none;cursor:default}
+/* v166 棚录预设 · 三步式简洁布局（录 → 选效果 → 听和存，高级默认收起） */
+html body #workArea #studioPanel #vfMix{display:flex;flex-direction:column;gap:14px;max-width:760px;margin:0 auto;padding:0}
+html body #workArea #studioPanel .vfStep{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:16px;background:var(--bg-card);border:1px solid var(--border-soft)}
+#studioPanel .vfStepHead{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--text-main)}
+#studioPanel .vfStepNo{width:24px;height:24px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--quiet);color:var(--text-sub);border:1px solid var(--border-soft)}
+#studioPanel .vfVocalState{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-sub)}
+#studioPanel .vfVocalState button{min-height:32px;padding:0 10px;border-radius:9px;font-size:12px;font-weight:600;background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main)}
+html body #workArea #studioPanel #vfMix .mixActions{order:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;border:0;margin:0}
+html body #workArea #studioPanel #vfMix .mixActions #fxRecordBtn{grid-area:auto;grid-column:1/-1;min-height:54px;font-size:16px;font-weight:700;border-radius:14px}
+html body #workArea #studioPanel #vfMix .mixActions label,html body #workArea #studioPanel #vfMix .mixActions #vfBeatLauncher{grid-area:auto;grid-row:auto;grid-column:auto;display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:12px;font-size:14px;font-weight:600;background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main);cursor:pointer}
+html body #workArea #studioPanel #vfMix .mixActions .vfAdd{display:none}
+html body #workArea #studioPanel .presetRack{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0}
+html body #workArea #studioPanel .fx-preset-btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 4px;min-height:64px;border-radius:12px;font-size:15px;font-weight:700;background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main);white-space:normal}
+#studioPanel .fx-preset-btn::after{content:attr(data-desc-zh);font-size:11px;font-weight:500;opacity:.72}
+html[lang=en] #studioPanel .fx-preset-btn::after{content:attr(data-desc-en)}
+html body #workArea #studioPanel .fx-preset-btn.suno-cta{background:var(--action)!important;color:var(--inverse)!important;border-color:transparent!important}
+html body #workArea #studioPanel .mixPlay{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+html body #workArea #studioPanel .mixPlay button{min-height:48px;border-radius:12px;font-size:15px;font-weight:700;background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main);cursor:pointer}
+html body #workArea #studioPanel .mixPlay #fxPlayBtn:not(:disabled){background:var(--action)!important;color:var(--inverse)!important;border-color:transparent!important}
+html body #workArea #studioPanel .mixPlay #fxAbBtn[aria-pressed=false]{background:var(--bg-well);color:var(--text-sub)}
+html body #workArea #studioPanel .mixPlay button:disabled{opacity:.45;cursor:default}
+#studioPanel #fxStatus,#studioPanel #vfMixHint{margin:0}
+html body #workArea #studioPanel .vfAdvanced{border-radius:16px;background:var(--bg-card);border:1px solid var(--border-soft);padding:0 18px}
+#studioPanel .vfAdvanced>summary{cursor:pointer;list-style:none;padding:16px 0;font-size:14px;font-weight:600;color:var(--text-sub)}
+#studioPanel .vfAdvanced>summary::-webkit-details-marker{display:none}
+#studioPanel .vfAdvanced>summary::after{content:'▾';float:right;transition:transform .15s}
+#studioPanel .vfAdvanced[open]>summary::after{transform:rotate(180deg)}
+#studioPanel .vfAdvanced[open]{padding-bottom:18px}
+html body #workArea #studioPanel #vfMix .vfKnobs,html body #workArea #studioPanel #vfMix .vfTracks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;order:0}
+html body #workArea #studioPanel #vfMix .vfKnob{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;background:var(--bg-well);border:1px solid var(--border-soft);min-width:0}
+#studioPanel .vfKnobHead{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-sub)}
+#studioPanel .vfKnobHead>span:last-child,#studioPanel .vfKnobHead output{color:var(--text-main);font-variant-numeric:tabular-nums}
+#studioPanel .vfSub{font-size:12px;color:var(--text-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studioPanel #fxClearBeatBtn{min-height:32px;padding:0 10px;border-radius:9px;font-size:12px;background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main)}
+html body #workArea #studioPanel #vfQuick .vfAdd,html body #workArea #studioPanel #vfTrack .vfLead{background:var(--action);color:var(--inverse)}
+html body #workArea #studioPanel #vfTrack input{accent-color:var(--solid)}
+@media(max-width:620px){
+ html body #workArea #studioPanel .vfStep{padding:14px}
+ html body #workArea #studioPanel .presetRack{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html body #workArea #studioPanel .mixPlay{grid-template-columns:1fr 1fr}
+ html body #workArea #studioPanel .mixPlay #fxPlayBtn{grid-column:1/-1}
+ html body #workArea #studioPanel #vfMix .vfKnobs,html body #workArea #studioPanel #vfMix .vfTracks{grid-template-columns:1fr}
+}

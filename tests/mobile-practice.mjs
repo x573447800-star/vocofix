@@ -48,6 +48,13 @@ assert.equal(lookup('keyboardPanel').classList.hidden,false);
 assert(css.includes('#vfActions{order:-3;'));
 assert(css.includes('env(safe-area-inset-bottom'));
 assert(css.includes('#vfMix .mixActions{order:-5;'));
+// v166 棚录三步式：录 → 选效果 → 试听导出，高级调节默认收起，旋钮与音轨都在高级区里
+assert.equal((html.match(/class="vfStep"/g)||[]).length,3,'studio has 3 steps');
+assert.ok(/<details id="vfAdvanced" class="vfAdvanced">/.test(html),'advanced starts collapsed');
+{const adv=html.slice(html.indexOf('id="vfAdvanced"'),html.indexOf('</details>',html.indexOf('id="vfAdvanced"')));
+ for(const id of ['vfKnobs','vfTracks','fxReverb','fxComp','fxAir','fxDouble','fxVocalVol','fxVocalSync','fxBeatVol'])assert.ok(adv.includes('id="'+id+'"'),id+' inside advanced');}
+for(const id of ['fxRecordBtn','fxVocalUpload','vfBeatLauncher','fxPlayBtn','fxAbBtn','fxExportBtn','fxVocalName','fxClearVocalBtn','fxBeatName','fxClearBeatBtn','fxBeatUpload','fxStatus'])assert.equal(html.split('id="'+id+'"').length,2,id);
+assert.ok(!html.includes('bg-violet')&&!/棚录特效已开启/.test(studio),'no purple/old AB wording');
 assert(css.includes('var(--vfHeight,100dvh)'));
 let stop=0;
 const finish=new Function('mediaRec','recBtn','recBeatSrc','const isRec=true;'+studio.slice(studio.indexOf('  function finishTake()'),studio.indexOf("  document.addEventListener('visibilitychange'",studio.indexOf('  function finishTake()')))+';return finishTake')({state:'recording',stop(){stop++;this.state='inactive'}},{},null);

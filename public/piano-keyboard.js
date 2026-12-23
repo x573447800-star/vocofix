@@ -631,8 +631,14 @@ export function readScalePrefs(storage, exerciseCount = 4) {
   return out;
 }
 
-// 跟琴录音根据实测固定提前 205 毫秒；不提供额外对齐控件。
+// 跟琴录音默认把人声提前 205 毫秒（实测值）；各手机延迟不同，回听时可用「人声对齐」微调，并记住本机设置。
 export const SCALE_VOCAL_ADVANCE_SEC = 0.205;
+export const TAKE_ALIGN_KEY = 'vc_scale_take_align_ms';
+export function normalizeTakeAlignMs(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return Math.round(SCALE_VOCAL_ADVANCE_SEC * 1000);
+  return Math.max(-300, Math.min(800, Math.round(n / 5) * 5));
+}
 // 正值提前人声，负值延后；只创建新数组，保留原始双轨与固定回听长度。
 export function alignVocal(vocal, sampleRate, latencySec = 0) {
   const amount = Number(latencySec);
@@ -1649,6 +1655,39 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   let lastTake = null;
   let lastMixBlob = null;
   let takeStatusKey = '';
+  // ---- 人声对齐：人声听起来比琴慢就点「人声提前」，比琴快就点「人声推后」；数值记在本机，下次录音直接用 ----
+  const alignRange = document.getElementById('scaleTakeAlign');
+  const alignVal = document.getElementById('scaleTakeAlignVal');
+  const alignEarlier = document.getElementById('scaleTakeAlignEarlier');
+  const alignLater = document.getElementById('scaleTakeAlignLater');
+  const alignReset = document.getElementById('scaleTakeAlignReset');
+  const defaultAlignMs = Math.round(SCALE_VOCAL_ADVANCE_SEC * 1000);
+  let takeAlignMs = defaultAlignMs;
+  try {
+    const saved = globalThis.localStorage?.getItem(TAKE_ALIGN_KEY);
+    if (saved !== null && saved !== undefined) takeAlignMs = normalizeTakeAlignMs(saved);
+  } catch {}
+  const syncAlignUI = () => {
+    if (alignRange) alignRange.value = String(takeAlignMs);
+    if (alignVal) {
+      const zh = isZh();
+      alignVal.textContent = takeAlignMs >= 0
+        ? (zh ? `人声提前 ${takeAlignMs} ms` : `Voice ${takeAlignMs} ms earlier`)
+        : (zh ? `人声推后 ${-takeAlignMs} ms` : `Voice ${-takeAlignMs} ms later`);
+    }
+    if (alignReset) alignReset.disabled = takeAlignMs === defaultAlignMs;
+  };
+  const setTakeAlign = (value) => {
+    const ms = normalizeTakeAlignMs(value);
+    if (ms === takeAlignMs) { syncAlignUI(); return; }
+    takeAlignMs = ms;
+    try { globalThis.localStorage?.setItem(TAKE_ALIGN_KEY, String(ms)); } catch {}
+    syncAlignUI();
+    if (lastTake) {
+      lastTake.saved = false;
+      renderTakeReview(false);
+    }
+  };
   const TAKE_MSG = {
     mic: ['请允许麦克风权限…', 'Allow microphone access…'],
     rec: ['● 录音中 · 练声曲播完自动停', '● Recording · Stops when the scale ends'],
@@ -1792,7 +1831,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     if (fresh) takeOffset = 0;
     const vg = Number(voiceVol?.value ?? 100) / 100;
     const pg = Number(pianoVol?.value ?? 80) / 100;
-    const mix = mixScaleTake({ ...lastTake, latencySec: SCALE_VOCAL_ADVANCE_SEC, vocalGain: vg, pianoGain: pg });
+    const mix = mixScaleTake({ ...lastTake, latencySec: takeAlignMs / 1000, vocalGain: vg, pianoGain: pg });
     lastMixBlob = encodeWav({
       numberOfChannels: 2,
       sampleRate: lastTake.sampleRate,
@@ -1921,6 +1960,19 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   };
 
   recTakeBtn?.addEventListener('click', startScaleRecording);
+  alignEarlier?.addEventListener('click', () => setTakeAlign(takeAlignMs + 10));
+  alignLater?.addEventListener('click', () => setTakeAlign(takeAlignMs - 10));
+  alignReset?.addEventListener('click', () => setTakeAlign(defaultAlignMs));
+  alignRange?.addEventListener('input', () => {
+    takeAlignMs = normalizeTakeAlignMs(alignRange.value);
+    syncAlignUI();
+  });
+  alignRange?.addEventListener('change', () => {
+    const ms = normalizeTakeAlignMs(alignRange.value);
+    takeAlignMs = Number.NaN;
+    setTakeAlign(ms);
+  });
+  syncAlignUI();
   takePlayBtn?.addEventListener('click', () => {
     if (takeSrc) stopTakePlayback(true);
     else startTakePlayback();
@@ -1954,7 +2006,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     takeSaveBtn.disabled = true;
     setTakeStatus('saving');
     try {
-      const vocal = alignVocal(lastTake.vocal, lastTake.sampleRate, SCALE_VOCAL_ADVANCE_SEC);
+      const vocal = alignVocal(lastTake.vocal, lastTake.sampleRate, takeAlignMs / 1000);
       await onSaveScaleTake({
         vocal: { sampleRate: lastTake.sampleRate, length: vocal.length, numberOfChannels: 1, duration: vocal.length / lastTake.sampleRate, getChannelData: () => vocal },
         mixBlob: lastMixBlob,
@@ -1999,6 +2051,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       syncStatusAndButtons();
       syncRecUI();
       syncTakePlayBtn();
+      syncAlignUI();
     },
   };
 }

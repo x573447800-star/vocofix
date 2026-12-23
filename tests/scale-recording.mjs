@@ -1,7 +1,7 @@
 // v162 跟琴录音：人声延迟对齐、混音防削波、停止后原位继续
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mixScaleTake, alignVocal, SCALE_VOCAL_ADVANCE_SEC } from '../public/piano-keyboard.js';
+import { mixScaleTake, alignVocal, SCALE_VOCAL_ADVANCE_SEC, normalizeTakeAlignMs } from '../public/piano-keyboard.js';
 
 const sr = 48000;
 const len = sr * 2;
@@ -62,9 +62,15 @@ const len = sr * 2;
   assert.ok(kb.includes('echoCancellation: true, noiseSuppression: false, autoGainControl: false'), 'speaker recording must enable echo cancellation');
   assert.ok(kb.includes('if (oldCtx) oldCtx.close()'), 'audio engine must be rebuilt after mic opens');
   assert.ok(!html.includes('id="scaleTakeAudio"') && kb.includes('src.buffer = takeBuffer'), 'playback must use Web Audio buffer');
-  assert.ok(kb.includes('latencySec: SCALE_VOCAL_ADVANCE_SEC, vocalGain'));
-  assert.ok(kb.includes('alignVocal(lastTake.vocal, lastTake.sampleRate, SCALE_VOCAL_ADVANCE_SEC)'));
-  assert.ok(!html.includes('id="scaleTakeSync"') && !html.includes('id="scaleTakeSyncAuto"'));
+  assert.ok(kb.includes('latencySec: takeAlignMs / 1000, vocalGain'), 'playback uses the user voice sync');
+  assert.ok(kb.includes('alignVocal(lastTake.vocal, lastTake.sampleRate, takeAlignMs / 1000)'), 'saved take uses the same voice sync');
+  // 人声对齐按钮：默认 205 ms，每次 ±10 ms，范围 -300~800 ms，记在本机
+  for (const id of ['scaleTakeAlign', 'scaleTakeAlignVal', 'scaleTakeAlignEarlier', 'scaleTakeAlignLater', 'scaleTakeAlignReset']) assert.ok(html.includes(`id="${id}"`), id);
+  assert.equal(normalizeTakeAlignMs('abc'), 205);
+  assert.equal(normalizeTakeAlignMs(2000), 800);
+  assert.equal(normalizeTakeAlignMs(-999), -300);
+  assert.equal(normalizeTakeAlignMs(213), 215);
+  assert.ok(kb.includes('setTakeAlign(takeAlignMs + 10)') && kb.includes('setTakeAlign(takeAlignMs - 10)'));
   assert.ok(kb.includes('if (scaleRec !== r) return;\n        const ib'));
   assert.ok(kb.includes('if (!r.finalizing && r.frames >= r.maxFrames)'));
 }
