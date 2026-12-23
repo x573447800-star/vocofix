@@ -11,8 +11,8 @@ import {
   openWarmupModalById,
   initMetronome,
 } from './suno-features.js?v=162';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=157';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=164';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=165';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=165';
 import { FULL_I18N } from './i18n.js?v=156';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -1837,7 +1837,7 @@ async function openVoiceCheck(){
     const host=elVF('vfCheckHost');
     host.textContent=trVF('正在打开检测…','Loading…');
     try{
-      const {mountVoiceCheck}=await import('./check30.js?v=152');
+      const {mountVoiceCheck}=await import('./check30.js?v=165');
       showVoiceCheck??=mountVoiceCheck(host,checkDialog);
     }catch{
       if(checkDialog.open){

@@ -1,16 +1,16 @@
-const BUILD_VERSION = 164;
-const CACHE_NAME = 'vocofix-app-v164';
+const BUILD_VERSION = 165;
+const CACHE_NAME = 'vocofix-app-v165';
 const MEDIA_CACHE = 'vocofix-media-v1';
 
 // 首屏核心壳资产：install 时优先从旧缓存零流量复用同版本号文件，只下载本次真正变更的极少数文件
 const CORE_ASSETS = [
-  './index.html?v=164',
+  './index.html?v=165',
   './layout.css?v=128',
   './studio.css?v=148',
   './practice.css?v=163',
   './manifest.json?v=152',
   './voco-icon.svg?v=150',
-  './app.js?v=164',
+  './app.js?v=165',
   './practice-audio.js?v=162',
   './mic.js?v=145',
   './take-pair.js?v=145',
@@ -18,8 +18,8 @@ const CORE_ASSETS = [
   './vocal-acoustics.js?v=145',
   './coach-engine.js?v=146',
   './suno-features.js?v=162',
-  './piano-keyboard.js?v=164',
-  './voloco-studio.js?v=157',
+  './piano-keyboard.js?v=165',
+  './voloco-studio.js?v=165',
   './yin-pitch.js?v=145',
 ];
 
@@ -29,8 +29,8 @@ const MEDIA_ASSETS = [
   './voice-stage.jpg',
   './stage-grand.jpg',
   './piano-credits.txt',
-  './check30.html?v=152',
-  './check30.js?v=152',
+  './check30.html?v=165',
+  './check30.js?v=165',
   './apple-touch-icon-150.png',
   './apple-touch-icon.png',
   './icon-192.png?v=150',
@@ -106,7 +106,7 @@ self.addEventListener('fetch', event => {
     if (reqVer < BUILD_VERSION) url.searchParams.set('v', String(BUILD_VERSION));
     event.respondWith(raceNavigation(event, url, shell.href, forceNewer));
   } else if (req.mode === 'navigate' && url.pathname === new URL('./check30.html', scope).pathname) {
-    event.respondWith(raceNavigation(event, req, new URL('./check30.html?v=152', scope).href, false));
+    event.respondWith(raceNavigation(event, req, new URL('./check30.html?v=165', scope).href, false));
   } else if (coreSet.has(req.url)) {
     event.respondWith(
       caches.match(req, { cacheName: CACHE_NAME }).then(hit => hit || fetch(req))
