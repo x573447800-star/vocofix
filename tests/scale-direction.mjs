@@ -103,4 +103,22 @@ console.log('PASS: three directions, reversed endpoints, equal endpoints, sustai
   assert.ok(!/\n  prepareGrand\(\);\n/.test(kb), 'Piano bank must not decode synchronously at startup');
   assert.ok(kb.includes('requestIdleCallback(kickGrand'), 'Piano bank must load when idle');
 }
+// v163：组与组之间的间隙按拍计算，200 BPM 的间隙正好是 100 BPM 的一半
+{
+  const gapOf = (bpm) => {
+    const c = { rootMidi: 60, dir: 1, phase: 'chord', stepIdx: 0, nextTime: 0 };
+    const pat = [0, 2, 4];
+    let lastFirstGroupNote = null, firstNextGroupNote = null;
+    for (let i = 0; i < 50; i++) {
+      const e = stepScaleCursor(c, pat, 60, 61, bpm, true, 1, 'up');
+      if (e.kind === 'note' && e.rootMidi === 60 && e.stepIdx === pat.length - 1) lastFirstGroupNote = e.time;
+      if (e.kind === 'note' && e.rootMidi === 61 && e.stepIdx === 0) { firstNextGroupNote = e.time; break; }
+    }
+    return firstNextGroupNote - lastFirstGroupNote;
+  };
+  const g100 = gapOf(100), g200 = gapOf(200);
+  assert.ok(Math.abs(g100 - 2 * g200) < 1e-9, `gap must scale with tempo: 100BPM=${g100}s, 200BPM=${g200}s`);
+  assert.ok(Math.abs(g100 - 4 * 60 / 100) < 1e-9, '100 BPM: last note to next group = 4 beats');
+  console.log(`v163 group gap: 100 BPM ${g100.toFixed(2)}s, 200 BPM ${g200.toFixed(2)}s`);
+}
 console.log('PASS: v157 6-bug regression suite (no fake pause, natural tail, mobile sustain, zero CLS, 12th range, round-trip shift, clean sw)');

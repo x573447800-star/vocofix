@@ -514,7 +514,10 @@ html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel butt
 .scale-take[hidden]{display:none}
 .scale-take-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;font-size:14px;color:var(--text-main)}
 .scale-take-head span{font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums}
-.scale-take audio{width:100%;height:40px}
+.scale-take-player{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+#toolsPanel .scale-take-player button{min-height:44px;min-width:104px;padding:0 16px;border-radius:12px;font-size:15px;font-weight:700;background:var(--action);color:var(--inverse);border:0}
+.scale-take-player input{width:100%;min-width:0}
+.scale-take-player span{font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums;white-space:nowrap}
 .scale-take-mix{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
 .scale-take-mix label{display:grid;grid-template-columns:auto 1fr 4.5ch;align-items:center;gap:8px;font-size:13px;color:var(--text-sub)}
 .scale-take-mix output{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-main)}

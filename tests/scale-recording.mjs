@@ -38,10 +38,14 @@ const len = sr * 2;
 {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const kb = readFileSync(new URL('../public/piano-keyboard.js', import.meta.url), 'utf8');
-  for (const id of ['drillRecTakeBtn', 'scaleTakePanel', 'scaleTakeAudio', 'scaleTakeVoiceVol', 'scaleTakePianoVol', 'scaleTakeExportBtn', 'scaleTakeSaveBtn', 'scaleTakeStatus']) {
+  for (const id of ['drillRecTakeBtn', 'scaleTakePanel', 'scaleTakePlayBtn', 'scaleTakeSeek', 'scaleTakeTime', 'scaleTakeVoiceVol', 'scaleTakePianoVol', 'scaleTakeExportBtn', 'scaleTakeSaveBtn', 'scaleTakeStatus']) {
     assert.ok(html.includes(`id="${id}"`), `index.html must include #${id}`);
   }
   assert.ok(kb.includes('if (isPlaying) stopDrill(false);\n    else stopDrill(true);'), 'Stop must keep position first, restart on second press');
   assert.ok(kb.includes("createMediaStreamSource(stream)") && kb.includes('instrumentTap(ctx)'), 'Take must record mic + internal piano tap');
+  // v163：外放录音开启回声消除、录前重建音频引擎、回听走 Web Audio 而不是 <audio>
+  assert.ok(kb.includes('echoCancellation: true, noiseSuppression: false, autoGainControl: false'), 'speaker recording must enable echo cancellation');
+  assert.ok(kb.includes('if (oldCtx) oldCtx.close()'), 'audio engine must be rebuilt after mic opens');
+  assert.ok(!html.includes('id="scaleTakeAudio"') && kb.includes('src.buffer = takeBuffer'), 'playback must use Web Audio buffer');
 }
 console.log('PASS: scale take recording (alignment < 5ms, no clipping, UI) and stop-resume behaviour');
