@@ -205,9 +205,96 @@ function buildVocalChain(ctx, params) {
   };
 }
 
+// 棚录独立补偿区间；正值延后，负值提前。
+export const clampStudioSyncMs = ms => Math.max(-1000, Math.min(300, Math.round((Number(ms) || 0) / 5) * 5));
+export function estimateStudioSyncMs(ctx, track) {
+  const output = readOutputLatencySec(ctx) || 0.04;
+  let input = 0;
+  try { input = Number(track?.getSettings?.()?.latency); } catch {}
+  return clampStudioSyncMs(-1000 * (output + (input > 0 && input <= 0.5 ? input : 0.06)));
+}
+// 同一音频图内，麦克风干声和无声起点脉冲分别进入两个通道。
+// 伴奏与脉冲同一时刻启动，从实际捕获到的脉冲位置截出人声，避免 MediaRecorder 启动时差。
+export function createStudioClockCapture(ctx, stream, beat, volume, onBeatStart = () => {}) {
+  const input = ctx.createMediaStreamSource(stream);
+  const mono = ctx.createGain();
+  mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';
+  const merger = ctx.createChannelMerger(2);
+  const processor = ctx.createScriptProcessor(4096, 2, 1);
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  const backingSrc = ctx.createBufferSource(); backingSrc.buffer = beat;
+  const backingGain = ctx.createGain(); backingGain.gain.value = volume;
+  const marker = ctx.createBufferSource();
+  marker.buffer = ctx.createBuffer(1, 128, ctx.sampleRate);
+  marker.buffer.getChannelData(0).fill(1);
+  // 脉冲只进入录音处理器，不进入可听扬声器，也不进入人声通道。
+  input.connect(mono); mono.connect(merger, 0, 0);
+  marker.connect(merger, 0, 1); merger.connect(processor);
+  processor.connect(mute); mute.connect(ctx.destination);
+  backingSrc.connect(backingGain).connect(ctx.destination);
+  let chunks = [], frames = 0, markerAt = -1, scheduled = false;
+  const clean = () => {
+    processor.onaudioprocess = null;
+    for (const src of [backingSrc, marker]) { try { src.stop(); } catch {} }
+    for (const node of [input, mono, merger, processor, mute, backingSrc, backingGain, marker]) {
+      try { node.disconnect(); } catch {}
+    }
+  };
+  const recorder = {
+    state: 'inactive', backingSrc, recordedBuffer: null, onstop: null, onerror: null,
+    start() { this.state = 'recording'; },
+    stop() {
+      if (this.state !== 'recording') return;
+      this.state = 'inactive';
+      clean();
+      try {
+        if (markerAt >= 0 && frames > markerAt) {
+          const buffer = ctx.createBuffer(1, frames - markerAt, ctx.sampleRate);
+          const out = buffer.getChannelData(0);
+          let offset = 0, skip = markerAt;
+          for (const chunk of chunks) {
+            const cut = Math.min(skip, chunk.length); skip -= cut;
+            const src = chunk.subarray(cut);
+            out.set(src, offset); offset += src.length;
+          }
+          this.recordedBuffer = buffer;
+        }
+      } catch (error) {
+        queueMicrotask(() => this.onerror?.(error));
+        return;
+      } finally { chunks = []; }
+      queueMicrotask(() => this.onstop?.());
+    }
+  };
+  processor.onaudioprocess = e => {
+    if (recorder.state !== 'recording') return;
+    try {
+      const buf = e.inputBuffer;
+      const voice = new Float32Array(buf.getChannelData(0));
+      const ref = buf.getChannelData(1);
+      if (markerAt < 0) {
+        const pos = ref.findIndex(x => x > 0.5);
+        if (pos >= 0) markerAt = frames + pos;
+      }
+      chunks.push(voice); frames += voice.length;
+      // 等首个音频块已进入捕获，再安排伴奏和起点标记，防止前奏落在录音之前。
+      if (!scheduled) {
+        scheduled = true;
+        const at = ctx.currentTime + 0.12;
+        marker.start(at); backingSrc.start(at); onBeatStart(at);
+      }
+      if (frames >= ctx.sampleRate * 600) recorder.stop();
+    } catch (error) {
+      recorder.state = 'inactive'; clean(); chunks = [];
+      recorder.onerror?.(error);
+    }
+  };
+  return recorder;
+}
+
 // 计算人声相对伴奏的样本级精确对齐计划（负 syncMs 裁剪跟唱录音前导硬件延迟 RTL，正 syncMs 延后人声）
 export function computeVocalSyncPlan(syncMs, vocalDuration = 0, beatPresent = true, beatOffsetSec = 0) {
-  const effectiveShiftSec = beatPresent ? (Math.max(-220, Math.min(100, Number(syncMs) || 0)) / 1000) : 0;
+  const effectiveShiftSec = beatPresent ? (clampStudioSyncMs(syncMs) / 1000) : 0;
   const targetOffsetInVocal = beatOffsetSec - effectiveShiftSec;
   if (targetOffsetInVocal >= 0) {
     return {
@@ -226,7 +313,7 @@ export function computeVocalSyncPlan(syncMs, vocalDuration = 0, beatPresent = tr
 // 将 AudioBuffer 编码为标准 16-bit PCM WAV Blob
 export function mixDuration(vocal, beat, settings) {
   const tail = settings.bypass ? 0 : settings.reverb ? 2.25 : 0.1;
-  const shiftSec = beat && Number.isFinite(Number(settings?.syncMs)) ? (Number(settings.syncMs) / 1000) : 0;
+  const shiftSec = beat ? clampStudioSyncMs(settings?.syncMs) / 1000 : 0;
   const vocalEnd = vocal ? Math.max(0, vocal.duration + shiftSec) + tail : 0;
   return Math.max(vocalEnd, beat?.duration || 0);
 }
@@ -397,8 +484,10 @@ export function initVolocoStudio() {
   vocalVolEl.addEventListener('input', () => { state.vocalVol = Number(vocalVolEl.value) / 100; syncLabels(); });
   if (vocalSyncEl) {
     vocalSyncEl.addEventListener('input', () => {
-      state.syncMs = Number(vocalSyncEl.value) || 0;
+      state.syncMs = clampStudioSyncMs(vocalSyncEl.value);
       syncLabels();
+    });
+    vocalSyncEl.addEventListener('change', () => {
       if (isPlaying && vocalBuffer && beatBuffer) startPlayback(false, 0);
     });
     vocalSyncEl.addEventListener('dblclick', () => {
@@ -820,7 +909,7 @@ export function initVolocoStudio() {
 
   let endTimer;
   const setVocalSyncMs = (ms, isAuto = false) => {
-    const clamped = Math.max(-220, Math.min(100, Math.round((Number(ms) || 0) / 5) * 5));
+    const clamped = clampStudioSyncMs(ms);
     state.syncMs = clamped;
     state.autoSyncMs = isAuto ? clamped : state.autoSyncMs;
     if (!isAuto && ms === 0) state.autoSyncMs = 0;
@@ -975,6 +1064,7 @@ export function initVolocoStudio() {
     recBeatCtx = recBeatSrc = null;cancelAnimationFrame(frame);if(beatBuffer)progress(0);
     recStream?.getTracks().forEach(track=>track.stop());
     recStream = null;
+    ensureAudioSession('playback');
     isRec = false;
     recBtn.classList.remove('pulse-ring');
     recBtn.textContent = isZh() ? '录制人声' : 'Record Vocal';
@@ -997,7 +1087,24 @@ export function initVolocoStudio() {
       const trackDiag = inspectInputTrack(stream, zh);
       let measuredRtlMs = 0;
       const chunks=[];
-      const recorder=mediaRec=makeRecorder(stream);
+      // 跟伴奏时用共同采样时钟；没有伴奏的清唱沿用原录音器。
+      let clockCapture = false;
+      if (beatBuffer) {
+        phase='audio';
+        // 麦克风权限到手后重建边放边录的音频引擎，避免 iOS 旧会话静音。
+        if (recBeatCtx) await recBeatCtx.close().catch(()=>{});
+        if(id!==epoch||document.hidden){stream.getTracks().forEach(t=>t.stop());if(id===epoch)releaseMic();return}
+        recBeatCtx=primeAudio(true);
+        await resumeMic(recBeatCtx);
+        if(id!==epoch||document.hidden){if(id===epoch)releaseMic();return}
+        measuredRtlMs = estimateStudioSyncMs(recBeatCtx, stream.getAudioTracks?.()[0]);
+        clockCapture = typeof recBeatCtx.createScriptProcessor === 'function';
+      }
+      phase='encoder';
+      const recorder=mediaRec=clockCapture
+        ? createStudioClockCapture(recBeatCtx, stream, beatBuffer, state.beatVol, at => follow(recBeatCtx, at))
+        : makeRecorder(stream);
+      if (clockCapture) recBeatSrc=recorder.backingSrc;
       recorder.onerror=()=>{if(id===epoch){++epoch;releaseMic();recBtn.disabled=false;statusEl.textContent=tr('录音中断，请重试。','Recording interrupted. Retry.')}};
       recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
       recorder.onstop=async()=>{
@@ -1006,7 +1113,8 @@ export function initVolocoStudio() {
         recBtn.disabled=true;
         statusEl.textContent=tr('正在处理录音…','Preparing take…');
         try {
-          const decoded=await decode(new Blob(chunks,{type:recorder.mimeType}));
+          const decoded=clockCapture ? recorder.recordedBuffer : await decode(new Blob(chunks,{type:recorder.mimeType}));
+          if (!decoded || decoded.duration < 0.05) throw Error('empty take');
           if(id!==epoch) return;
           customTake=true;
           vocalBuffer=decoded;
@@ -1021,13 +1129,7 @@ export function initVolocoStudio() {
           if(id===epoch) statusEl.textContent=zh?'录音无法读取，请再录一段。':'Recording could not be read. Try again.';
         } finally {processingTake=false;mixHint.textContent="";if(id===epoch) recBtn.disabled=false; }
       };
-      if(beatBuffer) {
-        if(!recBeatCtx)recBeatCtx=primeAudio(true);
-        phase='audio';
-        await resumeMic(recBeatCtx);
-        if(id!==epoch||document.hidden){if(id===epoch)releaseMic();return}
-        const rtlSec = readOutputLatencySec(recBeatCtx);
-        measuredRtlMs = rtlSec > 0 ? -Math.round((rtlSec * 1000) / 5) * 5 : 0;
+      if(beatBuffer && !clockCapture) {
         phase='encoder';
         recBeatSrc=recBeatCtx.createBufferSource();
         recBeatSrc.buffer=beatBuffer;
@@ -1038,12 +1140,12 @@ export function initVolocoStudio() {
       recorder.start();
       studioWakeHeld = true;
       holdWakeLock();
-      recBeatSrc?.start();if(recBeatCtx)follow(recBeatCtx,recBeatCtx.currentTime);
+      if (!clockCapture) { recBeatSrc?.start(); if(recBeatCtx)follow(recBeatCtx,recBeatCtx.currentTime); }
       isRec=true;document.getElementById("vfMix").classList.add("busy");
       updateTrackButtons();
       recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
       recBtn.classList.add('pulse-ring');
-      const baseRecMsg = zh ? (beatBuffer ? '跟唱录音中…' : '人声录音中…') : 'Recording…';
+      const baseRecMsg = beatBuffer && !clockCapture ? tr('兼容录音中，结束后可微调对齐。','Compatibility recording; adjust alignment after recording.') : (zh ? (beatBuffer ? '跟唱录音中…' : '人声录音中…') : 'Recording…');
       statusEl.textContent = trackDiag.warning ? `${baseRecMsg} ${trackDiag.warning}` : baseRecMsg;
     } catch(err) {
       if(id===epoch) {

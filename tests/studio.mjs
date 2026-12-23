@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mixDuration,encodeWav} from '../public/voloco-studio.js';
+import {mixDuration,encodeWav,createStudioClockCapture,estimateStudioSyncMs,computeVocalSyncPlan} from '../public/voloco-studio.js';
 const wet={reverb:38,bypass:false};
 assert.equal(mixDuration({duration:4},{duration:27},wet),27);
 assert.equal(mixDuration({duration:9},{duration:3},wet),11.25);
@@ -16,3 +16,45 @@ assert.equal(view.getUint32(24,true),48000);
 assert.equal(view.getUint16(34,true),16);
 assert.deepEqual([44,46,48,50].map(i=>view.getInt16(i,true)),[-32768,16383,32767,0]);
 console.log('Mix duration, WAV header, stereo interleaving and peak scaling passed');
+
+// v165：模拟同一采样时钟的双通道录音；启动标记和伴奏同一采样时间。
+{
+  const sources=[], links=[];
+  let proc;
+  const node=()=>({gain:{value:1},connect(to,out=0,input=0){links.push({from:this,to,out,input});return to},disconnect(){this.disconnected=true}});
+  const ctx={
+    sampleRate:1000,currentTime:0.5,destination:node(),
+    createGain:node,createMediaStreamSource:node,createChannelMerger:node,
+    createScriptProcessor(){proc=node();return proc},
+    createBufferSource(){const n=node();n.start=at=>n.startedAt=at;n.stop=()=>n.stopped=true;sources.push(n);return n},
+    createBuffer(ch,len,sr){const arrays=Array.from({length:ch},()=>new Float32Array(len));return {numberOfChannels:ch,length:len,sampleRate:sr,duration:len/sr,getChannelData:i=>arrays[i]}}
+  };
+  const beat=ctx.createBuffer(1,3000,1000);
+  let beatStart=-1,stops=0;
+  const rec=createStudioClockCapture(ctx,{},beat,0.65,at=>beatStart=at);
+  rec.onstop=()=>stops++;
+  rec.start();
+  const feed=(voice,ref)=>proc.onaudioprocess({inputBuffer:{getChannelData:i=>i?ref:voice}});
+  feed(new Float32Array(512),new Float32Array(512));
+  assert.equal(sources[0].startedAt,sources[1].startedAt);
+  assert.equal(beatStart,sources[0].startedAt);
+  assert.equal(links.some(l=>l.from===sources[1]&&l.to===ctx.destination),false,'marker must never go to speaker');
+  const voice=new Float32Array(512),ref=new Float32Array(512);
+  ref.fill(1,20,148);voice[225]=0.75;
+  feed(voice,ref);
+  rec.stop();rec.stop();await Promise.resolve();
+  assert.equal(stops,1);
+  assert.equal(rec.recordedBuffer.length,492);
+  const out=rec.recordedBuffer.getChannelData(0);
+  assert.equal(out.findIndex(x=>x>0.5),205,'raw voice relative to exact marker');
+  const plan=computeVocalSyncPlan(-205,rec.recordedBuffer.duration,true);
+  assert.equal(plan.vocalOffsetSec,0.205);
+  assert.equal(plan.vocalDelaySec,0);
+  assert.equal(estimateStudioSyncMs({baseLatency:0.02,outputLatency:0.03},{getSettings:()=>({latency:0.08})}),-140);
+  assert.equal(estimateStudioSyncMs({},{}),-100);
+  assert.equal(computeVocalSyncPlan(-620,2,true).vocalOffsetSec,0.62);
+  assert.equal(computeVocalSyncPlan(250,2,true).vocalDelaySec,0.25);
+  assert.equal(mixDuration({duration:4},{duration:1},{bypass:true,syncMs:-620}),3.38);
+  assert.ok(proc.onaudioprocess===null&&sources.every(n=>n.stopped));
+  console.log('v165: common-clock start marker, dry vocal alignment, stopped once, extended sync range');
+}

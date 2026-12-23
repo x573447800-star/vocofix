@@ -132,7 +132,6 @@ summary{color:#ffd5bc;padding:13px 0;cursor:pointer}
 <div class="between"><h1>本次声音报告</h1><a class="save" id="wav" download>保存录音</a></div>
 <div class="lead"><strong id="priority"></strong><p id="advice"></p></div>
 <div id="summaryCards"></div>
-<details id="detailPanel"><summary>更多观察 · 稳定性、起音、颤音等</summary><div id="moreCards"></div></details>
 <audio id="listen" controls playsinline></audio>
 <p id="compare" hidden></p>
 <p class="tip">结果供练习参考。长音的时长和音量变化不能直接反映气息支撑。</p>
@@ -448,11 +447,11 @@ function renderTest(r,file){
  const plan=r.seconds===30?LEGACY_PLAN:PLAN;
  if(reportPlan!==plan)previous=null;
  reportPlan=plan;
- $('test').hidden=true;$('score').hidden=false;$('detailPanel').open=false;
+ $('test').hidden=true;$('score').hidden=false;
  $('priority').textContent=r.headline;$('advice').textContent=r.advice;
  clipUntil=0;if(activeURL)URL.revokeObjectURL(activeURL);
  audioFile=file;activeURL=URL.createObjectURL(file);$('wav').href=$('listen').src=activeURL;$('wav').download=file.name;
- for(const [id,items] of [['summaryCards',r.cards],['moreCards',r.extra]]){
+ for(const [id,items] of [['summaryCards',r.cards]]){
    const panel=$(id);panel.replaceChildren();
    for(const c of items){
      const el=document.createElement('article');

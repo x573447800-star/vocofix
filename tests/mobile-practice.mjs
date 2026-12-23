@@ -77,3 +77,9 @@ for(const mobile of [true,false,true]){
   narrow.matches=mobile;move();assert.equal(source,mobile?'actions':'lane');
 }
 console.log('Expanded phone controls, review, retry guard and responsive import tests passed');
+
+// v165：报告精简但保留核心评分和原声回听；独立棚录对齐控件保留。
+assert.ok(/id="vDetails" hidden style="display:none"/.test(html));
+assert.ok(!read('check30.js').includes('id="detailPanel"'));
+assert.ok(read('check30.js').includes('id="summaryCards"') && read('check30.js').includes('id="listen"'));
+assert.ok(html.includes('id="fxVocalSync" type="range" min="-1000" max="300"'));

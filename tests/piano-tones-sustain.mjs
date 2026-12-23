@@ -5,6 +5,7 @@ import {
   PIANO_TONES,
   synthesizePianoPCM,
   playManualKey,
+  manualKeyboardGain,
   releaseSustainedVoices,
 } from '../public/piano-keyboard.js';
 import { detectPitchYIN } from '../public/yin-pitch.js';
@@ -159,4 +160,6 @@ function measureBrightness(samples) {
   }
 }
 
+assert.equal(manualKeyboardGain(0.5), 1.5);
+assert.ok(manualKeyboardGain(2) * 2 <= 0.96 + 1e-9);
 console.log('PASS: VocoFix v151 4 piano tones (Grand / Felt / Bright / Electric Piano), sustain pedal physics & UI checks passed.');
