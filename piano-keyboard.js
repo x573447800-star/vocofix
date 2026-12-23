@@ -695,18 +695,20 @@ export function shiftScalePosition(rootMidi, curDir, delta, startMidi, endMidi, 
 }
 
 // 供自动化测试与双时钟调度器共用的纯确定性步进状态机：升调、降调或单次往返，结束不循环。
-export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustainOn = true, inhaleSec = 0.5, direction = 'up') {
+// 组与组之间的间隙全部按拍计算：末音后休止 1 拍 → 和弦 1 拍 → 吸气 1 拍，速度翻倍间隙就减半，唱起来始终合拍
+export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustainOn = true, inhaleBeats = 1, direction = 'up') {
   const stepSec = 60 / Math.max(SCALE_BPM_MIN, Math.min(SCALE_BPM_MAX, Number(bpm) || 95));
   const at = cursor.nextTime;
   if (cursor.phase === 'done') return { kind: 'finish', time: at, rootMidi: cursor.rootMidi };
   if (cursor.phase === 'chord') {
-    const hold = Math.max(0.45, stepSec * 1.15);
+    const hold = Math.max(0.2, stepSec * 1.15);
     cursor.phase = 'inhale';
     cursor.stepIdx = 0;
-    cursor.nextTime = at + hold + 0.04;
+    cursor.nextTime = at + stepSec;
     return { kind: 'chord', time: at, rootMidi: cursor.rootMidi, notes: [0, 4, 7].map((iv) => cursor.rootMidi + iv), hold };
   }
   if (cursor.phase === 'inhale') {
+    const inhaleSec = stepSec * Math.max(0.5, Math.min(2, Number(inhaleBeats) || 1));
     cursor.phase = 'notes';
     cursor.stepIdx = 0;
     cursor.nextTime = at + inhaleSec;
@@ -742,7 +744,7 @@ export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustai
   cursor.dir = nextDir;
   cursor.phase = 'chord';
   cursor.stepIdx = 0;
-  cursor.nextTime = at + stepSec * 1.25;
+  cursor.nextTime = at + stepSec;
   return { kind: 'rest', time: at, rootMidi: nextRoot, dir: nextDir };
 }
 
@@ -1123,7 +1125,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   let isCompleted = false;
   let timerId = null;
   let playSession = 0;
-  const inhaleMs = 500;
+  const inhaleBeats = 1;
   let curRootMidi = getFirstRoot();
   let curDir = getInitialDir();
   let curPhase = 'chord';
@@ -1471,7 +1473,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
           customEndMidi,
           currentBpm,
           sustainOn,
-          inhaleMs / 1000,
+          inhaleBeats,
           scaleDir
         );
         const snapshot = { rootMidi: cursor.rootMidi, dir: cursor.dir, phase: cursor.phase, stepIdx: cursor.stepIdx };
@@ -1507,7 +1509,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
             time: evt.time,
             nextRootState: { rootMidi: evt.rootMidi, dir: cursor.dir, phase: 'notes', stepIdx: 0 },
             apply: () => {
-              if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? '吸气 · 0.5 秒' : 'Inhale · 0.5 s';
+              if (drillStatusLeft) drillStatusLeft.textContent = isZh() ? `吸气 · ${evt.duration.toFixed(1)} 秒` : `Inhale · ${evt.duration.toFixed(1)} s`;
             },
           });
         } else if (evt.kind === 'note') {
@@ -1619,9 +1621,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   const recTakeBtn = document.getElementById('drillRecTakeBtn');
   const recTakeText = document.getElementById('drillRecTakeText');
   const takePanel = document.getElementById('scaleTakePanel');
-  const takeAudio = document.getElementById('scaleTakeAudio');
   const takeMeta = document.getElementById('scaleTakeMeta');
   const takeStatus = document.getElementById('scaleTakeStatus');
+  const takePlayBtn = document.getElementById('scaleTakePlayBtn');
+  const takeSeek = document.getElementById('scaleTakeSeek');
+  const takeTime = document.getElementById('scaleTakeTime');
   const voiceVol = document.getElementById('scaleTakeVoiceVol');
   const pianoVol = document.getElementById('scaleTakePianoVol');
   const voiceVal = document.getElementById('scaleTakeVoiceVal');
@@ -1632,14 +1636,14 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   let scaleRecStarting = false;
   let lastTake = null;
   let lastMixBlob = null;
-  let takeUrl = '';
   let takeStatusKey = '';
 
   const TAKE_MSG = {
     mic: ['请允许麦克风权限…', 'Allow microphone access…'],
-    rec: ['● 录音中 · 建议戴耳机 · 练声曲播完自动停', '● Recording · Headphones recommended · Stops when the scale ends'],
+    rec: ['● 录音中 · 练声曲播完自动停', '● Recording · Stops when the scale ends'],
     short: ['录音太短，请至少唱完一组。', 'Too short. Sing at least one set.'],
-    done: ['录好了，可以回听、调音量、导出或存入练习记录。', 'Done. Play it back, adjust levels, export or save.'],
+    done: ['录好了，点「▶ 回听」听听自己唱得怎么样。', 'Done. Tap ▶ Play to hear your take.'],
+    noVoice: ['这次没有录到人声：请检查麦克风权限，或手机是否把麦克风静音。琴声已录好，可以回听。', 'No voice was captured. Check microphone permission or mute. The piano track was recorded.'],
     saving: ['正在存入练习记录…', 'Saving to history…'],
     saved: ['✓ 已存入练习记录', '✓ Saved to history'],
     saveFail: ['保存失败，可先导出 WAV 保留。', 'Could not save. Export the WAV instead.'],
@@ -1664,6 +1668,65 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     const ex = getEx();
     const range = `${stdMidiToVocalLabel(customStartMidi)}–${stdMidiToVocalLabel(customEndMidi)}`;
     return `${zh ? '跟琴录音' : 'Scale take'} · ${zh ? ex.titleZh : ex.titleEn} ${range} · ${currentBpm} BPM`;
+  };
+
+  // ---- 回听：直接用 Web Audio 播放（不用 <audio>），避免手机刚录完音把声音切到听筒导致听不见 ----
+  let takeBuffer = null;
+  let takeSrc = null;
+  let takePlayAt = 0;
+  let takeOffset = 0;
+  let takeRaf = 0;
+  const fmtSec = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  const takeDur = () => (takeBuffer ? takeBuffer.duration : 0);
+  const syncTakeTime = (pos) => {
+    if (takeTime) takeTime.textContent = `${fmtSec(pos)} / ${fmtSec(takeDur())}`;
+    if (takeSeek && takeDur() > 0) takeSeek.value = String(Math.round((pos / takeDur()) * 1000));
+  };
+  const syncTakePlayBtn = () => {
+    if (takePlayBtn) takePlayBtn.textContent = takeSrc ? (isZh() ? '⏸ 暂停' : '⏸ Pause') : (isZh() ? '▶ 回听' : '▶ Play');
+  };
+  const stopTakePlayback = (keepPos = true) => {
+    if (takeSrc) {
+      const ctx = sharedAudioCtx;
+      if (keepPos && ctx) takeOffset = Math.min(takeDur(), takeOffset + (ctx.currentTime - takePlayAt));
+      const src = takeSrc;
+      takeSrc = null;
+      src.onended = null;
+      try { src.stop(); } catch {}
+      try { src.disconnect(); } catch {}
+    }
+    cancelAnimationFrame(takeRaf);
+    syncTakePlayBtn();
+  };
+  const startTakePlayback = async () => {
+    if (!takeBuffer) return;
+    if (takeOffset >= takeDur() - 0.05) takeOffset = 0;
+    if (isPlaying) stopDrill(false);
+    const ctx = ensureAudioCtx();
+    if (ctx.state !== 'running') {
+      try { await ctx.resume(); } catch {}
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = takeBuffer;
+    src.connect(ctx.destination);
+    takePlayAt = ctx.currentTime;
+    src.start(0, takeOffset);
+    takeSrc = src;
+    src.onended = () => {
+      if (takeSrc !== src) return;
+      takeSrc = null;
+      takeOffset = 0;
+      cancelAnimationFrame(takeRaf);
+      syncTakeTime(0);
+      syncTakePlayBtn();
+    };
+    const tick = () => {
+      if (takeSrc !== src) return;
+      syncTakeTime(Math.min(takeDur(), takeOffset + ctx.currentTime - takePlayAt));
+      takeRaf = requestAnimationFrame(tick);
+    };
+    tick();
+    syncTakePlayBtn();
   };
 
   const finalizeScaleRecording = (delayMs = 0) => {
@@ -1706,13 +1769,17 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
         saved: false,
       };
       renderTakeReview(true);
-      setTakeStatus('done');
+      setTakeStatus(r.peak < 0.002 ? 'noVoice' : 'done');
       syncRecUI();
+      takePanel?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
     }, delayMs);
   };
 
   const renderTakeReview = (fresh = false) => {
     if (!lastTake || typeof encodeWav !== 'function') return;
+    const wasPlaying = Boolean(takeSrc);
+    stopTakePlayback(true);
+    if (fresh) takeOffset = 0;
     const vg = Number(voiceVol?.value ?? 100) / 100;
     const pg = Number(pianoVol?.value ?? 80) / 100;
     const mix = mixScaleTake({ ...lastTake, vocalGain: vg, pianoGain: pg });
@@ -1722,23 +1789,36 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       length: mix.left.length,
       getChannelData: (c) => (c ? mix.right : mix.left),
     });
-    const resumeAt = fresh ? 0 : (takeAudio?.currentTime || 0);
-    if (takeUrl) URL.revokeObjectURL(takeUrl);
-    takeUrl = URL.createObjectURL(lastMixBlob);
-    if (takeAudio) {
-      takeAudio.src = takeUrl;
-      if (resumeAt > 0) takeAudio.addEventListener('loadedmetadata', () => { try { takeAudio.currentTime = resumeAt; } catch {} }, { once: true });
-    }
+    const ctx = ensureAudioCtx();
+    takeBuffer = ctx.createBuffer(2, Math.max(1, mix.left.length), lastTake.sampleRate);
+    takeBuffer.getChannelData(0).set(mix.left);
+    takeBuffer.getChannelData(1).set(mix.right);
     if (takeMeta) takeMeta.textContent = `${lastTake.title} · ${(mix.left.length / lastTake.sampleRate).toFixed(1)}s`;
     if (takePanel) takePanel.hidden = false;
     if (takeSaveBtn) takeSaveBtn.disabled = Boolean(lastTake.saved);
+    syncTakeTime(takeOffset);
+    syncTakePlayBtn();
+    if (wasPlaying) startTakePlayback();
+  };
+
+  // 外放时开启系统回声消除：扬声器里的琴声会被去掉、人声保留（琴声另走内部通道录制）；不开降噪和自动增益，保留真实音色
+  const openVoiceMic = async () => {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false },
+        video: false,
+      });
+    } catch (e) {
+      if (['NotAllowedError', 'SecurityError', 'NotFoundError', 'NotReadableError'].includes(e?.name)) throw e;
+      return getMic(true);
+    }
   };
 
   const startScaleRecording = async () => {
     if (scaleRec) { stopDrill(true); return; }
     if (scaleRecStarting) return;
     if (isPlaying || isPaused) stopDrill(true);
-    takeAudio?.pause();
+    stopTakePlayback(true);
     scaleRecStarting = true;
     syncRecUI();
     setTakeStatus('mic');
@@ -1747,8 +1827,12 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     let stream = null;
     let phase = 'input';
     try {
-      stream = await getMic();
+      stream = await openVoiceMic();
       phase = 'audio';
+      // 拿到麦克风后重建音频引擎：手机在“只播放”模式下建的音频引擎接麦克风常常拿到静音，必须在边放边录模式下重新创建
+      const oldCtx = sharedAudioCtx;
+      sharedAudioCtx = null;
+      if (oldCtx) oldCtx.close().catch(() => {});
       const ctx = ensureAudioCtx();
       await resumeMic(ctx);
       const micSrc = ctx.createMediaStreamSource(stream);
@@ -1775,6 +1859,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
         nodes: [micSrc, micMono, split, merger, proc, mute],
         chunks: [[], [], []],
         frames: 0,
+        peak: 0,
+        blockPeak: 0,
+        lastMeter: 0,
         maxFrames: Math.round(ctx.sampleRate * 360),
         latencySec: readOutputLatencySec(ctx),
         title: takeTitle(),
@@ -1784,6 +1871,28 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
         const ib = e.inputBuffer;
         for (let c = 0; c < 3; c++) r.chunks[c].push(new Float32Array(ib.getChannelData(c)));
         r.frames += ib.length;
+        // 实时人声电平：让用户当场知道麦克风有没有收到声音
+        const voice = ib.getChannelData(0);
+        let pk = 0;
+        for (let i = 0; i < voice.length; i += 4) {
+          const a = Math.abs(voice[i]);
+          if (a > pk) pk = a;
+        }
+        if (pk > r.peak) r.peak = pk;
+        if (pk > r.blockPeak) r.blockPeak = pk;
+        const now = performance.now();
+        if (now - r.lastMeter > 300) {
+          r.lastMeter = now;
+          const zh = isZh();
+          if (r.frames > r.ctx.sampleRate * 2.5 && r.peak < 0.002) {
+            setTakeStatus('raw', zh ? '● 录音中 · 麦克风没有收到声音，请检查权限或是否静音' : '● Recording · No microphone signal. Check permission or mute.');
+          } else {
+            const db = r.blockPeak > 0 ? Math.max(-60, Math.round(20 * Math.log10(r.blockPeak))) : -60;
+            const bars = '▮'.repeat(Math.max(1, Math.min(8, Math.round((db + 60) / 7.5))));
+            setTakeStatus('raw', zh ? `● 录音中 · 人声 ${bars} ${db} dB · 练声曲播完自动停` : `● Recording · Voice ${bars} ${db} dB · Stops when the scale ends`);
+          }
+          r.blockPeak = 0;
+        }
         if (r.frames >= r.maxFrames) stopDrill(true);
       };
       scaleRec = r;
@@ -1802,6 +1911,18 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   };
 
   recTakeBtn?.addEventListener('click', startScaleRecording);
+  takePlayBtn?.addEventListener('click', () => {
+    if (takeSrc) stopTakePlayback(true);
+    else startTakePlayback();
+  });
+  takeSeek?.addEventListener('input', () => {
+    takeOffset = (Number(takeSeek.value) / 1000) * takeDur();
+    if (takeTime) takeTime.textContent = `${fmtSec(takeOffset)} / ${fmtSec(takeDur())}`;
+    if (takeSrc) {
+      stopTakePlayback(false);
+      startTakePlayback();
+    }
+  });
   [[voiceVol, voiceVal], [pianoVol, pianoVal]].forEach(([input, out]) => {
     input?.addEventListener('input', () => { if (out) out.textContent = `${input.value}%`; });
     input?.addEventListener('change', () => renderTakeReview(false));
@@ -1851,6 +1972,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   return {
     stopAll() {
       stopManualKeys();
+      stopTakePlayback(true);
       if (isPlaying) stopDrill(false);
     },
     syncLang() {
@@ -1866,6 +1988,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       syncDirHighlights();
       syncStatusAndButtons();
       syncRecUI();
+      syncTakePlayBtn();
     },
   };
 }
