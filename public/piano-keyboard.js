@@ -626,11 +626,28 @@ export function readScalePrefs(storage, exerciseCount = 4) {
   return out;
 }
 
-// 跟琴录音混音：人声按硬件往返延迟提前对齐到琴声，分别乘音量后叠加；超过 0.98 时整体等比压低，绝不削波
+// 设备报告的输出与输入延迟仅是估算；缺少数据时以保守初始值起步，可在回听中手动校准。
+export function estimateScaleLatencySec(ctx, track) {
+  const output = readOutputLatencySec(ctx) || 0.04;
+  let input = 0;
+  try { input = Number(track?.getSettings?.()?.latency); } catch {}
+  const inputEstimate = Number.isFinite(input) && input > 0 && input <= 0.5 ? input : 0.06;
+  return Math.min(1, Math.round((output + inputEstimate) * 200) / 200);
+}
+export function scaleSyncMs(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.max(-300, Math.min(1000, Math.round(n / 5) * 5)) : 0;
+}
+// 正值提前人声，负值延后；只创建新数组，保留原始双轨与固定回听长度。
 export function alignVocal(vocal, sampleRate, latencySec = 0) {
-  const shift = Math.max(0, Math.round((Number(latencySec) || 0) * sampleRate));
+  const amount = Number(latencySec);
+  const shift = Number.isFinite(amount) ? Math.round(amount * sampleRate) : 0;
   const out = new Float32Array(vocal.length);
-  out.set(vocal.subarray(Math.min(shift, vocal.length)));
+  if (shift >= 0) out.set(vocal.subarray(Math.min(shift, vocal.length)));
+  else {
+    const delay = Math.min(-shift, vocal.length);
+    out.set(vocal.subarray(0, vocal.length - delay), delay);
+  }
   return out;
 }
 export function mixScaleTake({ vocal, pianoL, pianoR, sampleRate, latencySec = 0, vocalGain = 1, pianoGain = 0.8 }) {
@@ -1626,6 +1643,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   const takePlayBtn = document.getElementById('scaleTakePlayBtn');
   const takeSeek = document.getElementById('scaleTakeSeek');
   const takeTime = document.getElementById('scaleTakeTime');
+  const takeSync = document.getElementById('scaleTakeSync');
+  const takeSyncVal = document.getElementById('scaleTakeSyncVal');
+  const takeSyncAuto = document.getElementById('scaleTakeSyncAuto');
   const voiceVol = document.getElementById('scaleTakeVoiceVol');
   const pianoVol = document.getElementById('scaleTakePianoVol');
   const voiceVal = document.getElementById('scaleTakeVoiceVal');
@@ -1636,7 +1656,26 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   let scaleRecStarting = false;
   let lastTake = null;
   let lastMixBlob = null;
+  let takeSyncOffsetMs = 0;
   let takeStatusKey = '';
+  const syncTakeOffsetUI = (value = takeSyncOffsetMs) => {
+    const ms = scaleSyncMs(value);
+    if (takeSyncVal) takeSyncVal.textContent = ms === 0 ? '0 ms' : (
+      isZh() ? (ms > 0 ? '提前 ' : '延后 ') + Math.abs(ms) + ' ms' :
+      Math.abs(ms) + ' ms ' + (ms > 0 ? 'earlier' : 'later')
+    );
+  };
+  const applyTakeOffset = (value) => {
+    if (!lastTake || scaleRec || scaleRecStarting) return;
+    const ms = scaleSyncMs(value);
+    if (takeSync) takeSync.value = String(ms);
+    syncTakeOffsetUI(ms);
+    if (ms === takeSyncOffsetMs) return;
+    takeSyncOffsetMs = ms;
+    // 已保存的版本不改写；再次保存会生成调整后的新记录。
+    lastTake.saved = false;
+    renderTakeReview(false);
+  };
 
   const TAKE_MSG = {
     mic: ['请允许麦克风权限…', 'Allow microphone access…'],
@@ -1659,6 +1698,8 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     recTakeBtn?.classList.toggle('is-recording', on);
     recTakeBtn?.setAttribute('aria-pressed', String(on));
     if (recTakeBtn) recTakeBtn.disabled = scaleRecStarting;
+    if (takeSync) takeSync.disabled = on || scaleRecStarting || takeStatusKey === 'saving';
+    if (takeSyncAuto) takeSyncAuto.disabled = on || scaleRecStarting || takeStatusKey === 'saving';
     if (recTakeText) recTakeText.textContent = on ? (zh ? '结束录音' : 'Stop take') : (zh ? '跟琴录音' : 'Record take');
     if (takeStatusKey && takeStatusKey !== 'raw') setTakeStatus(takeStatusKey);
   };
@@ -1768,6 +1809,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
         title: r.title,
         saved: false,
       };
+      takeSyncOffsetMs = scaleSyncMs(lastTake.latencySec * 1000);
+      if (takeSync) takeSync.value = String(takeSyncOffsetMs);
+      syncTakeOffsetUI();
       renderTakeReview(true);
       setTakeStatus(r.peak < 0.002 ? 'noVoice' : 'done');
       syncRecUI();
@@ -1782,7 +1826,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     if (fresh) takeOffset = 0;
     const vg = Number(voiceVol?.value ?? 100) / 100;
     const pg = Number(pianoVol?.value ?? 80) / 100;
-    const mix = mixScaleTake({ ...lastTake, vocalGain: vg, pianoGain: pg });
+    const mix = mixScaleTake({ ...lastTake, latencySec: takeSyncOffsetMs / 1000, vocalGain: vg, pianoGain: pg });
     lastMixBlob = encodeWav({
       numberOfChannels: 2,
       sampleRate: lastTake.sampleRate,
@@ -1863,11 +1907,12 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
         blockPeak: 0,
         lastMeter: 0,
         maxFrames: Math.round(ctx.sampleRate * 360),
-        latencySec: readOutputLatencySec(ctx),
+        latencySec: estimateScaleLatencySec(ctx, stream.getAudioTracks?.()[0]),
         title: takeTitle(),
       };
       proc.onaudioprocess = (e) => {
-        if (scaleRec !== r || r.finalizing) return;
+        // 自然结束后的短尾音仍需收集，避免延迟补偿时截断尾音；手动停止仍立即停止。
+        if (scaleRec !== r) return;
         const ib = e.inputBuffer;
         for (let c = 0; c < 3; c++) r.chunks[c].push(new Float32Array(ib.getChannelData(c)));
         r.frames += ib.length;
@@ -1893,7 +1938,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
           }
           r.blockPeak = 0;
         }
-        if (r.frames >= r.maxFrames) stopDrill(true);
+        if (!r.finalizing && r.frames >= r.maxFrames) stopDrill(true);
       };
       scaleRec = r;
       scaleRecStarting = false;
@@ -1923,6 +1968,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       startTakePlayback();
     }
   });
+  takeSync?.addEventListener('input', () => syncTakeOffsetUI(takeSync.value));
+  takeSync?.addEventListener('change', () => applyTakeOffset(takeSync.value));
+  takeSyncAuto?.addEventListener('click', () => {
+    if (lastTake) applyTakeOffset(lastTake.latencySec * 1000);
+  });
   [[voiceVol, voiceVal], [pianoVol, pianoVal]].forEach(([input, out]) => {
     input?.addEventListener('input', () => { if (out) out.textContent = `${input.value}%`; });
     input?.addEventListener('change', () => renderTakeReview(false));
@@ -1942,9 +1992,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   takeSaveBtn?.addEventListener('click', async () => {
     if (!lastTake || !lastMixBlob || lastTake.saved || typeof onSaveScaleTake !== 'function') return;
     takeSaveBtn.disabled = true;
+    if (takeSync) takeSync.disabled = true;
+    if (takeSyncAuto) takeSyncAuto.disabled = true;
     setTakeStatus('saving');
     try {
-      const vocal = alignVocal(lastTake.vocal, lastTake.sampleRate, lastTake.latencySec);
+      const vocal = alignVocal(lastTake.vocal, lastTake.sampleRate, takeSyncOffsetMs / 1000);
       await onSaveScaleTake({
         vocal: { sampleRate: lastTake.sampleRate, length: vocal.length, numberOfChannels: 1, duration: vocal.length / lastTake.sampleRate, getChannelData: () => vocal },
         mixBlob: lastMixBlob,
@@ -1955,6 +2007,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     } catch {
       takeSaveBtn.disabled = false;
       setTakeStatus('saveFail');
+    } finally {
+      if (takeSync) takeSync.disabled = false;
+      if (takeSyncAuto) takeSyncAuto.disabled = false;
     }
   });
   syncRecUI();
@@ -1989,6 +2044,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       syncStatusAndButtons();
       syncRecUI();
       syncTakePlayBtn();
+      syncTakeOffsetUI();
     },
   };
 }

@@ -1,7 +1,7 @@
 // v162 跟琴录音：人声延迟对齐、混音防削波、停止后原位继续
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { mixScaleTake, alignVocal } from '../public/piano-keyboard.js';
+import { mixScaleTake, alignVocal, estimateScaleLatencySec, scaleSyncMs } from '../public/piano-keyboard.js';
 
 const sr = 48000;
 const len = sr * 2;
@@ -18,6 +18,30 @@ const len = sr * 2;
   assert.ok(errMs < 5, `vocal/piano alignment error ${errMs}ms must be < 5ms`);
   assert.equal(aligned.length, vocal.length, 'aligned vocal keeps full length');
   console.log(`1. Latency-compensated alignment error: ${errMs.toFixed(3)} ms`);
+}
+
+// v164：设备报告的输入延迟参与估算；无报告时仍提供初始估算，且正负偏移不改写原声。
+{
+  const ctx = { baseLatency: 0.02, outputLatency: 0.03 };
+  assert.equal(estimateScaleLatencySec(ctx, { getSettings: () => ({ latency: 0.08 }) }), 0.14);
+  assert.equal(estimateScaleLatencySec({}, {}), 0.1);
+  assert.equal(scaleSyncMs(1073), 1000);
+  assert.equal(scaleSyncMs(-350), -300);
+  assert.equal(scaleSyncMs(83), 85);
+  for (const latencyMs of [85, 230, 620, -100]) {
+    const voice = new Float32Array(len), piano = new Float32Array(len);
+    const target = sr, recorded = target + Math.round(sr * latencyMs / 1000);
+    voice[recorded] = 0.3;
+    piano[target] = 0.3;
+    const shifted = alignVocal(voice, sr, latencyMs / 1000);
+    const mixed = mixScaleTake({ vocal: voice, pianoL: piano, pianoR: piano, sampleRate: sr,
+      latencySec: latencyMs / 1000, pianoGain: 1, vocalGain: 1 });
+    assert.ok(Math.abs(shifted[target] - 0.3) < 1e-6);
+    assert.ok(Math.abs(mixed.left[target] - 0.6) < 1e-6);
+    assert.equal(mixed.left.findIndex(x => x > 0.5), target);
+    assert.ok(Math.abs(voice[recorded] - 0.3) < 1e-6);
+  }
+  console.log('v164: reported/fallback latency estimate, signed sample alignment, raw preservation, mix verified');
 }
 
 // 2. 混音不削波：人声和琴声都接近满幅时，输出峰值压到 0.98；音量滑块按比例生效
@@ -38,7 +62,7 @@ const len = sr * 2;
 {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
   const kb = readFileSync(new URL('../public/piano-keyboard.js', import.meta.url), 'utf8');
-  for (const id of ['drillRecTakeBtn', 'scaleTakePanel', 'scaleTakePlayBtn', 'scaleTakeSeek', 'scaleTakeTime', 'scaleTakeVoiceVol', 'scaleTakePianoVol', 'scaleTakeExportBtn', 'scaleTakeSaveBtn', 'scaleTakeStatus']) {
+  for (const id of ['drillRecTakeBtn', 'scaleTakePanel', 'scaleTakePlayBtn', 'scaleTakeSeek', 'scaleTakeTime', 'scaleTakeSync', 'scaleTakeSyncVal', 'scaleTakeSyncAuto', 'scaleTakeVoiceVol', 'scaleTakePianoVol', 'scaleTakeExportBtn', 'scaleTakeSaveBtn', 'scaleTakeStatus']) {
     assert.ok(html.includes(`id="${id}"`), `index.html must include #${id}`);
   }
   assert.ok(kb.includes('if (isPlaying) stopDrill(false);\n    else stopDrill(true);'), 'Stop must keep position first, restart on second press');
@@ -47,5 +71,10 @@ const len = sr * 2;
   assert.ok(kb.includes('echoCancellation: true, noiseSuppression: false, autoGainControl: false'), 'speaker recording must enable echo cancellation');
   assert.ok(kb.includes('if (oldCtx) oldCtx.close()'), 'audio engine must be rebuilt after mic opens');
   assert.ok(!html.includes('id="scaleTakeAudio"') && kb.includes('src.buffer = takeBuffer'), 'playback must use Web Audio buffer');
+  assert.ok(kb.includes('latencySec: takeSyncOffsetMs / 1000, vocalGain'));
+  assert.ok(kb.includes('alignVocal(lastTake.vocal, lastTake.sampleRate, takeSyncOffsetMs / 1000)'));
+  assert.ok(kb.includes('latencySec: estimateScaleLatencySec(ctx, stream.getAudioTracks?.()[0])'));
+  assert.ok(kb.includes('if (scaleRec !== r) return;\n        const ib'));
+  assert.ok(kb.includes('if (!r.finalizing && r.frames >= r.maxFrames)'));
 }
 console.log('PASS: scale take recording (alignment < 5ms, no clipping, UI) and stop-resume behaviour');

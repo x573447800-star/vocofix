@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="163" lang="zh-CN" class="dark">
+<html data-build="164" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,8 +12,8 @@
   <meta id="metaThemeColor" name="theme-color" content="#101011" />
   <link rel="manifest" href="./manifest.json?v=152" />
   <link rel="preload" as="image" href="./stage-grand.jpg">
-  <link rel="modulepreload" href="./app.js?v=163">
-  <link rel="modulepreload" href="./piano-keyboard.js?v=163">
+  <link rel="modulepreload" href="./app.js?v=164">
+  <link rel="modulepreload" href="./piano-keyboard.js?v=164">
   <link rel="modulepreload" href="./i18n.js?v=156">
   <link rel="modulepreload" href="./suno-features.js?v=162">
   <link rel="modulepreload" href="./voloco-studio.js?v=157">
@@ -971,7 +971,11 @@
               <label for="scaleTakeVoiceVol"><span data-zh="人声" data-en="Voice">人声</span><input id="scaleTakeVoiceVol" type="range" min="0" max="150" step="5" value="100"><output id="scaleTakeVoiceVal">100%</output></label>
               <label for="scaleTakePianoVol"><span data-zh="钢琴" data-en="Piano">钢琴</span><input id="scaleTakePianoVol" type="range" min="0" max="150" step="5" value="80"><output id="scaleTakePianoVal">80%</output></label>
             </div>
+            <div class="scale-take-mix">
+              <label for="scaleTakeSync" style="grid-column:1/-1;grid-template-columns:auto minmax(0,1fr) auto"><span data-zh="人声对齐" data-en="Vocal alignment">人声对齐</span><input id="scaleTakeSync" type="range" min="-300" max="1000" step="5" value="0" aria-label="人声提前或延后 / Vocal time alignment"><output id="scaleTakeSyncVal">0 ms</output></label>
+            </div>
             <div class="scale-take-actions">
+              <button id="scaleTakeSyncAuto" type="button" data-zh="恢复自动估算" data-en="Reset to estimated offset">恢复自动估算</button>
               <button id="scaleTakeExportBtn" type="button" data-zh="导出 WAV" data-en="Export WAV">导出 WAV</button>
               <button id="scaleTakeSaveBtn" type="button" data-zh="存入练习记录" data-en="Save to history">存入练习记录</button>
             </div>
@@ -1101,7 +1105,7 @@
       <span data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</span><div class="vfFlex"><a href="./privacy.html">隐私与条款 · Privacy & Terms</a><a href="./pitch.html">Pitch trainer</a><a href="./warmups.html">Warm-ups</a><a href="./backing.html">Backing tracks</a></div>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v163 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v164 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1175,6 +1179,6 @@
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
   <dialog id="vfCheckDialog" aria-label="60 秒声音检测"><div id="vfCheckHost"></div></dialog>
-  <script type="module" src="./app.js?v=163"></script>
+  <script type="module" src="./app.js?v=164"></script>
 </body>
 </html>
