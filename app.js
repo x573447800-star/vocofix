@@ -1,4 +1,4 @@
-import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=145';
+import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=162';
 import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=145';
 // VocoFix v145 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 完整无损 WAV 原声回听）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=145';
@@ -10,9 +10,9 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=157';
+} from './suno-features.js?v=162';
 import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=157';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=161';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=162';
 import { FULL_I18N } from './i18n.js?v=156';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -1534,6 +1534,15 @@ metroCtrl = initMetronome();
 renderHistoryList();
 volocoCtrl = initVolocoStudio();
 pianoCtrl = initPianoKeyboard({
+  encodeWav,
+  // 跟琴录音存入练习记录：只用对齐后的纯人声做本机分析（琴声不干扰音准判断），音频保存人声+钢琴混音
+  async onSaveScaleTake({ vocal, mixBlob, title }) {
+    const history = scanRecording(vocal, detectPitchYIN);
+    const metrics = measureTake(history, Math.min(30, vocal.duration), 'mic');
+    const report = buildLocalCoachReport(metrics, currentLang, null, null);
+    await saveDiagnosisHistory(report, mixBlob, title);
+    drawPractice();
+  },
   onMatchPitch(stdMidi) {
     if (tunerTargetSelect) {
       tunerTargetSelect.value = String(stdMidi);
