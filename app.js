@@ -1610,7 +1610,7 @@ window.addEventListener('online',()=>{lastCheck=0;checkVersion();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkVersion();});
 checkVersion();
 switchSubTool('keyboard');
-if (location.hash === '#diag') switchMode('diag');
+if (['#diag','#check30','#check60'].includes(location.hash)) switchMode('diag');
 else if (location.hash === '#studio') switchMode('studio');
 else if (location.hash === '#warmups') switchMode('warmups');
 else if (location.hash === '#history') switchMode('history');
@@ -1821,75 +1821,10 @@ function setupPhone(){
   phoneLabels();
 }
 
-// Keep the free recording and its report mounted while the guided check is open.
-const checkEntry=elVF('vfCheck30'), checkDialog=elVF('vfCheckDialog');
-let showVoiceCheck;
-async function openVoiceCheck(){
-  if(isRecording || els.recordBtn.disabled || checkDialog.open )return;
-  if(volocoCtrl?.protectCapture())return;
-  stopMicTest();
-  elVF('vfGuidePlay').pause();
-  els.reportAudioPlayer.pause();
-  stopHistoryAudio();
-  checkDialog.showModal();
-  if(!history.state?.voiceCheck)history.pushState({voiceCheck:true},'','#check60');
-  if(!showVoiceCheck){
-    const host=elVF('vfCheckHost');
-    host.textContent=trVF('正在打开检测…','Loading…');
-    try{
-      const {mountVoiceCheck}=await import('./check30.js?v=165');
-      showVoiceCheck??=mountVoiceCheck(host,checkDialog);
-    }catch{
-      if(checkDialog.open){
-        checkDialog.close();
-        location.assign(checkEntry.href);
-      }
-      return;
-    }
-  }
-  if(checkDialog.open)showVoiceCheck();
-}
-checkDialog.addEventListener('close',()=>{
-  if(history.state?.voiceCheck)history.back();
-});
-window.addEventListener('popstate',()=>{
-  if(history.state?.voiceCheck)openVoiceCheck();
-  else if(checkDialog.open)checkDialog.close();
-});
-if(['#check30','#check60'].includes(location.hash) && checkDialog.showModal){
-  history.replaceState(null,'',location.pathname+location.search);
-  openVoiceCheck();
-}
-checkEntry.addEventListener('click',e=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!checkDialog.showModal)return;
-  e.preventDefault();
-  openVoiceCheck();
-});
-
-// A quiet printed waveform on the empty recorder. Replace it with the
-// real microphone trace during capture.
-const idleTrack = document.getElementById('inputPreview');
-function paintIdleTrack() {
-  const bars = Math.min(162, Math.max(48, Math.round(idleTrack.clientWidth/4.7)));
-  const frag = document.createDocumentFragment();
-  for (let i=0; i<bars; i++) {
-    const x=i/bars;
-    const swell = (c,w)=>Math.exp(-(((x-c)/w)**2));
-    const env=.12+.62*swell(.15,.044)+.82*swell(.28,.042)+.38*swell(.37,.024)+
-      .58*swell(.51,.05)+.89*swell(.61,.031)+.52*swell(.71,.033)+.43*swell(.83,.052);
-    const bar=document.createElement('i');
-    bar.style.height=(5+90*env*(.32+.68*Math.abs(Math.sin(i*7.53+.28)*Math.cos(i*2.94))))+'%';
-    frag.append(bar);
-  }
-  idleTrack.replaceChildren(frag);
-}
-paintIdleTrack();
-if ('ResizeObserver' in window) new ResizeObserver(paintIdleTrack).observe(idleTrack);
 window.addEventListener('hashchange',()=>{
-  if (checkDialog.open || isRecording) return;
-  if (['#check30','#check60'].includes(location.hash) && checkDialog.showModal) {
-    history.replaceState(null,'',location.pathname+location.search);
-    openVoiceCheck();
+  if (isRecording) return;
+  if (['#diag','#check30','#check60'].includes(location.hash)) {
+    switchMode('diag');
   } else if (location.hash==='#tools' || location.hash==='#piano') {
     if(switchMode('tools')!==false) switchSubTool('keyboard');
   }

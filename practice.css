@@ -301,16 +301,6 @@
 #vDetails>div{margin-bottom:12px}
 
 /* Guided voice check */
-#diagPanel #vfCheck30{isolation:isolate;display:flex;position:relative;overflow:hidden;align-items:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
-#vfCheck30 .checkCopy{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-#vfCheck30 b{font-size:clamp(23px,6vw,32px);font-weight:750;line-height:1.2;letter-spacing:-.035em;color:#fff}
-#vfCheck30 small{color:#ddf7ff;font-size:clamp(13px,3.5vw,15px);line-height:1.45;letter-spacing:.015em}
-#vfCheck30 .checkGo{display:inline-flex;align-items:center;gap:14px;min-height:44px;font-size:15px;font-weight:680;
- margin-top:clamp(12px,2svh,22px);padding:0 18px;border-radius:99px;color:#045777;background:#fff;box-shadow:0 4px 16px #00334624}
-#vfCheck30:hover .checkGo{background:#e2fffa}
-#vfCheck30:focus-visible{outline:3px solid var(--tone2);outline-offset:3px}
-#vfCheck30:active .checkGo{transform:scale(.98)}
-#diagPanel:has(#vfCapture.busy) #vfCheck30{display:none}
 #workArea #diagPanel #vfCapture{padding:12px clamp(16px,4.3vw,26px) 15px;border-radius:24px}
 #vfCapture:not(.busy) :is(#vfWave,#vfClock){display:none}
 #vfCapture #vfStatusRow{padding-bottom:10px;gap:6px}
@@ -339,18 +329,10 @@
 #vfCapture #vfPrivacy svg{flex:none}
 #vfCapture.busy #vfWave canvas{height:clamp(78px,19svh,146px)}
 @media(max-width:365px){
- #diagPanel #vfCheck30{padding:17px;min-height:148px;border-radius:21px;margin-bottom:12px}
- #vfCheck30 b{font-size:21px}#vfCheck30 small{font-size:12px}
- #vfCheck30 .checkGo{margin-top:10px;font-size:14px;gap:9px;padding-inline:14px}
  #diagPanel #vfCapture #vfActions>*{font-size:14px;gap:5px}
  #vfCapture #vfPrivacy{font-size:11px}
 }
-@media(max-width:450px){
- html[lang="en"] #vfCheck30 b{font-size:20px}
- html[lang="en"] #vfCheck30 small{max-width:155px;font-size:12px}
-}
 @media(max-height:500px) and (orientation:landscape){
- #diagPanel #vfCheck30{min-height:120px;padding:14px 22px}
  #vfCapture:not(.busy) #vfActions{grid-column:1/-1}
 }
 #diagPanel #vfCapture #sampleDemoBtn{display:inline-flex;align-items:center;justify-content:flex-end;gap:3px;background:transparent!important;border:none!important;color:var(--tone3)!important}
@@ -358,14 +340,6 @@
 #diagPanel #vfJoin #unlockPlanBtn{font-size:13px}
 #workArea main:has(#diagPanel:not(.hidden))>footer{max-width:640px;margin-inline:auto}
 #vfCapture #vfPrivacy svg{display:block}
-#vfCheckDialog{
- position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;
- margin:0;padding:0;border:0;overflow:auto;overscroll-behavior:contain;background:#101011;color:#fff
-}
-#vfCheckDialog::backdrop{background:#101011}
-html:has(#vfCheckDialog[open]){overflow:hidden}
-
-
 /* Full-bleed cover, recording console and monochrome navigation */
 html body #workArea{background:var(--bg-page)}
 html body .studio-header{background:var(--bg-header)}
@@ -390,26 +364,11 @@ html body .studio-header #headerCtaBtn{background:var(--text-main)!important;col
  #workArea main:has(#diagPanel:not(.hidden)){padding-top:clamp(14px,3.5vh,48px)}
 }
 #workArea #diagPanel{--desk:810px}
-#workArea #diagPanel #vfCheck30{
- width:100%;max-width:var(--desk);margin:0 auto 22px;min-height:clamp(228px,29vw,288px);
- padding:30px clamp(26px,4vw,44px);color:#fff;border-radius:18px;
- background:#240c07;box-shadow:none;
-}
-#vfCheck30 #stageArtwork{position:absolute;inset:0;z-index:-2;display:block;width:100%;height:100%;object-fit:cover;object-position:62% 49%;pointer-events:none}
-#vfCheck30:after{content:"";z-index:-1;inset:0;position:absolute;background:linear-gradient(90deg,#0b0606a6,transparent 78%);box-shadow:inset 0 0 0 1px #fff1;border-radius:inherit}
-#vfCheck30 .checkCopy{gap:8px}
-#vfCheck30 b{font-size:clamp(26px,3.7vw,42px);letter-spacing:-.038em;line-height:1.2;font-weight:790}
-#vfCheck30 small{font-size:15px;color:#ffede4db}
-#vfCheck30 .checkGo{background:#fff;color:#181412;gap:9px;font-size:15px;min-height:46px;padding:0 22px;box-shadow:none;margin-top:16px}
-#vfCheck30:hover .checkGo{background:#ffdfcb}
 #workArea #diagPanel #vfCapture{max-width:var(--desk);padding:18px 24px 14px;
  background:var(--bg-card);border:1px solid var(--border-soft);border-radius:18px}
 #diagPanel #vfCapture #statusText.freeTitle{font-size:21px;letter-spacing:-.03em;font-weight:740}
 #diagPanel #vfCapture #vfStatusRow{padding:0}
 #diagPanel #vfCapture #vfStatusRow #sampleDemoBtn{color:var(--text-sub)!important}
-#vfCapture #inputPreview{display:flex;align-items:center;justify-content:space-between;height:65px;order:1;padding:5px 0 15px;mask-image:linear-gradient(90deg,#0003,#000 13%,#000 87%,#0003)}
-#vfCapture #inputPreview i{flex:1;max-width:3px;margin-right:1.8px;border-radius:2px;background:var(--wave)}
-#vfCapture.busy #inputPreview,#vfCapture:has(#statusText:not(.freeTitle)) #inputPreview{display:none}
 #diagPanel #vfCapture #vfActions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #diagPanel #vfCapture #vfActions>*{min-height:48px;font-weight:650;border-radius:999px}
 html #diagPanel #vfCapture:not(.busy) #vfActions #recordBtn{background:var(--action)!important;color:#1d0f08!important;box-shadow:none}
@@ -451,7 +410,6 @@ html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel butt
 #keyboardPanel #pianoCredits{display:inline-block;margin-top:7px;color:var(--text-dim);font-size:11px;text-decoration:underline;text-underline-offset:2px}
 #keyboardPanel div:has(>#matchKeyPitchBtn.hidden){display:none}
 #matchKeyPitchBtn{border-radius:26px}
-#vfCheckDialog,#vfCheckDialog::backdrop{background:#101011}
 @media(max-width:900px){
  html body #rail{background:var(--bg-header);border-top:1px solid var(--border-soft);backdrop-filter:blur(18px)}
  html #workArea main{padding-top:15px}
@@ -467,15 +425,8 @@ html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel butt
 }
 @media(max-width:620px){
  html #workArea main{padding-top:12px}
- #workArea #diagPanel #vfCheck30{min-height:clamp(178px,49vw,238px);padding:21px;margin:0 auto 16px;border-radius:16px}
- #vfCheck30 .checkCopy{gap:6px}
- #vfCheck30 b{font-size:clamp(22px,6.1vw,30px)}
- #vfCheck30 small{font-size:clamp(12px,3.35vw,14px)}
- #vfCheck30 .checkGo{min-height:42px;margin-top:12px;font-size:14px;padding:0 17px;gap:7px}
- #vfCheck30 #stageArtwork{object-position:56% 46%}
  #workArea #diagPanel #vfCapture{padding:10px 16px 14px;border-radius:16px}
  #diagPanel #vfCapture #statusText.freeTitle{font-size:18px}
- #diagPanel #vfCapture #inputPreview{height:54px}
  #diagPanel #vfCapture #vfActions>*{min-height:48px;font-size:15px}
  #diagPanel #vfCapture #vfPrivacy{font-size:11px}
  #toolsPanel .grandCover{min-height:142px;padding:16px 18px;gap:8px}
@@ -491,13 +442,10 @@ html body #toolsPanel .subtool-btn.sub-pill-active,html body #keyboardPanel butt
 @media(max-width:365px){
  html #brandHomeBtn{gap:4px}html #brandHomeBtn span{font-size:18px}
  html #brandHomeBtn svg{width:24px;height:24px}
- #workArea #diagPanel #vfCheck30{padding:15px}
- #vfCheck30 #stageArtwork{object-position:54% center}
  #workArea #diagPanel #vfCapture{padding-inline:12px}
  #diagPanel #vfCapture #vfActions>*{font-size:14px}
 }
 @media(max-height:500px) and (orientation:landscape){
- #workArea #diagPanel #vfCheck30{min-height:132px;padding:14px 24px}
  #workArea #diagPanel #vfCapture:not(.busy){display:flex}
 }
 /* v162 跟琴录音 */
@@ -579,4 +527,53 @@ html body #workArea #studioPanel #vfTrack input{accent-color:var(--solid)}
  html body #workArea #studioPanel .mixPlay{grid-template-columns:1fr 1fr}
  html body #workArea #studioPanel .mixPlay #fxPlayBtn{grid-column:1/-1}
  html body #workArea #studioPanel #vfMix .vfKnobs,html body #workArea #studioPanel #vfMix .vfTracks{grid-template-columns:1fr}
+}
+
+/* v169 声音分析：原背景不变，主操作直接可见；录音时将画面交给实时波形。 */
+#workArea #diagPanel #vfAnalysisHero{
+  isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:center;
+  width:100%;max-width:var(--desk,810px);min-height:clamp(190px,27vw,260px);
+  margin:0 auto 12px;padding:clamp(22px,3.8vw,40px);
+  border-radius:18px;background:#240c07;color:#fff
+}
+#vfAnalysisHero #stageArtwork{
+  position:absolute;inset:0;z-index:-2;display:block;width:100%;height:100%;
+  object-fit:cover;object-position:64% 50%;pointer-events:none
+}
+#vfAnalysisHero::after{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:linear-gradient(90deg,#100606d9 0%,#16070787 48%,#19080804 88%);
+  box-shadow:inset 0 0 0 1px #fff1
+}
+#vfAnalysisHero h1{
+  display:flex;flex-direction:column;gap:5px;width:min(70%,540px);margin:0;
+  color:#fff;font-size:clamp(27px,3.6vw,40px);font-weight:780;
+  letter-spacing:-.04em;line-height:1.25;text-wrap:balance
+}
+#diagPanel:has(#vfCapture.busy) #vfAnalysisHero{display:none}
+#workArea #diagPanel #vfCapture:not(.busy){padding:16px 24px 12px}
+#diagPanel #vfCapture:not(.busy) #vfActions{order:-3;padding:0 0 8px;gap:10px}
+#diagPanel #vfCapture:not(.busy) #vfActions>*{min-height:54px;font-size:16px;letter-spacing:0}
+#diagPanel #vfCapture:not(.busy) #vfStatusRow{min-height:42px;padding:0 0 3px}
+#diagPanel #vfCapture:not(.busy) #statusText.freeTitle{font-size:14px;letter-spacing:0;font-weight:560;color:var(--text-sub)}
+#diagPanel #vfCapture:not(.busy) #vfInputs{padding:0 0 5px}
+#diagPanel #vfCapture:not(.busy) #vfTargets,#diagPanel #vfCapture:not(.busy) #vfKeepRow label{min-height:44px}
+@media(max-width:620px){
+  #workArea #diagPanel #vfAnalysisHero{min-height:clamp(164px,44vw,218px);padding:18px;margin-bottom:10px;border-radius:16px}
+  #vfAnalysisHero #stageArtwork{object-position:61% 50%}
+  #vfAnalysisHero h1{width:69%;font-size:clamp(21px,5.8vw,29px);gap:4px}
+  html[lang="en"] #vfAnalysisHero h1{width:70%;font-size:clamp(20px,5.4vw,27px)}
+  #workArea #diagPanel #vfCapture:not(.busy){padding:12px 14px 11px;border-radius:16px}
+  #diagPanel #vfCapture:not(.busy) #vfActions>*{min-height:52px;font-size:15px}
+}
+@media(max-width:365px){
+  #workArea #diagPanel #vfAnalysisHero{padding:15px;min-height:152px}
+  #vfAnalysisHero h1{width:72%;font-size:clamp(19px,5.9vw,22px)}
+  #workArea #diagPanel #vfCapture:not(.busy){padding-inline:12px}
+  #diagPanel #vfCapture:not(.busy) #vfActions>*{font-size:14px}
+}
+@media(max-height:500px) and (orientation:landscape){
+  #workArea #diagPanel #vfAnalysisHero{min-height:132px;padding:14px 24px}
+  #vfAnalysisHero h1{font-size:25px}
+  #workArea #diagPanel #vfCapture:not(.busy){display:flex}
 }
