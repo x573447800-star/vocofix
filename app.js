@@ -10,7 +10,7 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
-} from './suno-features.js?v=178';
+} from './suno-features.js?v=179';
 import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=178';
 import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=178';
 import { FULL_I18N } from './i18n.js?v=174';
