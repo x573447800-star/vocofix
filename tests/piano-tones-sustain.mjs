@@ -6,6 +6,7 @@ import {
   synthesizePianoPCM,
   playManualKey,
   manualKeyboardGain,
+  prepareLouderManualPCM,
   releaseSustainedVoices,
 } from '../public/piano-keyboard.js';
 import { detectPitchYIN } from '../public/yin-pitch.js';
@@ -160,6 +161,21 @@ function measureBrightness(samples) {
   }
 }
 
-assert.equal(manualKeyboardGain(0.5), 1.5);
+assert.equal(manualKeyboardGain(0.25), 3);
+assert.ok(manualKeyboardGain(0.5) > 1.5);
+const quiet = prepareLouderManualPCM({left:new Float32Array(512).fill(.1),right:new Float32Array(512).fill(.1)});
+assert.ok(Math.abs(quiet.left[100] * manualKeyboardGain(quiet.remaining[0]) - .3)<1e-6);
+for(const tone of ['grand','felt','bright','epiano']){
+  const p=synthesizePianoPCM(SR,60,2.2,tone,tone==='epiano'?null:makeMockGrandSample(),true);
+  const rms=x=>Math.sqrt(x.reduce((sum,v)=>sum+v*v,0)/x.length);
+  const oldLevel=rms(p.left)*Math.min(1.5,.96/Math.max(.1,p.remaining[0]));
+  const louder=prepareLouderManualPCM(p),gain=manualKeyboardGain(louder.remaining[0]);
+  const newLevel=rms(louder.left)*gain;
+  assert.ok(louder.remaining[0]*gain<=.960001,tone+' output over peak limit');
+  assert.ok(newLevel>oldLevel*1.10,tone+' RMS should be louder');
+  const pitch=detectPitchYIN(louder.left.subarray(2048,6144),SR,{minFreq:75,maxFreq:1000,minRms:.003});
+  assert.ok(Math.abs(1200*Math.log2(pitch.freq/261.6256))<8,tone+' pitch unchanged');
+  console.log(tone,'relative RMS:',(newLevel/oldLevel).toFixed(2),'peak:',(louder.remaining[0]*gain).toFixed(3));
+}
 assert.ok(manualKeyboardGain(2) * 2 <= 0.96 + 1e-9);
 console.log('PASS: VocoFix v151 4 piano tones (Grand / Felt / Bright / Electric Piano), sustain pedal physics & UI checks passed.');
