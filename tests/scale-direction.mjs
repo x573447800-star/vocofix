@@ -103,7 +103,7 @@ console.log('PASS: three directions, reversed endpoints, equal endpoints, sustai
   assert.ok(!/\n  prepareGrand\(\);\n/.test(kb), 'Piano bank must not decode synchronously at startup');
   assert.ok(kb.includes('requestIdleCallback(kickGrand'), 'Piano bank must load when idle');
 }
-// v163：组与组之间的间隙按拍计算，200 BPM 的间隙正好是 100 BPM 的一半
+// v168：组间仍按 BPM 缩放，每次和弦后的吸气间隔额外增加固定 0.5 秒。
 {
   const gapOf = (bpm) => {
     const c = { rootMidi: 60, dir: 1, phase: 'chord', stepIdx: 0, nextTime: 0 };
@@ -117,8 +117,24 @@ console.log('PASS: three directions, reversed endpoints, equal endpoints, sustai
     return firstNextGroupNote - lastFirstGroupNote;
   };
   const g100 = gapOf(100), g200 = gapOf(200);
-  assert.ok(Math.abs(g100 - 2 * g200) < 1e-9, `gap must scale with tempo: 100BPM=${g100}s, 200BPM=${g200}s`);
-  assert.ok(Math.abs(g100 - 4 * 60 / 100) < 1e-9, '100 BPM: last note to next group = 4 beats');
-  console.log(`v163 group gap: 100 BPM ${g100.toFixed(2)}s, 200 BPM ${g200.toFixed(2)}s`);
+  assert.ok(Math.abs((g100 - 0.5) - 2 * (g200 - 0.5)) < 1e-9, `gap must scale with tempo: 100BPM=${g100}s, 200BPM=${g200}s`);
+  assert.ok(Math.abs(g100 - (4 * 60 / 100 + 0.5)) < 1e-9, '100 BPM: last note to next group = 4 beats plus 0.5s');
+  console.log(`v168 group gap: 100 BPM ${g100.toFixed(2)}s, 200 BPM ${g200.toFixed(2)}s`);
 }
 console.log('PASS: v157 6-bug regression suite (no fake pause, natural tail, mobile sustain, zero CLS, 12th range, round-trip shift, clean sw)');
+
+// 每次和弦后的吸气均增加 0.5 秒，高低速度和三种方向都覆盖；音符相邻起音间隔仍为一拍。
+for (const bpm of [60,100,200,360]) for (const direction of ['up','down','updown']) {
+  const cursor = {rootMidi:direction==='down'?62:60,dir:direction==='down'?-1:1,phase:'chord',stepIdx:0,nextTime:0};
+  let count=0,inhale=null,prev=null;
+  for(let i=0;i<100;i++){
+    const e=stepScaleCursor(cursor,[0,2,4],60,62,bpm,true,1,direction);
+    if(e.kind==='inhale'){count++;inhale=e;assert.ok(Math.abs(e.duration-(60/bpm+0.5))<1e-9)}
+    if(e.kind==='note'&&e.stepIdx===0)assert.ok(Math.abs(e.time-inhale.time-inhale.duration)<1e-9);
+    if(e.kind==='note'&&e.stepIdx>0)assert.ok(Math.abs(e.time-prev.time-60/bpm)<1e-9);
+    prev=e;
+    if(e.kind==='finish')break;
+  }
+  assert.equal(count,direction==='updown'?5:3);
+}
+console.log('v168: every inhale adds exactly 0.5s; all note spacings and scale directions unchanged');
