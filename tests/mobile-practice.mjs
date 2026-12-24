@@ -33,7 +33,7 @@ const route=new Function('elVF',`
  const isRecording=false,tunerActive=false,volocoCtrl=null,pianoCtrl=null,metroCtrl=null;
  const document={getElementById:elVF,querySelectorAll:()=>[]},els={reportAudioPlayer:elVF('player')};
  const location={pathname:'/',search:'',hash:''},window={scrollTo(){},history:{replaceState(a,b,url){location.hash=url.slice(1)}}};
- function stopHistoryAudio(){} function stopMicTest(){} function scrollSelectedTake(){}
+ function stopHistoryAudio(){} function stopMicTest(){} function scrollSelectedTake(){} function stopRefTone(){}
  ${routes}
  return {switchMode,switchSubTool,location};
 `)(lookup);
@@ -123,3 +123,6 @@ assert.ok(html.indexOf('id="fxStatus"') < html.indexOf('id="vfStep2Title"'));
 assert.ok(html.indexOf('id="vfTracks"') < html.indexOf('id="vfAdvanced"'));
 assert.ok(app.includes('URL.createObjectURL(louderPreview || blob)'));
 assert.ok(app.includes('saveDiagnosisHistory(report,audioBlob,clipTitle)'));
+
+// v178：主屏幕音频恢复状态必须在应用初始化前声明。
+assert.ok(app.indexOf("let restoreAudioPending=")<app.indexOf("  setupAudioRecovery();"));

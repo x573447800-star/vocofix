@@ -1,4 +1,4 @@
-import { getMic, makeRecorder, micHint, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=145';
+import { getMic, makeRecorder, micHint, inspectInputTrack, holdWakeLock, releaseWakeLock, ensureAudioSession } from './mic.js?v=178';
 // Keep object URLs only for this tab. No upload or diagnosis.
 export function createPair(root, pauseLesson) {
   const pairs = new Map();
@@ -38,6 +38,7 @@ export function createPair(root, pauseLesson) {
     quiet();
     if (same) return;
     pauseLesson();
+    ensureAudioSession('playback');
     const audio = player = new Audio(pair[i].url);
     status(t('正在播放 · ','Playing · ')+label(i));
     draw();
@@ -57,6 +58,7 @@ export function createPair(root, pauseLesson) {
     if (session.rec?.state === 'recording') session.rec.stop();
     release(session.stream);
     session.stream=null;
+    ensureAudioSession('playback');
     draw();
   }
   function close() {
@@ -76,14 +78,15 @@ export function createPair(root, pauseLesson) {
       if (run.wakeHeld) { run.wakeHeld = false; releaseWakeLock(); }
       release(run.stream);
       if (session !== run) return;
-      session=null;
+      session=null;ensureAudioSession('playback');
       draw();
       status(msg);
     }
     try {
       // 统一关闭 WebRTC 3A（AGC/NS/AEC），保证练前/练后原声动态与气声对比 100% 真实无染色
+      ensureAudioSession('play-and-record');
       run.stream=await getMic(false);
-      if(session!==run) return release(run.stream);
+      if(session!==run){release(run.stream);if(!session)ensureAudioSession('playback');return}
       run.wakeHeld = true;
       holdWakeLock();
       const trackDiag = inspectInputTrack(run.stream, zh);
@@ -139,5 +142,5 @@ export function createPair(root, pauseLesson) {
     draw();
   }
   window.addEventListener('pagehide',close);
-  return {open,close,quiet};
+  return {open,close,quiet,isCaptureBusy:()=>Boolean(session),resetPlayback(){if(session)return false;if(pair)quiet();else stopAudio();return true}};
 }

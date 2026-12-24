@@ -1,4 +1,4 @@
-import {getMic,meterTest,makeRecorder,micHint} from '../public/mic.js';
+import {getMic,meterTest,makeRecorder,micHint,resetPlaybackSession,ensureAudioSession,resumePlaybackContext,isIosStandalone,closeAudioContext} from '../public/mic.js';
 import assert from 'node:assert/strict';
 globalThis.window=globalThis;
 globalThis.self=globalThis.top=window;
@@ -26,3 +26,19 @@ const b={},s={};meterTest(b,s,()=>true,()=>false);
 for(level of [.04,0]){await b.onclick();for(let i=0;i<30;i++)tick();assert.match(s.textContent,level?/已收到声音/:/很弱/);assert.equal(b.disabled,false)}
 assert.equal(stops,2);
 console.log('PASS: constraints, permissions, embedding, encoder, levels, silence, cleanup')
+const sessionChanges=[];
+Object.defineProperty(navigator,'audioSession',{value:{get type(){return sessionChanges.at(-1)||'auto'},set type(v){sessionChanges.push(v)}}});
+Object.defineProperty(navigator,'userAgent',{value:'Mozilla/5.0 iPhone'});
+Object.defineProperty(navigator,'standalone',{value:true});
+assert.equal(isIosStandalone(),true);
+ensureAudioSession('play-and-record');
+resetPlaybackSession();
+assert.deepEqual(sessionChanges,['play-and-record','auto','playback']);
+assert.equal(await resumePlaybackContext({state:'running'}),true);
+const interrupted={state:'interrupted',async resume(){this.state='running'}};
+assert.equal(await resumePlaybackContext(interrupted),true);
+assert.equal(await resumePlaybackContext({state:'interrupted',resume:()=>new Promise(()=>{})},15),false);
+assert.equal(await resumePlaybackContext({state:'suspended',async resume(){throw Error('blocked')}},15),false);
+let closed=0;closeAudioContext({state:'running',async close(){closed++}});assert.equal(closed,1);
+await b.onclick();assert.equal(navigator.audioSession.type,'play-and-record');for(let i=0;i<30;i++)tick();assert.equal(navigator.audioSession.type,'playback');
+console.log('iOS standalone session reset, bounded interrupted resume, and microphone return to playback passed');

@@ -48,8 +48,8 @@ console.log('Guide, hold, pitch, tempo, key, audio clipping, UI IDs & offline as
   const osc=()=>({frequency:{value:0},connect(n){return n},start(){},stop(){}});
   const gain=()=>({gain:{setValueAtTime(...x){ramps.push(x)},linearRampToValueAtTime(...x){ramps.push(x)},exponentialRampToValueAtTime(...x){ramps.push(x)}},connect(n){return n}});
   const CT=function(){this.state='running';this.currentTime=0;this.destination={};this.createOscillator=()=>{const n=osc();oscillators.push(n);return n};this.createGain=gain;this.close=async()=>{}};
-  const ref=new Function('window','ensureAudioSession','mobilePlayback','guideEnvelope','setTimeout',
-    'let currentMobileTone;'+app.slice(app.indexOf('async function playReferenceTone('),app.indexOf("goalSelect?.addEventListener('change'",app.indexOf('async function playReferenceTone(')))+';return playReferenceTone')({AudioContext:CT},()=>{},false,()=>{},()=>{});
+  const ref=new Function('window','ensureAudioSession','mobilePlayback','guideEnvelope','setTimeout','resumePlaybackContext','closeAudioContext',
+    'let currentMobileTone;'+app.slice(app.indexOf('async function playReferenceTone('),app.indexOf("goalSelect?.addEventListener('change'",app.indexOf('async function playReferenceTone(')))+';return playReferenceTone')({AudioContext:CT},()=>{},false,()=>{},()=>{},async()=>true,()=>{});
   await ref(440,1.25,true);assert.equal(oscillators.length,1);assert.equal(oscillators[0].type,'sine');assert.equal(oscillators[0].frequency.value,440);assert.ok(ramps.length>=4);
   oscillators.length=0;await ref(261.6256,1.2,false);assert.equal(oscillators.length,2);assert.deepEqual(oscillators.map(o=>o.frequency.value),[261.6256,523.2512]);
   assert.ok(app.includes('playReferenceTone(midiToFreq(targetMidi), 1.25, true)'));
