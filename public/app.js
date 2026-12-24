@@ -11,8 +11,8 @@ import {
   openWarmupModalById,
   initMetronome,
 } from './suno-features.js?v=174';
-import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=174';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=175';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=176';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=176';
 import { FULL_I18N } from './i18n.js?v=174';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -125,18 +125,18 @@ function syncTunerRefLabel() {
   const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69; // 默认 440.00 Hz (中文 A3 / 英文 A4)
   const n = stdMidiToVocalLabel(targetMidi, currentLang);
   const hz = midiToFreq(targetMidi).toFixed(2);
-  tunerPlayRefText.textContent = zh ? `听 ${n} · ${hz} Hz` : `Play ${n} · ${hz} Hz`;
+  tunerPlayRefText.textContent = zh ? `音叉 ${n} · ${hz} Hz` : `Fork ${n} · ${hz} Hz`;
 }
 
 tunerTargetSelect?.addEventListener('change', syncTunerRefLabel);
 tunerPlayRefBtn?.addEventListener('click', () => {
   const val = tunerTargetSelect?.value || 'auto';
   const targetMidi = val !== 'auto' && Number.isFinite(Number(val)) ? Number(val) : 69;
-  playReferenceTone(midiToFreq(targetMidi), 1.25);
+  playReferenceTone(midiToFreq(targetMidi), 1.25, true);
 });
 
 let currentMobileTone;
-async function playReferenceTone(freq, durSec = 1.1) {
+async function playReferenceTone(freq, durSec = 1.1, tuningFork = false) {
   ensureAudioSession('playback');
   if (mobilePlayback) currentMobileTone?.close().catch(()=>{});
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -147,22 +147,29 @@ async function playReferenceTone(freq, durSec = 1.1) {
   if (ctx.state === "closed") return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
-  const osc2 = ctx.createOscillator();
   const g = ctx.createGain();
   osc.type = 'sine';
-  osc2.type = 'triangle';
   osc.frequency.value = freq;
-  osc2.frequency.value = freq * 2;
-  const g2 = ctx.createGain();
-  g2.gain.value = mobilePlayback ? 0.28 : 0.16;
-  guideEnvelope(g.gain, now, durSec, 0.03);
+  // 音准页使用音叉式单一基频、自然衰减；分析对照音保留原有谐波音色。
+  if(tuningFork){
+    g.gain.setValueAtTime(.001,now);
+    g.gain.linearRampToValueAtTime(mobilePlayback ? .54 : .38,now+.014);
+    g.gain.exponentialRampToValueAtTime(mobilePlayback ? .31 : .21,now+durSec*.35);
+    g.gain.exponentialRampToValueAtTime(.001,now+durSec);
+  }else{
+    const osc2=ctx.createOscillator(), g2=ctx.createGain();
+    osc2.type='triangle';
+    osc2.frequency.value=freq*2;
+    g2.gain.value=mobilePlayback ? .28 : .16;
+    guideEnvelope(g.gain,now,durSec,.03);
+    osc2.connect(g2).connect(g);
+    osc2.start(now);
+    osc2.stop(now+durSec+.05);
+  }
   osc.connect(g);
-  osc2.connect(g2).connect(g);
   g.connect(ctx.destination);
   osc.start(now);
-  osc2.start(now);
-  osc.stop(now + durSec + 0.05);
-  osc2.stop(now + durSec + 0.05);
+  osc.stop(now+durSec+.05);
   setTimeout(() => ctx.close().catch(() => {}), (durSec + 0.15) * 1000);
 }
 

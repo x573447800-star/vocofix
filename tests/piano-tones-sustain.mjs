@@ -153,12 +153,15 @@ function measureBrightness(samples) {
 // 3. 验证 UI 控件与中英双语属性完整性
 {
   const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('id="pianoToneBar"'), 'index.html must include #pianoToneBar');
-  assert.ok(html.includes('id="freePianoSustainBtn"'), 'index.html must include #freePianoSustainBtn');
-  assert.ok(html.includes('id="drillToneBadge"'), 'index.html must include #drillToneBadge');
-  for (const t of PIANO_TONES) {
-    assert.ok(html.includes(`data-tone="${t.id}"`), `index.html must contain button for tone ${t.id}`);
-  }
+  const kb=readFileSync(new URL('../public/piano-keyboard.js',import.meta.url),'utf8');
+  assert.ok(!html.includes('id="pianoToneBar"'),'four individual buttons removed');
+  assert.ok(html.includes('id="grandStatus" class="drill-tone-badge')&&html.includes('id="grandStatusText"'));
+  assert.ok(html.includes('id="freePianoSustainBtn"'));
+  assert.ok(html.includes('id="drillToneBadge"'));
+  assert.ok(html.includes('id="grandRetrySample"')&&kb.includes("grandRetrySample?.addEventListener('click', () => prepareGrand())"));
+  assert.ok(kb.includes("grandStatusBtn?.addEventListener('click', () => cycleActiveTone(true))")&&kb.includes('drillToneBadge?.addEventListener'));
+  assert.deepEqual(PIANO_TONES.map(t=>t.id),['grand','felt','bright','epiano']);
+
 }
 
 assert.equal(manualKeyboardGain(0.25), 3);

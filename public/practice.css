@@ -712,3 +712,14 @@ html body #workArea #studioPanel #vfMix.vfStudioConsole .mixPlay button{min-heig
 #vfTakeProgress input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--mint);border:2px solid var(--bg-card);margin-top:-5px}
 #vfTakeProgress input::-moz-range-track{height:5px;background:var(--border-soft);border-radius:5px}
 #vfTakeProgress input::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--mint);border:2px solid var(--bg-card)}
+
+/* v176：键盘与练声曲采用同款单一音色切换按钮，采样状态另行展示。 */
+#keyboardPanel .grandHeaderRow{justify-content:space-between;flex-wrap:nowrap;gap:8px}
+#keyboardPanel .grandHeaderRow h3{font-size:clamp(18px,4.4vw,23px);font-weight:740;line-height:1.3;letter-spacing:-.02em;margin:0;color:#fff}
+html body #keyboardPanel #grandStatus.drill-tone-badge{font-size:13px;min-height:44px;line-height:1.2;letter-spacing:0;padding:7px 12px;font-weight:650;white-space:nowrap;flex:none;color:#28211d!important;background:#f5f1ed!important;border:1px solid #ddd5ce!important;border-radius:999px}
+#keyboardPanel #grandStatusText{color:inherit!important}
+#keyboardPanel .grandSampleRow{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#keyboardPanel #grandRetrySample{font-size:11px;min-height:32px;padding:4px 9px;border-radius:999px;background:#ffffff1c;border:1px solid #ffffff38;color:#fff}
+#keyboardPanel #grandRetrySample[hidden]{display:none}
+html body #workArea #studioPanel #vfMix #fxRecordBtn{font-variant-numeric:tabular-nums}
+@media(max-width:360px){html body #keyboardPanel #grandStatus.drill-tone-badge{padding:7px 8px;font-size:12px}#keyboardPanel .grandHeaderRow h3{font-size:17px}}

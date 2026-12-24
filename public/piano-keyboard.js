@@ -880,7 +880,8 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   const keyboardPanel = document.getElementById('keyboardPanel');
   const grandStatusBtn = document.getElementById('grandStatus');
   const grandSampleHint = document.getElementById('grandSampleHint');
-  const toneBtns = Array.from(document.querySelectorAll('.piano-tone-btn'));
+  const grandStatusText = document.getElementById('grandStatusText');
+  const grandRetrySample = document.getElementById('grandRetrySample');
   const freeSustainBtn = document.getElementById('freePianoSustainBtn');
   const freeSustainText = document.getElementById('freePianoSustainText');
   const drillToneBadge = document.getElementById('drillToneBadge');
@@ -900,44 +901,17 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   const syncToneUI = () => {
     const zh = isZh();
     const meta = getToneMeta(activePianoTone);
-    const titleZh = meta.nameZh;
-    const titleEn = meta.nameEn;
-
+    if (grandStatusText) grandStatusText.textContent=zh?meta.nameZh:meta.nameEn;
     if (grandStatusBtn) {
-      let zhLabel = titleZh;
-      let enLabel = titleEn;
-      let isRetry = false;
-      if (meta.usesSample && grandLoadState === 'loading') {
-        zhLabel = `${titleZh} · 加载采样中`;
-        enLabel = `${titleEn} · Loading`;
-      } else if (meta.usesSample && grandLoadState === 'failed') {
-        zhLabel = `${titleZh} · 轻点重试采样`;
-        enLabel = `${titleEn} · Tap to retry`;
-        isRetry = true;
-      }
-      grandStatusBtn.classList.toggle('is-retry', isRetry);
-      grandStatusBtn.dataset.zh = zhLabel;
-      grandStatusBtn.dataset.en = enLabel;
-      grandStatusBtn.textContent = zh ? zhLabel : enLabel;
+      grandStatusBtn.title=zh?'点击切换钢琴音色':'Tap to switch piano tone';
+      grandStatusBtn.setAttribute('aria-label',zh?'当前音色：'+meta.nameZh+'，点击切换':'Current tone: '+meta.nameEn+', tap to switch');
     }
-
     if (grandSampleHint) {
-      const hintZh = meta.usesSample && grandLoadState === 'failed' ? '合成兜底' : meta.tagZh;
-      const hintEn = meta.usesSample && grandLoadState === 'failed' ? 'Synth Fallback' : meta.tagEn;
-      grandSampleHint.dataset.zh = hintZh;
-      grandSampleHint.dataset.en = hintEn;
-      grandSampleHint.textContent = zh ? hintZh : hintEn;
+      const failed=meta.usesSample && grandLoadState==='failed';
+      const loading=meta.usesSample && grandLoadState==='loading';
+      grandSampleHint.textContent=zh?(failed?'合成兜底':loading?'正在加载采样':meta.tagZh):(failed?'Synth fallback':loading?'Loading samples':meta.tagEn);
+      if(grandRetrySample)grandRetrySample.hidden=!failed;
     }
-
-    toneBtns.forEach((btn) => {
-      const id = btn.getAttribute('data-tone');
-      const active = id === activePianoTone;
-      const tm = getToneMeta(id);
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-checked', String(active));
-      btn.textContent = zh ? tm.nameZh : tm.nameEn;
-    });
-
     if (drillToneBadgeText) {
       drillToneBadgeText.textContent = zh ? meta.nameZh : meta.nameEn;
     }
@@ -983,19 +957,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   };
 
   onGrandStateChange = syncToneUI;
-  grandStatusBtn?.addEventListener('click', () => {
-    if (getToneMeta(activePianoTone).usesSample && grandLoadState === 'failed') {
-      prepareGrand();
-      return;
-    }
-    cycleActiveTone(true);
-  });
-  toneBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-tone');
-      if (id) setActiveTone(id, true);
-    });
-  });
+  // 两个页面同样的循环音色按钮，采样失败时独立提供重试，不阻断切换其他音色。
+  grandStatusBtn?.addEventListener('click', () => cycleActiveTone(true));
+  grandRetrySample?.addEventListener('click', () => prepareGrand());
   drillToneBadge?.addEventListener('click', () => {
     cycleActiveTone(false);
   });

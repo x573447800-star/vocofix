@@ -59,7 +59,7 @@ for(const id of ['fxRecordBtn','fxVocalUpload','vfBeatLauncher','fxPlayBtn','fxA
 assert.ok(!html.includes('bg-violet')&&!/棚录特效已开启/.test(studio),'no purple/old AB wording');
 assert(css.includes('var(--vfHeight,100dvh)'));
 let stop=0;
-const finish=new Function('mediaRec','recBtn','recBeatSrc','const isRec=true;'+studio.slice(studio.indexOf('  function finishTake()'),studio.indexOf("  document.addEventListener('visibilitychange'",studio.indexOf('  function finishTake()')))+';return finishTake')({state:'recording',stop(){stop++;this.state='inactive'}},{},null);
+const finish=new Function('mediaRec','recBtn','recBeatSrc','const isRec=true;function stopStudioTimer(){};'+studio.slice(studio.indexOf('  function finishTake()'),studio.indexOf("  document.addEventListener('visibilitychange'",studio.indexOf('  function finishTake()')))+';return finishTake')({state:'recording',stop(){stop++;this.state='inactive'}},{},null);
 finish();finish();assert.equal(stop,1);
 console.log('Mobile DOM, four primary views, practice routes, switch guard and interruption tests passed');
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mixDuration,encodeWav,createStudioClockCapture,estimateStudioSyncMs,computeVocalSyncPlan,createLouderReportPreview} from '../public/voloco-studio.js';
+import {mixDuration,encodeWav,createStudioClockCapture,estimateStudioSyncMs,computeVocalSyncPlan,createLouderReportPreview,formatStudioElapsed} from '../public/voloco-studio.js';
 const wet={reverb:38,bypass:false};
 assert.equal(mixDuration({duration:4},{duration:27},wet),27);
 assert.equal(mixDuration({duration:9},{duration:3},wet),11.25);
@@ -80,3 +80,7 @@ console.log('Mix duration, WAV header, stereo interleaving and peak scaling pass
   assert.equal(createLouderReportPreview({length:4,sampleRate:48000,numberOfChannels:1,getChannelData:()=>peaked}),null);
   console.log('v173: standalone dry recording and playback-only gain passed');
 }
+
+// v176：录制时长按单调时钟显示，跨分钟正确，输入异常不为负。
+for(const [ms,label] of [[0,'00:00'],[999,'00:00'],[1000,'00:01'],[61234,'01:01'],[3600000,'60:00'],[-10,'00:00'],[NaN,'00:00']])assert.equal(formatStudioElapsed(ms),label);
+console.log('Studio elapsed time formatting passed');
