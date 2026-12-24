@@ -391,6 +391,11 @@ export function encodeWav(audioBuffer) {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
+// 单调时钟计算界面录制时长，不依赖音量回调或伴奏。
+export function formatStudioElapsed(ms) {
+  const seconds=Math.max(0,Math.floor((Number.isFinite(ms)?ms:0)/1000));
+  return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+}
 export function initVolocoStudio() {
   const recBtn = document.getElementById('fxRecordBtn');
   const vocalUpload = document.getElementById('fxVocalUpload');
@@ -1091,9 +1096,23 @@ export function initVolocoStudio() {
 
   // 录制干声（如果导入了伴奏，会自动同步播放伴奏让你跟着唱！）
   const mixHint=document.getElementById('vfMixHint');
+  let studioTimer=null, studioStartedAt=0;
+  function stopStudioTimer(){
+    if(studioTimer!==null)clearInterval(studioTimer);
+    studioTimer=null;
+  }
+  function startStudioTimer(startedAt){
+    stopStudioTimer();studioStartedAt=startedAt;
+    const draw=()=>{
+      if(!isRec)return;
+      recBtn.textContent=tr('■ 停止录制 · ','■ Stop recording · ')+formatStudioElapsed(performance.now()-studioStartedAt);
+    };
+    draw();studioTimer=setInterval(draw,200);
+  }
   function finishTake(){
     if(isRec&&mediaRec?.state==='recording'){
       recBtn.disabled=true;
+      stopStudioTimer();
       mediaRec.stop();
       try{recBeatSrc?.stop()}catch{}
     }
@@ -1103,6 +1122,7 @@ export function initVolocoStudio() {
   });
   let studioWakeHeld = false;
   function releaseMic() {
+    stopStudioTimer();
     document.getElementById('vfMix').classList.remove('busy');mixHint.textContent='';
     if (studioWakeHeld) { studioWakeHeld = false; releaseWakeLock(); }
     try { recBeatSrc?.stop(); } catch {}
@@ -1213,12 +1233,13 @@ export function initVolocoStudio() {
         recBeatSrc.connect(gain).connect(recBeatCtx.destination);
       }
       recorder.start();
+      const startedAt=performance.now();
       studioWakeHeld = true;
       holdWakeLock();
       if (!clockCapture) { recBeatSrc?.start(); if(recBeatCtx)follow(recBeatCtx,recBeatCtx.currentTime); }
       recordStarting=false;isRec=true;document.getElementById("vfMix").classList.add("busy");
       updateTrackButtons();
-      recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
+      startStudioTimer(startedAt);
       recBtn.classList.add('pulse-ring');
       const baseRecMsg = beatBuffer && !clockCapture ? tr('兼容录音中，结束后可微调对齐。','Compatibility recording; adjust alignment after recording.') : (zh ? (beatBuffer ? '跟唱录音中…' : '人声录音中…') : 'Recording…');
       statusEl.textContent = trackDiag.warning ? `${baseRecMsg} ${trackDiag.warning}` : baseRecMsg;
