@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mixDuration,encodeWav,createStudioClockCapture,estimateStudioSyncMs,computeVocalSyncPlan} from '../public/voloco-studio.js';
+import {mixDuration,encodeWav,createStudioClockCapture,estimateStudioSyncMs,computeVocalSyncPlan,createLouderReportPreview} from '../public/voloco-studio.js';
 const wet={reverb:38,bypass:false};
 assert.equal(mixDuration({duration:4},{duration:27},wet),27);
 assert.equal(mixDuration({duration:9},{duration:3},wet),11.25);
@@ -56,5 +56,27 @@ console.log('Mix duration, WAV header, stereo interleaving and peak scaling pass
   assert.equal(computeVocalSyncPlan(250,2,true).vocalDelaySec,0.25);
   assert.equal(mixDuration({duration:4},{duration:1},{bypass:true,syncMs:-620}),3.38);
   assert.ok(proc.onaudioprocess===null&&sources.every(n=>n.stopped));
+  // 清唱也能使用同一 PCM 录音流程，无伴奏时不需要起点标记。
+  const solo=createStudioClockCapture(ctx,{},null,0);
+  solo.start();const dry=new Float32Array(512);dry[100]=0.6;
+  feed(dry,new Float32Array(512));solo.stop();await Promise.resolve();
+  assert.equal(solo.recordedBuffer.length,512);
+  assert.equal(solo.recordedBuffer.getChannelData(0).findIndex(x=>x>.5),100);
+  assert.equal(solo.backingSrc,null);
   console.log('v165: common-clock start marker, dry vocal alignment, stopped once, extended sync range');
+}
+
+// v173：分析回放单独增益，不修改原数据或时长。
+{
+  const original=new Float32Array([0,.1,-.05,0]);
+  const preview=createLouderReportPreview({length:4,sampleRate:48000,numberOfChannels:1,getChannelData:()=>original});
+  assert.equal(preview.gain,4);
+  assert.deepEqual([...original],[0,Math.fround(.1),Math.fround(-.05),0]);
+  const wav=new DataView(await preview.blob.arrayBuffer());
+  assert.equal(wav.getUint32(40,true),8);
+  assert.ok(Math.abs(wav.getInt16(46,true)/32767-.4)<.001);
+  assert.equal(createLouderReportPreview({length:4,sampleRate:48000,numberOfChannels:1,getChannelData:()=>original},2),null);
+  const peaked=new Float32Array([0,.98,-.9,0]);
+  assert.equal(createLouderReportPreview({length:4,sampleRate:48000,numberOfChannels:1,getChannelData:()=>peaked}),null);
+  console.log('v173: standalone dry recording and playback-only gain passed');
 }

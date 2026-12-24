@@ -10,7 +10,7 @@ const protect=studio.slice(studio.indexOf('    protectCapture(){'),studio.indexO
 for(const [recording,processingTake,isRec] of [[true,false,false],[false,true,false],[false,false,true]]){
  const els={statusText:{},recordBtn:{scrollIntoView(){}}},mixHint={};
  const invoke=new Function('isRecording','processingTake','isRec','els','mixHint',
- 'const trVF=(a,b)=>b,tr=trVF,recBtn=els.recordBtn,volocoCtrl={'+protect+'};'+mode+';return switchMode("history");');
+ 'const trVF=(a,b)=>b,tr=trVF,recordStarting=false,importingVocal=false,recBtn=els.recordBtn,volocoCtrl={'+protect+'};'+mode+';return switchMode("history");');
  assert.equal(invoke(recording,processingTake,isRec,els,mixHint),false);
  assert(els.statusText.textContent||mixHint.textContent);
 }
@@ -48,11 +48,12 @@ assert.equal(lookup('keyboardPanel').classList.hidden,false);
 assert(css.includes('#vfActions{order:-3;'));
 assert(css.includes('env(safe-area-inset-bottom'));
 assert(css.includes('#vfMix .mixActions{order:-5;'));
-// v166 棚录三步式：录 → 选效果 → 试听导出，高级调节默认收起，旋钮与音轨都在高级区里
-assert.equal((html.match(/class="vfStep"/g)||[]).length,3,'studio has 3 steps');
+// v173：取消步骤大卡片，主面板直达录制、导入、音效与音轨调节。
+assert.ok(html.includes('vfStudioConsole') && !html.includes('class="vfStepNo"'));
 assert.ok(/<details id="vfAdvanced" class="vfAdvanced">/.test(html),'advanced starts collapsed');
 {const adv=html.slice(html.indexOf('id="vfAdvanced"'),html.indexOf('</details>',html.indexOf('id="vfAdvanced"')));
- for(const id of ['vfKnobs','vfTracks','fxReverb','fxComp','fxAir','fxDouble','fxVocalVol','fxVocalSync','fxBeatVol'])assert.ok(adv.includes('id="'+id+'"'),id+' inside advanced');}
+ for(const id of ['vfKnobs','fxReverb','fxComp','fxAir','fxDouble'])assert.ok(adv.includes('id="'+id+'"'),id+' inside advanced');
+ for(const id of ['vfTracks','fxVocalVol','fxVocalSync','fxBeatVol'])assert.ok(!adv.includes('id="'+id+'"'),id+' visible outside advanced');}
 for(const id of ['fxRecordBtn','fxVocalUpload','vfBeatLauncher','fxPlayBtn','fxAbBtn','fxExportBtn','fxVocalName','fxClearVocalBtn','fxBeatName','fxClearBeatBtn','fxBeatUpload','fxStatus'])assert.equal(html.split('id="'+id+'"').length,2,id);
 assert.ok(!html.includes('bg-violet')&&!/棚录特效已开启/.test(studio),'no purple/old AB wording');
 assert(css.includes('var(--vfHeight,100dvh)'));
@@ -107,3 +108,13 @@ console.log('v169: analysis hero, primary actions, recording/report UI and legac
 assert.ok(studio.includes("narrow.matches?tr('导入伴奏','Import backing'):beatBuffer?tr('伴奏库 / 更换','Library / Replace')"));
 assert.ok(!studio.includes('曲库与导入'));
 assert.ok(html.includes('id="vfBeatLauncher" disabled class="vfGhost">导入伴奏'));
+
+// v173：明确的本地文件选择入口、错误在首屏、单一棚录控制台。
+assert.ok(html.includes('id="fxVocalImportBtn"') && html.includes('id="fxVocalUpload" type="file" hidden'));
+assert.ok(!html.includes('id="fxVocalUpload" type="file" accept='));
+assert.ok(studio.includes("ensureAudioSession('play-and-record')"));
+assert.ok(studio.includes("vocalImportBtn?.addEventListener('click'"));
+assert.ok(html.indexOf('id="fxStatus"') < html.indexOf('id="fxPlayBtn"'));
+assert.ok(html.indexOf('id="vfTracks"') < html.indexOf('id="vfAdvanced"'));
+assert.ok(app.includes('URL.createObjectURL(louderPreview || audioBlob)'));
+assert.ok(app.includes('saveDiagnosisHistory(report,audioBlob,clipTitle)'));

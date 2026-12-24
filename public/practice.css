@@ -577,3 +577,48 @@ html body #workArea #studioPanel #vfTrack input{accent-color:var(--solid)}
   #vfAnalysisHero h1{font-size:25px}
   #workArea #diagPanel #vfCapture:not(.busy){display:flex}
 }
+
+/* v173 手机棚录：单一操作面板，入口与状态在首屏，音量直接可调。 */
+html body #workArea #studioPanel #vfMix.vfStudioConsole{gap:0;padding:18px;max-width:680px;background:var(--bg-card);border:1px solid var(--border-soft);border-radius:18px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStep{
+  padding:14px 0;border:0;border-radius:0;background:transparent;box-shadow:none;gap:9px
+}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStep+.vfStep{border-top:1px solid var(--border-soft)}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStudioCapture{padding-top:0}
+#studioPanel .vfStudioCapture h2{margin:0 0 3px;font-size:clamp(21px,5.4vw,28px);font-weight:750;letter-spacing:-.03em;color:var(--text-main)}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .mixActions{gap:8px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #fxVocalImportBtn{min-height:46px;font-size:14px;font-weight:650;border-radius:12px;background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main)}
+#studioPanel .vfStudioCapture #fxStatus,#studioPanel .vfStudioCapture #vfMixHint{margin:0;font-size:13px;color:var(--text-sub);line-height:1.45;overflow-wrap:anywhere}
+#studioPanel .vfStudioCapture :is(#fxStatus,#vfMixHint):empty{display:none}
+#studioPanel .vfVocalState #fxVocalName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .presetRack{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .fx-preset-btn{min-height:44px;padding:8px 2px;font-size:14px;border-radius:10px}
+#studioPanel #vfMix.vfStudioConsole .fx-preset-btn::after{display:none}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .mixPlay{grid-template-columns:1.3fr 1fr;gap:8px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .mixPlay #fxPlayBtn{grid-column:auto;grid-row:1}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .mixPlay #fxExportBtn{grid-column:2;grid-row:1}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .mixPlay #fxAbBtn{grid-column:1/-1;grid-row:2;min-height:38px;font-size:13px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks{margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob{padding:10px;gap:4px}
+#studioPanel #vfMix.vfStudioConsole #vfQuick{display:none!important}
+#studioPanel #vfMix.vfStudioConsole #vfTrack{margin:6px 0 0}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfAdvanced{padding:0;border:0;border-top:1px solid var(--border-soft);border-radius:0;background:transparent}
+#studioPanel #vfMix.vfStudioConsole .vfAdvanced>summary{padding:14px 0 0}
+#studioPanel #vfMix.vfStudioConsole .vfAdvanced[open]>summary{padding-bottom:8px}
+#studioPanel #vfMix.vfStudioConsole.busy :is(.vfStep:not(.vfStudioCapture),.vfAdvanced){display:none}
+@media(max-width:620px){
+ html body #workArea #studioPanel #vfMix.vfStudioConsole{padding:14px;border-radius:16px}
+ html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStep{padding:12px 0}
+ html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStudioCapture{padding-top:0}
+ html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks{grid-template-columns:1fr}
+ html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob{padding:10px 12px}
+}
+
+/* 首屏状态跟随操作区，音轨按 1、2 顺序显示。 */
+#studioPanel #vfMix.vfStudioConsole :is(#fxStatus,#vfMixHint){order:0}
+#studioPanel #vfMix.vfStudioConsole #vfTracks #vfVoiceLane{order:0}
+#studioPanel #vfMix.vfStudioConsole #vfTracks #vfBeatLane{order:1}
+@media(max-width:620px){
+  html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob{padding:7px 0;background:transparent;border:0;border-radius:0}
+  html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks #vfBeatLane{border-top:1px solid var(--border-soft)}
+}

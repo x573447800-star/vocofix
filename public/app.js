@@ -11,7 +11,7 @@ import {
   openWarmupModalById,
   initMetronome,
 } from './suno-features.js?v=162';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=171';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=173';
 import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=170';
 import { FULL_I18N } from './i18n.js?v=156';
 
@@ -580,7 +580,7 @@ function renderFour(r){
   show(4, dims?.register, t('换声初测','Register'), t('跨音区演唱或上行滑音即可检测换声断层与声区过渡。','Sing across registers to check passaggio continuity.'));
 }
 
-function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true) {
+function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true, louderPreview = null) {
   hasRenderedReport = true;
   lastReport = report;
   if(shouldScroll) elVF('vDetails').open=false;
@@ -684,8 +684,9 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
 
   if (audioBlob && els.reportAudioPlayer && els.reportAudioWrap) {
     if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
-    lastAudioUrl = URL.createObjectURL(audioBlob);
+    lastAudioUrl = URL.createObjectURL(louderPreview || audioBlob);
     els.reportAudioPlayer.src = lastAudioUrl;
+    els.reportAudioPlayer.volume = 1;
     try { els.reportAudioPlayer.load(); } catch {}
     els.reportAudioWrap.classList.remove('hidden');
     // 同步无缝载入「练声工具 → 人声效果」，切过去直接一键试听棚录混响
@@ -994,7 +995,10 @@ async function analyzeArrayBuffer(arrayBuf, blob, clipTitle, source='upload'){
   els.timerDisplay.textContent='00:'+String(Math.round(duration)).padStart(2,'0');
   const end=report.rows.at(-1);
   els.liveNote.textContent=end?midiToNoteName(end.mid).note:'—';
-  renderReport(report,playbackBlob,clipTitle,pitchHistory,true);
+  // 回听副本独立增益，保留正常分析、原声导出和练习记录的数据。
+  let louderPreview=null;
+  try { louderPreview=createLouderReportPreview(audioBuf)?.blob||null; } catch {}
+  renderReport(report,playbackBlob,clipTitle,pitchHistory,true,louderPreview);
   els.statusText.textContent=!report.usable
     ? trVF('请关闭伴奏再清唱','Try solo voice')
     : source==='demo_clip'
