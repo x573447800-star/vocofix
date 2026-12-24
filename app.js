@@ -10,7 +10,7 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=174';
+} from './suno-features.js?v=177';
 import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=176';
 import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=176';
 import { FULL_I18N } from './i18n.js?v=174';
@@ -230,6 +230,7 @@ function applyReportLanguageUI() {
   initWarmupsUI();
   renderHistoryList();
   if (pianoCtrl) pianoCtrl.syncLang();
+  if (metroCtrl) metroCtrl.syncLang();
   if (hasRenderedReport && lastMetrics) {
     resetAI();const refreshed=localCoach();
     const tailRow = (refreshed.rows || []).at(-1);

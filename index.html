@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="176" lang="zh-CN" class="dark">
+<html data-build="177" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,10 +12,10 @@
   <meta id="metaThemeColor" name="theme-color" content="#101011" />
   <link rel="manifest" href="./manifest.json?v=152" />
   <link rel="preload" as="image" href="./stage-grand.jpg">
-  <link rel="modulepreload" href="./app.js?v=176">
+  <link rel="modulepreload" href="./app.js?v=177">
   <link rel="modulepreload" href="./piano-keyboard.js?v=176">
   <link rel="modulepreload" href="./i18n.js?v=174">
-  <link rel="modulepreload" href="./suno-features.js?v=174">
+  <link rel="modulepreload" href="./suno-features.js?v=177">
   <link rel="modulepreload" href="./voloco-studio.js?v=176">
   <link rel="modulepreload" href="./coach-engine.js?v=146">
   <link rel="modulepreload" href="./yin-pitch.js?v=145">
@@ -530,7 +530,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=176"></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=177"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -859,16 +859,15 @@
       <section id="keyboardPanel" class="studio-card rounded-3xl p-6 sm:p-8 space-y-5 text-center">
         <div class="grandCover">
           <div class="grandHeaderRow">
-            <h3 data-zh="钢琴键盘" data-en="Piano keyboard">钢琴键盘</h3>
             <button type="button" id="grandStatus" class="drill-tone-badge px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" title="点击切换钢琴音色">
               <span class="tone-dot" aria-hidden="true"></span><span id="grandStatusText">原声大钢琴</span>
             </button>
           </div>
           <div class="grandSampleRow">
-            <span id="grandSampleHint" class="grandSampleHint">真实采样</span>
+            <span id="grandSampleHint" class="sr-only" role="status">真实采样</span>
             <button id="grandRetrySample" type="button" hidden data-zh="重试采样" data-en="Retry samples">重试采样</button>
           </div>
-          <div id="freePianoActiveNote" aria-live="polite">25 键 · 点击琴键听音</div>
+          <div id="freePianoActiveNote" class="sr-only" aria-live="polite"></div>
         </div>
         <div class="freePianoControls flex flex-wrap items-center justify-center gap-2">
           <button type="button" data-base="36" class="free-piano-range-btn px-4 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-mono font-semibold transition cursor-pointer">C1–C3</button>
@@ -895,21 +894,36 @@
 
       </section>
 
-      <!-- SUB 3: 节拍器 (1:1 复刻参考站极简大数字 + 全宽滑块 + 启动大按钮) -->
-      <section id="metroPanel" class="hidden studio-card rounded-3xl p-8 sm:p-10 text-center space-y-6">
-        <div id="metroBpmLabel" class="text-5xl font-bold font-mono text-[#61EFCA]">90 BPM</div>
-
-        <div class="max-w-md mx-auto">
-          <input id="metroBpmRange" type="range" min="40" max="210" value="90" class="w-full cursor-pointer" />
+      <!-- SUB 3: 节拍器 · 旋转调速 + 拍号 + 重拍显示 -->
+      <section id="metroPanel" class="hidden studio-card rounded-3xl p-5 sm:p-8 text-center">
+        <div class="metroHeading"><h3 data-zh="节拍器" data-en="Metronome">节拍器</h3><span id="metroMeterLabel">4/4</span></div>
+        <div class="metroDialRow">
+          <button id="metroSlower" type="button" aria-label="降低速度 / Slower">−</button>
+          <div id="metroDial" role="slider" tabindex="0" aria-label="节拍速度 / Tempo" aria-valuemin="40" aria-valuemax="210" aria-valuenow="90" aria-valuetext="90 BPM">
+            <div class="metroDialRing" aria-hidden="true"></div><div class="metroDialKnob" aria-hidden="true"></div>
+            <div class="metroDialCenter"><strong id="metroBpmLabel">90</strong><small>BPM</small><span id="metroUnitLabel">♩</span></div>
+            <span class="metroDialMin" aria-hidden="true">40</span><span class="metroDialMax" aria-hidden="true">210</span>
+          </div>
+          <button id="metroFaster" type="button" aria-label="提高速度 / Faster">＋</button>
         </div>
-
-        <div class="flex flex-wrap items-center justify-center gap-3">
-          <button id="metroToggleBtn" type="button" data-i18n="metro_btn" class="min-w-[188px] px-7 py-3.5 rounded-2xl mint-cta font-bold text-sm transition cursor-pointer">
-            启动节拍器
-          </button>
-          <button id="refToneBtn" type="button" data-i18n="ref_btn" class="px-5 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
-            440Hz 标准音 A3
-          </button>
+        <input id="metroBpmRange" type="range" min="40" max="210" value="90" hidden aria-hidden="true" tabindex="-1">
+        <div class="metroBeatRow"><div id="metroBeatDots" aria-hidden="true"></div><output id="metroBeatCounter">1 / 4</output></div>
+        <div class="metroMeterHead"><strong data-zh="拍号" data-en="Meter">拍号</strong><span id="metroGrouping" aria-live="polite">♩ × 4</span></div>
+        <div id="metroMeters" role="group" aria-label="节拍拍号 / Time signature">
+            <button type="button" data-meter="2/2" aria-pressed="false">2/2</button>
+            <button type="button" data-meter="2/4" aria-pressed="false">2/4</button>
+            <button type="button" data-meter="3/4" aria-pressed="false">3/4</button>
+            <button type="button" data-meter="4/4" aria-pressed="true">4/4</button>
+            <button type="button" data-meter="5/4" aria-pressed="false">5/4</button>
+            <button type="button" data-meter="3/8" aria-pressed="false">3/8</button>
+            <button type="button" data-meter="6/8" aria-pressed="false">6/8</button>
+            <button type="button" data-meter="7/8" aria-pressed="false">7/8</button>
+            <button type="button" data-meter="9/8" aria-pressed="false">9/8</button>
+            <button type="button" data-meter="12/8" aria-pressed="false">12/8</button>
+        </div>
+        <div class="metroActions">
+          <button id="metroToggleBtn" type="button" data-i18n="metro_btn" class="mint-cta font-bold">启动节拍器</button>
+          <button id="refToneBtn" type="button" data-i18n="ref_btn" class="font-semibold">440Hz 标准音 A3</button>
         </div>
       </section>
 
@@ -1124,7 +1138,7 @@
       <span data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</span><div class="vfFlex"><a href="./privacy.html">隐私与条款 · Privacy & Terms</a><a href="./pitch.html">Pitch trainer</a><a href="./warmups.html">Warm-ups</a><a href="./backing.html">Backing tracks</a></div>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v176 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v177 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1197,6 +1211,6 @@
   </div>
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=176"></script>
+  <script type="module" src="./app.js?v=177"></script>
 </body>
 </html>
