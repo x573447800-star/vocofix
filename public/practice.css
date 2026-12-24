@@ -730,9 +730,10 @@ html body #workArea #studioPanel #vfMix #fxRecordBtn{font-variant-numeric:tabula
 #keyboardPanel .grandCover{min-height:146px}
 #keyboardPanel #grandSampleHint,#keyboardPanel #freePianoActiveNote{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 #workArea #metroPanel{max-width:520px;margin-inline:auto;padding:17px;color:var(--text-main)}
-.metroHeading,.metroMeterHead,.metroBeatRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.metroHeading,.metroBeatRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .metroHeading h3{font-size:21px;font-weight:760;margin:0;color:var(--text-main)}
-#metroMeterLabel{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;padding:5px 11px;border:1px solid var(--border-soft);border-radius:999px;background:var(--quiet)}
+#metroPanel #metroMeterBtn.drill-tone-badge{font-size:13px;min-height:44px;line-height:1.2;padding:7px 14px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;border-radius:999px}
+#metroPanel #metroMeterLabel{color:inherit;font-variant-numeric:tabular-nums}
 .metroDialRow{display:flex;align-items:center;justify-content:center;gap:8px;margin:13px 0 8px}
 #metroPanel #metroSlower,#metroPanel #metroFaster{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--border-soft);background:var(--quiet);color:var(--text-main);font-size:24px;font-weight:650}
 #metroDial{--metro-progress:79.4deg;--metro-angle:304.4deg;position:relative;isolation:isolate;display:grid;place-items:center;width:clamp(150px,52vw,215px);aspect-ratio:1;flex:none;min-width:0;border-radius:50%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:4px}
@@ -757,11 +758,7 @@ html body #workArea #studioPanel #vfMix #fxRecordBtn{font-variant-numeric:tabula
 .metroBeatDot.is-current{background:#ff8d55;border-color:#ff8d55;box-shadow:0 0 0 3px #ff87552e}
 .metroBeatDot.is-current.is-downbeat{background:#c23a11;border-color:#c23a11}
 #metroBeatCounter{flex:none;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--text-sub)}
-.metroMeterHead{margin:13px 0 7px;font-size:14px;color:var(--text-main)}
-#metroGrouping{font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums}
-#metroMeters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#metroPanel #metroMeters button{min-width:0;min-height:44px;padding:6px 1px;border-radius:10px;border:1px solid var(--border-soft);background:var(--quiet);color:var(--text-main);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
-#metroPanel #metroMeters button[aria-pressed=true]{background:var(--action)!important;color:var(--inverse)!important;border-color:transparent!important}
+#metroPanel #metroGrouping{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .metroActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
 #metroPanel .metroActions button{min-width:0;min-height:46px;padding:8px 4px;border-radius:12px;font-size:13px}
 #metroPanel #refToneBtn{background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main)}
@@ -774,7 +771,6 @@ html body #workArea #studioPanel #vfMix #fxRecordBtn{font-variant-numeric:tabula
  #metroBeatDots{gap:4px}
  .metroBeatDot{width:9px;height:9px}
  .metroBeatDot.is-downbeat,.metroBeatDot.is-group{width:11px;height:11px}
- #metroPanel #metroMeters button{font-size:12.5px}
 }
 
 /* v178 主屏幕版音频恢复入口，不增加普通 Safari 或桌面界面负担。 */

@@ -126,3 +126,9 @@ assert.ok(app.includes('saveDiagnosisHistory(report,audioBlob,clipTitle)'));
 
 // v178：主屏幕音频恢复状态必须在应用初始化前声明。
 assert.ok(app.indexOf("let restoreAudioPending=")<app.indexOf("  setupAudioRecovery();"));
+
+// v179：「唱一段」不带标点；节拍器采用与键盘音色同款单按钮循环切拍号。
+assert.ok(html.includes('<span data-zh="唱一段" data-en="Sing a phrase">唱一段</span>'));
+assert.ok(!html.includes('唱一段，'));
+assert.ok(html.includes('id="metroMeterBtn" class="drill-tone-badge') && html.includes('id="metroMeterLabel"'));
+assert.ok(!html.includes('id="metroMeters"'));

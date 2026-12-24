@@ -11,7 +11,7 @@ import {
   clearMediaSession,
 } from '../public/mic.js';
 import { createPair } from '../public/take-pair.js';
-import { scheduleMetronomeClicks, METRO_METERS, metroBeatStrength, metroBpmFromAngle, metroSignedAngleDelta } from '../public/suno-features.js';
+import { scheduleMetronomeClicks, METRO_METERS, METRO_ORDER, nextMetroMeter, metroBeatStrength, metroBpmFromAngle, metroSignedAngleDelta, initMetronome } from '../public/suno-features.js';
 import { stepScaleCursor } from '../public/piano-keyboard.js';
 import { computeVocalSyncPlan, encodeWav, mixDuration } from '../public/voloco-studio.js';
 
@@ -263,4 +263,60 @@ console.log('PASS: Route A (3A bypass, silent sink, Bluetooth narrowband guard, 
     assert.ok(times.every((t,i)=>Math.abs(t-(.02+i*.5))<.000001));
   }
   console.log('Circular BPM mapping, 10 meters and real scheduler accent patterns passed');
+}
+
+// v179：节拍器改用与键盘音色同款的单按钮循环切拍号，10 拍号依次轮换并更新标签/拍点/持久化。
+{
+  assert.deepEqual(METRO_ORDER, ['2/2','2/4','3/4','4/4','5/4','3/8','6/8','7/8','9/8','12/8']);
+  let cur = '4/4';
+  const visited = [];
+  for (let i = 0; i < METRO_ORDER.length; i++) {
+    cur = nextMetroMeter(cur);
+    visited.push(cur);
+  }
+  assert.equal(cur, '4/4');
+  assert.equal(new Set(visited).size, METRO_ORDER.length);
+  assert.equal(nextMetroMeter('unknown'), '2/2');
+
+  const store = new Map();
+  globalThis.localStorage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  const mkNode = (init = {}) => {
+    const attrs = {}, listeners = {};
+    return {
+      textContent: '', value: '90', title: '', children: [],
+      style: { setProperty() {} },
+      classList: { add() {}, remove() {}, toggle() {} },
+      setAttribute(k, v) { attrs[k] = String(v); },
+      getAttribute(k) { return attrs[k]; },
+      addEventListener(type, fn) { (listeners[type] ??= []).push(fn); },
+      click() { (listeners.click || []).forEach(fn => fn()); },
+      replaceChildren(...nodes) { this.children = nodes; },
+      ...init,
+    };
+  };
+  const nodes = {
+    metroToggleBtn: mkNode(), metroBpmRange: mkNode({ value: '90' }), metroBpmLabel: mkNode(),
+    metroDial: mkNode(), metroMeterBtn: mkNode(), metroMeterLabel: mkNode(),
+    metroUnitLabel: mkNode(), metroGrouping: mkNode(), metroBeatDots: mkNode(),
+    metroBeatCounter: mkNode(), metroSlower: mkNode(), metroFaster: mkNode(),
+  };
+  globalThis.document = {
+    documentElement: { lang: 'zh-CN' },
+    getElementById: id => nodes[id] || null,
+    createElement: () => mkNode(),
+    addEventListener() {},
+  };
+  const ctrl = initMetronome();
+  assert.equal(nodes.metroMeterLabel.textContent, '4/4');
+  assert.equal(nodes.metroBeatDots.children.length, 4);
+  assert.match(nodes.metroMeterBtn.getAttribute('aria-label'), /4\/4/);
+  nodes.metroMeterBtn.click();
+  assert.equal(nodes.metroMeterLabel.textContent, '5/4');
+  assert.equal(nodes.metroBeatDots.children.length, 5);
+  assert.equal(store.get('vc_metro_meter'), '5/4');
+  nodes.metroMeterBtn.click();
+  assert.equal(nodes.metroMeterLabel.textContent, '3/8');
+  assert.equal(nodes.metroUnitLabel.textContent, '♪');
+  ctrl.stop();
+  console.log('Single-button cyclic meter switch verified');
 }

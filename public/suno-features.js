@@ -838,6 +838,11 @@ export const METRO_METERS=Object.freeze({
   '9/8':{beats:9,unit:'♪',groups:[3,3,3]},
   '12/8':{beats:12,unit:'♪',groups:[3,3,3,3]}
 });
+export const METRO_ORDER=Object.freeze(Object.keys(METRO_METERS));
+export function nextMetroMeter(current){
+  const i=METRO_ORDER.indexOf(current);
+  return METRO_ORDER[(i+1)%METRO_ORDER.length];
+}
 export function metroBeatStrength(meter,beat){
   const m=METRO_METERS[meter]||METRO_METERS['4/4'];
   const i=((beat%m.beats)+m.beats)%m.beats;
@@ -887,7 +892,7 @@ export function scheduleMetronomeClicks(ctx, clockState, bpm, horizonSec = 0.10,
 export function initMetronome() {
   const el=id=>document.getElementById(id);
   const toggleBtn=el('metroToggleBtn'), bpmRange=el('metroBpmRange'), bpmLabel=el('metroBpmLabel'), dial=el('metroDial');
-  const tabs=Array.from(document.querySelectorAll('#metroMeters [data-meter]'));
+  const meterBtn=el('metroMeterBtn');
   const beatDots=el('metroBeatDots'),beatCounter=el('metroBeatCounter');
   if (!toggleBtn || !bpmRange || !bpmLabel || !dial || !beatDots || !beatCounter) return;
 
@@ -899,9 +904,16 @@ export function initMetronome() {
     if(Object.hasOwn(METRO_METERS,saved))meter=saved;
     if(speed!==null&&Number.isFinite(Number(speed)))bpm=clampBpm(speed);
   }catch{}
+  const syncMeterA11y=()=>{
+    if(!meterBtn)return;
+    const m=definition(),groupText=m.unit+' × '+(m.groups.length>1?m.groups.join('+'):m.beats);
+    meterBtn.title=isZh()?'点击切换拍号':'Tap to switch time signature';
+    meterBtn.setAttribute('aria-label',isZh()?`当前拍号：${meter}（${groupText}），点击切换`:`Current meter: ${meter} (${groupText}), tap to switch`);
+  };
   const syncLang=()=>{
     toggleBtn.textContent=running?(isZh()?'停止':'Stop'):(isZh()?'启动节拍器':'Start Metronome');
     dial.setAttribute('aria-label',isZh()?'旋转调节节拍速度':'Rotate to adjust tempo');
+    syncMeterA11y();
   };
   const drawTempo=()=>{
     bpmRange.value=String(bpm);bpmLabel.textContent=String(bpm);
@@ -917,11 +929,11 @@ export function initMetronome() {
     beatCounter.textContent=(i+1)+' / '+definition().beats;
   };
   const drawMeter=()=>{
-    const m=definition();
-    tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.meter===meter)));
-    el('metroMeterLabel').textContent=meter;
-    el('metroUnitLabel').textContent=m.unit;
-    el('metroGrouping').textContent=m.unit+' × '+(m.groups.length>1?m.groups.join('+'):m.beats);
+    const m=definition(),groupText=m.unit+' × '+(m.groups.length>1?m.groups.join('+'):m.beats);
+    if(el('metroMeterLabel'))el('metroMeterLabel').textContent=meter;
+    if(el('metroUnitLabel'))el('metroUnitLabel').textContent=m.unit;
+    if(el('metroGrouping'))el('metroGrouping').textContent=groupText;
+    syncMeterA11y();
     beatDots.replaceChildren(...Array.from({length:m.beats},(_,i)=>{
       const dot=document.createElement('span');
       dot.className='metroBeatDot '+(metroBeatStrength(meter,i)===2?'is-downbeat':metroBeatStrength(meter,i)===1?'is-group':'');
@@ -1021,7 +1033,7 @@ export function initMetronome() {
   bpmRange.addEventListener('input',()=>setBpm(bpmRange.value));
   el('metroSlower').addEventListener('click',()=>setBpm(bpm-1));
   el('metroFaster').addEventListener('click',()=>setBpm(bpm+1));
-  tabs.forEach(btn=>btn.addEventListener('click',()=>setMeter(btn.dataset.meter)));
+  meterBtn?.addEventListener('click',()=>setMeter(nextMetroMeter(meter)));
   toggleBtn.addEventListener('click',()=>{
     if(running){stopMetro();return}
     running=true;toggleBtn.setAttribute('aria-pressed','true');
