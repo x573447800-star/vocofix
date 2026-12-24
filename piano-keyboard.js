@@ -713,7 +713,7 @@ export function shiftScalePosition(rootMidi, curDir, delta, startMidi, endMidi, 
 }
 
 // 供自动化测试与双时钟调度器共用的纯确定性步进状态机：升调、降调或单次往返，结束不循环。
-// 组与组之间的间隙全部按拍计算：末音后休止 1 拍 → 和弦 1 拍 → 吸气 1 拍，速度翻倍间隙就减半，唱起来始终合拍
+// 练声曲：保留按拍计算的组间休止与和弦时值，每次和弦后额外留 0.5 秒吸气。
 export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustainOn = true, inhaleBeats = 1, direction = 'up') {
   const stepSec = 60 / Math.max(SCALE_BPM_MIN, Math.min(SCALE_BPM_MAX, Number(bpm) || 95));
   const at = cursor.nextTime;
@@ -726,7 +726,7 @@ export function stepScaleCursor(cursor, pattern, startMidi, endMidi, bpm, sustai
     return { kind: 'chord', time: at, rootMidi: cursor.rootMidi, notes: [0, 4, 7].map((iv) => cursor.rootMidi + iv), hold };
   }
   if (cursor.phase === 'inhale') {
-    const inhaleSec = stepSec * Math.max(0.5, Math.min(2, Number(inhaleBeats) || 1));
+    const inhaleSec = stepSec * Math.max(0.5, Math.min(2, Number(inhaleBeats) || 1)) + 0.5;
     cursor.phase = 'notes';
     cursor.stepIdx = 0;
     cursor.nextTime = at + inhaleSec;
