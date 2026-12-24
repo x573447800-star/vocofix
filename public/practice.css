@@ -723,3 +723,56 @@ html body #keyboardPanel #grandStatus.drill-tone-badge{font-size:13px;min-height
 #keyboardPanel #grandRetrySample[hidden]{display:none}
 html body #workArea #studioPanel #vfMix #fxRecordBtn{font-variant-numeric:tabular-nums}
 @media(max-width:360px){html body #keyboardPanel #grandStatus.drill-tone-badge{padding:7px 8px;font-size:12px}#keyboardPanel .grandHeaderRow h3{font-size:17px}}
+
+/* v177：封面只展示左侧音色按钮；隐去说明但保留采样异常重试及屏幕阅读器读数。 */
+#keyboardPanel .grandHeaderRow{justify-content:flex-start}
+#keyboardPanel .grandSampleRow:has(#grandRetrySample[hidden]){display:none}
+#keyboardPanel .grandCover{min-height:146px}
+#keyboardPanel #grandSampleHint,#keyboardPanel #freePianoActiveNote{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#workArea #metroPanel{max-width:520px;margin-inline:auto;padding:17px;color:var(--text-main)}
+.metroHeading,.metroMeterHead,.metroBeatRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.metroHeading h3{font-size:21px;font-weight:760;margin:0;color:var(--text-main)}
+#metroMeterLabel{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;padding:5px 11px;border:1px solid var(--border-soft);border-radius:999px;background:var(--quiet)}
+.metroDialRow{display:flex;align-items:center;justify-content:center;gap:8px;margin:13px 0 8px}
+#metroPanel #metroSlower,#metroPanel #metroFaster{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--border-soft);background:var(--quiet);color:var(--text-main);font-size:24px;font-weight:650}
+#metroDial{--metro-progress:79.4deg;--metro-angle:304.4deg;position:relative;isolation:isolate;display:grid;place-items:center;width:clamp(150px,52vw,215px);aspect-ratio:1;flex:none;min-width:0;border-radius:50%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:4px}
+#metroDial:active{cursor:grabbing}
+#metroDial:focus{outline:none}
+#metroDial:focus-visible{outline:2px solid #ff8754;outline-offset:4px}
+.metroDialRing{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 225deg,#ff8754 0deg var(--metro-progress),var(--border-soft) var(--metro-progress) 270deg,transparent 270deg)}
+.metroDialRing:after{content:'';position:absolute;inset:12px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border-soft)}
+.metroDialKnob{position:absolute;inset:0;transform:rotate(var(--metro-angle));pointer-events:none}
+.metroDialKnob:after{position:absolute;content:'';width:19px;height:19px;top:-3px;left:calc(50% - 9.5px);background:#f76a36;border:3px solid var(--bg-card);border-radius:50%;box-shadow:0 1px 6px #0003}
+.metroDialCenter{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--text-main);pointer-events:none}
+#metroBpmLabel{font-size:clamp(43px,12vw,64px);font-weight:800;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+.metroDialCenter small{font-size:13px;font-weight:650;letter-spacing:.1em;color:var(--text-sub)}
+#metroUnitLabel{font-size:18px;line-height:1.5;color:var(--mint)}
+.metroDialMin,.metroDialMax{position:absolute;bottom:3%;font-size:11px;font-variant-numeric:tabular-nums;color:var(--text-sub);pointer-events:none}
+.metroDialMin{left:15%}.metroDialMax{right:13%}
+.metroBeatRow{padding:8px 10px;border-radius:12px;background:var(--quiet);min-height:41px}
+#metroBeatDots{display:flex;align-items:center;flex-wrap:nowrap;justify-content:center;gap:clamp(4px,1.5vw,8px);min-width:0;flex:1}
+.metroBeatDot{width:10px;height:10px;flex:none;background:var(--border-soft);border:1px solid var(--text-dim);border-radius:50%}
+.metroBeatDot.is-downbeat{width:13px;height:13px;border-width:2px}
+.metroBeatDot.is-group{width:12px;height:12px;border-width:2px}
+.metroBeatDot.is-current{background:#ff8d55;border-color:#ff8d55;box-shadow:0 0 0 3px #ff87552e}
+.metroBeatDot.is-current.is-downbeat{background:#c23a11;border-color:#c23a11}
+#metroBeatCounter{flex:none;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;color:var(--text-sub)}
+.metroMeterHead{margin:13px 0 7px;font-size:14px;color:var(--text-main)}
+#metroGrouping{font-size:12px;color:var(--text-sub);font-variant-numeric:tabular-nums}
+#metroMeters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#metroPanel #metroMeters button{min-width:0;min-height:44px;padding:6px 1px;border-radius:10px;border:1px solid var(--border-soft);background:var(--quiet);color:var(--text-main);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+#metroPanel #metroMeters button[aria-pressed=true]{background:var(--action)!important;color:var(--inverse)!important;border-color:transparent!important}
+.metroActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+#metroPanel .metroActions button{min-width:0;min-height:46px;padding:8px 4px;border-radius:12px;font-size:13px}
+#metroPanel #refToneBtn{background:var(--quiet);border:1px solid var(--border-soft);color:var(--text-main)}
+#metroPanel #metroToggleBtn[aria-pressed=true]{background:#ba2548!important;color:#fff!important}
+@media(max-width:360px){
+ #workArea #metroPanel{padding:12px}
+ .metroDialRow{gap:5px}
+ #metroDial{width:157px}
+ #metroPanel #metroSlower,#metroPanel #metroFaster{width:44px;height:44px}
+ #metroBeatDots{gap:4px}
+ .metroBeatDot{width:9px;height:9px}
+ .metroBeatDot.is-downbeat,.metroBeatDot.is-group{width:11px;height:11px}
+ #metroPanel #metroMeters button{font-size:12.5px}
+}

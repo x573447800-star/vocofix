@@ -820,7 +820,36 @@ export function initWarmupsUI() {
 }
 
 // ======================== 精准 Web Audio 双时钟前瞻节拍器（Two-Clock Lookahead Scheduler，零累积漂移） ========================
-export function scheduleMetronomeClicks(ctx, clockState, bpm, horizonSec = 0.10, gainScale = 1, activeOscs = null) {
+// BPM 以拍号分母对应的音符为一拍；复拍子每组三个八分音增加次重音。
+export const METRO_METERS=Object.freeze({
+  '2/2':{beats:2,unit:'𝅗𝅥',groups:[2]},
+  '2/4':{beats:2,unit:'♩',groups:[2]},
+  '3/4':{beats:3,unit:'♩',groups:[3]},
+  '4/4':{beats:4,unit:'♩',groups:[4]},
+  '5/4':{beats:5,unit:'♩',groups:[3,2]},
+  '3/8':{beats:3,unit:'♪',groups:[3]},
+  '6/8':{beats:6,unit:'♪',groups:[3,3]},
+  '7/8':{beats:7,unit:'♪',groups:[2,2,3]},
+  '9/8':{beats:9,unit:'♪',groups:[3,3,3]},
+  '12/8':{beats:12,unit:'♪',groups:[3,3,3,3]}
+});
+export function metroBeatStrength(meter,beat){
+  const m=METRO_METERS[meter]||METRO_METERS['4/4'];
+  const i=((beat%m.beats)+m.beats)%m.beats;
+  if(i===0)return 2;
+  let offset=0;
+  for(const group of m.groups){offset+=group;if(offset===i&&offset<m.beats)return 1}
+  return 0;
+}
+const clampBpm=value=>Math.max(40,Math.min(210,Math.round(Number(value)||90)));
+// 圆盘从左下(225°)顺时针转过270°，底部留出空槽，空槽映射到较近的端点。
+export function metroBpmFromAngle(angle){
+  const offset=((angle-225)%360+360)%360;
+  const progress=offset<=270?offset:offset<315?270:0;
+  return clampBpm(40+progress*170/270);
+}
+export function metroSignedAngleDelta(from,to){return ((to-from+540)%360)-180}
+export function scheduleMetronomeClicks(ctx, clockState, bpm, horizonSec = 0.10, gainScale = 1, activeOscs = null, meter = '4/4') {
   const safeBpm = Math.max(40, Math.min(210, Number(bpm) || 90));
   const periodSec = 60 / safeBpm;
   const scheduled = [];
@@ -829,11 +858,11 @@ export function scheduleMetronomeClicks(ctx, clockState, bpm, horizonSec = 0.10,
   }
   while (clockState.nextNoteTime < ctx.currentTime + horizonSec) {
     const t = clockState.nextNoteTime;
-    const idx = clockState.beat % 4;
+    const strength=metroBeatStrength(meter,clockState.beat);
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.frequency.setValueAtTime(idx === 0 ? 1120 : 780, t);
-    gain.gain.setValueAtTime((idx === 0 ? 0.36 : 0.24) * gainScale, t);
+    osc.frequency.setValueAtTime(strength===2?1120:strength===1?940:780,t);
+    gain.gain.setValueAtTime((strength===2 ? .36 : strength===1 ? .30 : .24)*gainScale,t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -843,7 +872,7 @@ export function scheduleMetronomeClicks(ctx, clockState, bpm, horizonSec = 0.10,
     }
     osc.start(t);
     osc.stop(t + 0.055);
-    scheduled.push({ beat: clockState.beat, time: t });
+    scheduled.push({ beat: clockState.beat, time: t, strength });
     clockState.beat++;
     clockState.nextNoteTime += periodSec;
   }
@@ -851,83 +880,149 @@ export function scheduleMetronomeClicks(ctx, clockState, bpm, horizonSec = 0.10,
 }
 
 export function initMetronome() {
-  const toggleBtn = document.getElementById('metroToggleBtn');
-  const bpmRange = document.getElementById('metroBpmRange');
-  const bpmLabel = document.getElementById('metroBpmLabel');
-  if (!toggleBtn || !bpmRange || !bpmLabel) return;
+  const el=id=>document.getElementById(id);
+  const toggleBtn=el('metroToggleBtn'), bpmRange=el('metroBpmRange'), bpmLabel=el('metroBpmLabel'), dial=el('metroDial');
+  const tabs=Array.from(document.querySelectorAll('#metroMeters [data-meter]'));
+  const beatDots=el('metroBeatDots'),beatCounter=el('metroBeatCounter');
+  if (!toggleBtn || !bpmRange || !bpmLabel || !dial || !beatDots || !beatCounter) return;
 
-  let running = false;
-  let timer = null;
-  let metroCtx = null;
-  const activeOscs = new Set();
-  const clockState = { beat: 0, nextNoteTime: 0 };
-
-  const ensureMetroCtx = async () => {
+  let running=false,timer=null,metroCtx=null,runId=0,meter='4/4',bpm=clampBpm(bpmRange.value),drag=null;
+  const activeOscs=new Set(),visualTimers=new Set(),clockState={beat:0,nextNoteTime:0};
+  const definition=()=>METRO_METERS[meter];
+  try{
+    const saved=localStorage.getItem('vc_metro_meter'),speed=localStorage.getItem('vc_metro_bpm');
+    if(Object.hasOwn(METRO_METERS,saved))meter=saved;
+    if(speed!==null&&Number.isFinite(Number(speed)))bpm=clampBpm(speed);
+  }catch{}
+  const syncLang=()=>{
+    toggleBtn.textContent=running?(isZh()?'停止':'Stop'):(isZh()?'启动节拍器':'Start Metronome');
+    dial.setAttribute('aria-label',isZh()?'旋转调节节拍速度':'Rotate to adjust tempo');
+  };
+  const drawTempo=()=>{
+    bpmRange.value=String(bpm);bpmLabel.textContent=String(bpm);
+    const progress=(bpm-40)*270/170;
+    dial.style.setProperty('--metro-progress',progress+'deg');
+    dial.style.setProperty('--metro-angle',(225+progress)+'deg');
+    dial.setAttribute('aria-valuenow',String(bpm));
+    dial.setAttribute('aria-valuetext',bpm+' BPM');
+  };
+  const drawBeat=beat=>{
+    const i=beat%definition().beats;
+    for(const [j,dot] of Array.from(beatDots.children).entries())dot.classList.toggle('is-current',running&&i===j);
+    beatCounter.textContent=(i+1)+' / '+definition().beats;
+  };
+  const drawMeter=()=>{
+    const m=definition();
+    tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.meter===meter)));
+    el('metroMeterLabel').textContent=meter;
+    el('metroUnitLabel').textContent=m.unit;
+    el('metroGrouping').textContent=m.unit+' × '+(m.groups.length>1?m.groups.join('+'):m.beats);
+    beatDots.replaceChildren(...Array.from({length:m.beats},(_,i)=>{
+      const dot=document.createElement('span');
+      dot.className='metroBeatDot '+(metroBeatStrength(meter,i)===2?'is-downbeat':metroBeatStrength(meter,i)===1?'is-group':'');
+      return dot;
+    }));
+    drawBeat(0);
+  };
+  function clearScheduled(){
+    for(const h of visualTimers)clearTimeout(h);
+    visualTimers.clear();
+    for(const osc of activeOscs){try{osc.stop()}catch{}}
+    activeOscs.clear();
+  }
+  const ensureMetroCtx=async()=>{
     ensureAudioSession('playback');
-    if (!metroCtx || metroCtx.state === 'closed') {
-      const Ctor = window.AudioContext || window.webkitAudioContext;
-      try { metroCtx = new Ctor({ latencyHint: 'interactive' }); }
-      catch { metroCtx = new Ctor(); }
+    if(!metroCtx||metroCtx.state==='closed'){
+      const Ctor=window.AudioContext||window.webkitAudioContext;
+      try{metroCtx=new Ctor({latencyHint:'interactive'})}catch{metroCtx=new Ctor()}
     }
-    if (metroCtx.state !== 'running') {
-      try { await metroCtx.resume(); } catch {}
-    }
+    if(metroCtx.state!=='running')try{await metroCtx.resume()}catch{}
     return metroCtx;
   };
-
-  const pumpScheduler = () => {
-    if (!running || !metroCtx || metroCtx.state !== 'running') return;
-    const bpm = Number(bpmRange.value || 90);
-    scheduleMetronomeClicks(metroCtx, clockState, bpm, 0.10, mobilePlayback ? 1.32 : 1, activeOscs);
-  };
-
-  const startMetro = async () => {
-    clearInterval(timer);
-    const ctx = await ensureMetroCtx();
-    if (!running) return;
-    clockState.beat = 0;
-    clockState.nextNoteTime = ctx.currentTime + 0.015;
-    pumpScheduler();
-    timer = setInterval(pumpScheduler, 25);
-  };
-
-  const stopMetro = () => {
-    if (!running) return;
-    running = false;
-    clearInterval(timer);
-    timer = null;
-    for (const osc of activeOscs) {
-      try { osc.stop(); } catch {}
+  const pumpScheduler=()=>{
+    if(!running||!metroCtx||metroCtx.state!=='running')return;
+    const token=runId;
+    for(const click of scheduleMetronomeClicks(metroCtx,clockState,bpm,.10,mobilePlayback?1.32:1,activeOscs,meter)){
+      const h=setTimeout(()=>{
+        visualTimers.delete(h);
+        if(running&&runId===token)drawBeat(click.beat);
+      },Math.max(0,(click.time-metroCtx.currentTime)*1000));
+      visualTimers.add(h);
     }
-    activeOscs.clear();
-    const zh = isZh();
-    toggleBtn.textContent = zh ? '启动节拍器' : 'Start Metronome';
-    toggleBtn.classList.remove('bg-[#ff8993]', 'text-[#09221e]');
-    toggleBtn.classList.add('mint-cta');
   };
-
-  bpmRange.addEventListener('input', () => {
-    const nextBpm = Math.max(40, Math.min(210, Number(bpmRange.value || 90)));
-    bpmLabel.textContent = `${bpmRange.value} BPM`;
-    if (running && metroCtx) {
-      const maxAhead = metroCtx.currentTime + 60 / nextBpm;
-      if (clockState.nextNoteTime > maxAhead) clockState.nextNoteTime = maxAhead;
+  const startMetro=async()=>{
+    const token=++runId;
+    clearInterval(timer);clearScheduled();
+    try{
+      const ctx=await ensureMetroCtx();
+      if(!running||token!==runId)return;
+      if(ctx.state!=='running'){stopMetro();return}
+      clockState.beat=0;clockState.nextNoteTime=ctx.currentTime+.015;
+      pumpScheduler();timer=setInterval(pumpScheduler,25);
+    }catch{if(token===runId)stopMetro()}
+  };
+  const stopMetro=()=>{
+    running=false;++runId;
+    clearInterval(timer);timer=null;clearScheduled();
+    toggleBtn.classList.remove('bg-[#ff8993]','text-[#09221e]');
+    toggleBtn.classList.add('mint-cta');toggleBtn.setAttribute('aria-pressed','false');
+    dial.classList.remove('is-running');syncLang();drawBeat(0);
+  };
+  const setBpm=value=>{
+    const next=clampBpm(value);if(next===bpm)return;
+    bpm=next;drawTempo();try{localStorage.setItem('vc_metro_bpm',String(bpm))}catch{}
+    if(running&&timer!==null&&metroCtx){
+      const maxAhead=metroCtx.currentTime+60/bpm;
+      if(clockState.nextNoteTime>maxAhead)clockState.nextNoteTime=maxAhead;
       pumpScheduler();
     }
-  });
-
-  toggleBtn.addEventListener('click', () => {
-    const zh = isZh();
-    if (running) {
-      stopMetro();
-    } else {
-      running = true;
-      toggleBtn.textContent = zh ? '停止' : 'Stop';
-      toggleBtn.classList.remove('mint-cta');
-      toggleBtn.classList.add('bg-[#ff8993]', 'text-[#09221e]');
-      startMetro();
+  };
+  const setMeter=value=>{
+    if(!Object.hasOwn(METRO_METERS,value)||value===meter)return;
+    meter=value;try{localStorage.setItem('vc_metro_meter',meter)}catch{}
+    drawMeter();
+    if(running&&timer!==null&&metroCtx?.state==='running'){
+      // 切拍号时取消旧拍号的前瞻音符与视觉任务，从新的一小节首拍继续。
+      ++runId;clearScheduled();clockState.beat=0;clockState.nextNoteTime=metroCtx.currentTime+.015;
+      pumpScheduler();
     }
+  };
+  const pointAngle=e=>{
+    const r=dial.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+    return {angle:(Math.atan2(dx,-dy)*180/Math.PI+360)%360,usable:Math.hypot(dx,dy)>r.width*.22,outer:Math.hypot(dx,dy)>r.width*.31};
+  };
+  dial.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0)return;
+    e.preventDefault();dial.focus({preventScroll:true});
+    const p=pointAngle(e);
+    if(p.outer)setBpm(metroBpmFromAngle(p.angle));
+    drag={id:e.pointerId,angle:p.usable?p.angle:null,value:bpm};
+    try{dial.setPointerCapture(e.pointerId)}catch{}
   });
-
-  return { stop: stopMetro };
+  dial.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    e.preventDefault();const p=pointAngle(e);
+    if(!p.usable){drag.angle=null;return}
+    if(drag.angle!==null)drag.value=Math.max(40,Math.min(210,drag.value+metroSignedAngleDelta(drag.angle,p.angle)*170/270));
+    drag.angle=p.angle;setBpm(drag.value);
+  });
+  const endDrag=e=>{if(drag?.id===e.pointerId)drag=null};
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])dial.addEventListener(name,endDrag);
+  dial.addEventListener('keydown',e=>{
+    const keys={ArrowUp:bpm+1,ArrowRight:bpm+1,ArrowDown:bpm-1,ArrowLeft:bpm-1,PageUp:bpm+10,PageDown:bpm-10,Home:40,End:210};
+    if(Object.hasOwn(keys,e.key)){e.preventDefault();setBpm(keys[e.key])}
+  });
+  bpmRange.addEventListener('input',()=>setBpm(bpmRange.value));
+  el('metroSlower').addEventListener('click',()=>setBpm(bpm-1));
+  el('metroFaster').addEventListener('click',()=>setBpm(bpm+1));
+  tabs.forEach(btn=>btn.addEventListener('click',()=>setMeter(btn.dataset.meter)));
+  toggleBtn.addEventListener('click',()=>{
+    if(running){stopMetro();return}
+    running=true;toggleBtn.setAttribute('aria-pressed','true');
+    toggleBtn.classList.remove('mint-cta');toggleBtn.classList.add('bg-[#ff8993]','text-[#09221e]');
+    dial.classList.add('is-running');syncLang();startMetro();
+  });
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stopMetro()});
+  drawTempo();drawMeter();syncLang();toggleBtn.setAttribute('aria-pressed','false');
+  return {stop:stopMetro,syncLang};
 }

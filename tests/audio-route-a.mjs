@@ -11,7 +11,7 @@ import {
   clearMediaSession,
 } from '../public/mic.js';
 import { createPair } from '../public/take-pair.js';
-import { scheduleMetronomeClicks } from '../public/suno-features.js';
+import { scheduleMetronomeClicks, METRO_METERS, metroBeatStrength, metroBpmFromAngle, metroSignedAngleDelta } from '../public/suno-features.js';
 import { stepScaleCursor } from '../public/piano-keyboard.js';
 import { computeVocalSyncPlan, encodeWav, mixDuration } from '../public/voloco-studio.js';
 
@@ -240,3 +240,27 @@ import { computeVocalSyncPlan, encodeWav, mixDuration } from '../public/voloco-s
 }
 
 console.log('PASS: Route A (3A bypass, silent sink, Bluetooth narrowband guard, <0.0001ms two-clock lookahead, 0.000ms RTL loopback sync, MediaSession & WakeLock)');
+
+// v177：零漂移时钟不变，真实调度音符的首拍/分组重音与各拍号一致。
+{
+  assert.deepEqual(Object.keys(METRO_METERS),['2/2','2/4','3/4','4/4','5/4','3/8','6/8','7/8','9/8','12/8']);
+  assert.equal(metroBpmFromAngle(225),40);
+  assert.equal(metroBpmFromAngle(0),125);
+  assert.equal(metroBpmFromAngle(135),210);
+  assert.equal(metroBpmFromAngle(150),210);
+  assert.equal(metroBpmFromAngle(215),40);
+  assert.equal(metroSignedAngleDelta(350,10),20);
+  assert.equal(metroSignedAngleDelta(10,350),-20);
+  const patterns={'2/2':[2,0],'2/4':[2,0],'3/4':[2,0,0],'4/4':[2,0,0,0],'5/4':[2,0,0,1,0],'3/8':[2,0,0],'6/8':[2,0,0,1,0,0],'7/8':[2,0,1,0,1,0,0],'9/8':[2,0,0,1,0,0,1,0,0],'12/8':[2,0,0,1,0,0,1,0,0,1,0,0]};
+  for(const [meter,pattern] of Object.entries(patterns)){
+    const frequencies=[],times=[];
+    const ctx={currentTime:0,destination:{},createOscillator(){return {frequency:{setValueAtTime(f){frequencies.push(f)}},connect(){},start(t){times.push(t)},stop(){}}},createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}}}};
+    const state={beat:0,nextNoteTime:.02};
+    while(times.length<pattern.length*2)scheduleMetronomeClicks(ctx,state,120,.51,1,null,meter),ctx.currentTime+=.5;
+    const seq=[...pattern,...pattern];
+    assert.deepEqual(frequencies.slice(0,seq.length),seq.map(a=>a===2?1120:a===1?940:780),meter);
+    assert.deepEqual(seq.map((_,i)=>metroBeatStrength(meter,i)),seq);
+    assert.ok(times.every((t,i)=>Math.abs(t-(.02+i*.5))<.000001));
+  }
+  console.log('Circular BPM mapping, 10 meters and real scheduler accent patterns passed');
+}
