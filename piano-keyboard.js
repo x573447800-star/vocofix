@@ -190,10 +190,10 @@ let keyboardEpoch = 0;
 function keyboardBus(ctx) {
   if (!keyboardBuses.has(ctx)) {
     const output = ctx.createGain();
-    output.gain.value = 1.5;
+    output.gain.value = 3;
     output.connect(ctx.destination);
     keyboardBuses.set(ctx, {
-      output, notes: new Map(), voices: new Set(), from: 1.5, to: 1.5, t0: 0, t1: 0,
+      output, notes: new Map(), voices: new Set(), from: 3, to: 3, t0: 0, t1: 0,
     });
   }
   return keyboardBuses.get(ctx);
@@ -432,6 +432,34 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
   return { left, right, remaining };
 }
 
+// 增强手动键盘响度：按短时包络平滑压住强峰值，保留弱音的 2 倍额外增益空间。
+// 左右声道使用同一增益，避免改变立体声位置或硬削波；重新计算和弦保护用的剩余峰值。
+export function prepareLouderManualPCM(pcm) {
+  const {left, right} = pcm, block = 256, n = left.length;
+  const count = Math.ceil(n / block), peaks = new Float32Array(count);
+  for (let i = 0; i < n; i++) {
+    const b = i >> 8;
+    peaks[b] = Math.max(peaks[b], Math.abs(left[i]), Math.abs(right[i]));
+  }
+  const gains = new Float32Array(count);
+  for (let b = 0; b < count; b++) {
+    const peak = Math.max(peaks[b], peaks[b-1] || 0, peaks[b+1] || 0);
+    gains[b] = Math.min(1, 0.32 / Math.max(1e-6, peak));
+  }
+  for (let i = 0; i < n; i++) {
+    const b = i >> 8, t = (i & 255) / block;
+    // 两个相邻目标值均受当前区块峰值约束，线性渐变避免突变。
+    const g = gains[b] + ((gains[b+1] ?? gains[b]) - gains[b]) * t;
+    left[i] *= g; right[i] *= g;
+  }
+  const remaining = new Float32Array(count);
+  let bound = 0;
+  for (let i = n - 1; i >= 0; i--) {
+    bound = Math.max(bound, Math.abs(left[i]), Math.abs(right[i]));
+    if ((i & 255) === 0) remaining[i >> 8] = bound;
+  }
+  return {left,right,remaining};
+}
 function keySample(ctx, bus, midi, duration, tone = activePianoTone) {
   const safeTone = VALID_TONE_IDS.has(tone) ? tone : 'grand';
   const useSample = safeTone !== 'epiano' && grandBank && midi >= 36 && midi <= 96;
@@ -447,7 +475,7 @@ function keySample(ctx, bus, midi, duration, tone = activePianoTone) {
     if (raw) rawSample = { ...raw, root };
   }
 
-  const pcm = synthesizePianoPCM(ctx.sampleRate, midi, duration, safeTone, rawSample, mobilePlayback);
+  const pcm = prepareLouderManualPCM(synthesizePianoPCM(ctx.sampleRate, midi, duration, safeTone, rawSample, mobilePlayback));
   const buffer = ctx.createBuffer(2, pcm.left.length, ctx.sampleRate);
   buffer.getChannelData(0).set(pcm.left);
   buffer.getChannelData(1).set(pcm.right);
@@ -492,9 +520,9 @@ function stopManualKeys() {
   if (bus) for (const v of bus.voices) fadeKey(v, sharedAudioCtx.currentTime);
 }
 
-// 手动键盘增益提高 50%，和弦叠加时保留峰值保护，避免爆音。
+// 手动键盘在上一版 1.5 倍目标增益基础上翻倍，和弦叠加时仍以峰值保护为先。
 export function manualKeyboardGain(bound) {
-  return Math.min(1.5, 0.96 / Math.max(0.1, Number(bound) || 0));
+  return Math.min(3, 0.96 / Math.max(0.1, Number(bound) || 0));
 }
 export function playManualKey(ctx, midi, duration, sustain = false, tone = activePianoTone) {
   const bus = keyboardBus(ctx);
