@@ -1,4 +1,4 @@
-import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=145';
+import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, resumePlaybackContext, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=178';
 // VocalCheck — Vocal FX Studio（完整中英双语支持 + 伴奏跟唱 RTL 硬件延迟自动对齐）
 import { isZh } from './i18n.js?v=174';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
@@ -1034,7 +1034,7 @@ export function initVolocoStudio() {
     ensureAudioSession('playback');
     playCtx = new (window.AudioContext || window.webkitAudioContext)();
     const context = playCtx;
-    try {if (context.state === 'suspended') await context.resume();} catch {if(context===playCtx){stopPlayback();statusEl.textContent=tr('请再点一次试听。','Tap play again.')}return}
+    if(!await resumePlaybackContext(context)){if(context===playCtx){stopPlayback();statusEl.textContent=tr('音频未启动，请点击恢复声音后再回听。','Audio did not start. Restore sound and retry.')}return}
     if (context !== playCtx) return;
 
     if (voice) {
@@ -1360,6 +1360,8 @@ export function initVolocoStudio() {
         updateTrackButtons();
       } catch {}
     },
+    isCaptureBusy(){return studioBusy()||exporting},
+    resetPlayback(){if(studioBusy()||exporting)return false;stopPlayback();return true},
     protectCapture(){
       if(!processingTake&&!isRec&&!recordStarting&&!importingVocal)return false;
       mixHint.textContent=(processingTake||recordStarting||importingVocal)?tr('请等待当前录音或导入处理完成。','Please wait for capture or import to finish.'):tr('请先停止录制，保留本次人声后再切换。','Stop recording to keep this take before leaving.');

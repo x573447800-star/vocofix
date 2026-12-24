@@ -1,6 +1,6 @@
 import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=162';
-import { ensureAudioSession } from './mic.js?v=145';
-import {createPair} from './take-pair.js?v=145';
+import { ensureAudioSession, resumePlaybackContext, closeAudioContext } from './mic.js?v=178';
+import {createPair} from './take-pair.js?v=178';
 // VocoFix — 扩展功能模块（完整中英双语支持）：
 // 1. 专项练习（1:1 复刻参考站 3 列 × 2 行艺术环纹 6 卡 + 6 套原版跟练倒计时弹窗与示范音）
 // 2. 音域与声部智能匹配
@@ -283,6 +283,7 @@ export function renderHistoryList() {
         return;
       }
       const url = URL.createObjectURL(blob);
+      ensureAudioSession('playback');
       const audio = new Audio(url);
       audio._url = url;
       activeHistoryAudio = audio;
@@ -294,6 +295,7 @@ export function renderHistoryList() {
       } catch {
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if(!await resumePlaybackContext(ctx)){closeAudioContext(ctx);throw Error('Audio session suspended')}
           const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
           const src = ctx.createBufferSource();
           src.buffer = decoded;
@@ -637,9 +639,10 @@ function silenceGuide() {
 }
 async function playGuideToneSequence(freqs = [293.66]) {
   try {
-    silenceGuide();
+    silenceGuide();ensureAudioSession('playback');
     const ctx = guideContext = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state !== 'running') await ctx.resume();
+    if(!await resumePlaybackContext(ctx)){if(ctx===guideContext)silenceGuide();return}
+    if(ctx!==guideContext)return;
     const list = Array.isArray(freqs) && freqs.length ? freqs : [293.66];
     const stepDur = list.length === 1 ? 1.25 : 0.48;
     const baseNow = ctx.currentTime;
@@ -756,6 +759,8 @@ function toggleWarmupModalRun() {
   }, 1000);
 }
 
+export function isWarmupCaptureBusy(){return Boolean(pairUI?.isCaptureBusy())}
+export function resetWarmupPlayback(){if(isWarmupCaptureBusy())return false;silenceGuide();pairUI?.resetPlayback();return true}
 let warmupModalBound = false;
 function bindWarmupModalOnce() {
   if (warmupModalBound) return;
@@ -936,8 +941,9 @@ export function initMetronome() {
       const Ctor=window.AudioContext||window.webkitAudioContext;
       try{metroCtx=new Ctor({latencyHint:'interactive'})}catch{metroCtx=new Ctor()}
     }
-    if(metroCtx.state!=='running')try{await metroCtx.resume()}catch{}
-    return metroCtx;
+    const ctx=metroCtx;
+    await resumePlaybackContext(ctx);
+    return ctx;
   };
   const pumpScheduler=()=>{
     if(!running||!metroCtx||metroCtx.state!=='running')return;
@@ -956,7 +962,7 @@ export function initMetronome() {
     try{
       const ctx=await ensureMetroCtx();
       if(!running||token!==runId)return;
-      if(ctx.state!=='running'){stopMetro();return}
+      if(ctx!==metroCtx||ctx.state!=='running'){stopMetro();if(ctx===metroCtx){metroCtx=null;closeAudioContext(ctx)}return}
       clockState.beat=0;clockState.nextNoteTime=ctx.currentTime+.015;
       pumpScheduler();timer=setInterval(pumpScheduler,25);
     }catch{if(token===runId)stopMetro()}
@@ -1024,5 +1030,5 @@ export function initMetronome() {
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)stopMetro()});
   drawTempo();drawMeter();syncLang();toggleBtn.setAttribute('aria-pressed','false');
-  return {stop:stopMetro,syncLang};
+  return {stop:stopMetro,syncLang,resetPlayback(){stopMetro();const stale=metroCtx;metroCtx=null;closeAudioContext(stale)}};
 }

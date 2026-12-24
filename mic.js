@@ -47,6 +47,32 @@ export function ensureAudioSession(type='playback'){
     }
   }catch{}
 }
+// iPhone 主屏幕 App 回到前台后可能保留已中断的系统音频会话。
+export function isIosStandalone(){
+  try {
+    const n=globalThis.navigator;
+    const ios=/iPhone|iPad|iPod/i.test(n?.userAgent||'')||(n?.platform==='MacIntel'&&n?.maxTouchPoints>1);
+    return Boolean(ios&&(n?.standalone===true||globalThis.matchMedia?.('(display-mode: standalone)').matches));
+  }catch{return false}
+}
+export function resetPlaybackSession(){
+  // 只在所有录音结束、主动恢复或重新进入前台时调用。不会修改系统音量、存储或权限。
+  try{if(globalThis.navigator?.audioSession)globalThis.navigator.audioSession.type='auto'}catch{}
+  ensureAudioSession('playback');
+}
+export function closeAudioContext(ctx){
+  try{if(ctx&&ctx.state!=='closed')Promise.resolve(ctx.close()).catch(()=>{})}catch{}
+}
+// WebKit 的 resume() 可能一直悬挂；限制等待，避免按钮永远处于假播放状态。
+export async function resumePlaybackContext(ctx,timeoutMs=1800){
+  if(!ctx||ctx.state==='closed')return false;
+  if(ctx.state==='running')return true;
+  let timer;
+  try {
+    await Promise.race([ctx.resume(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(problem('Suspended')),timeoutMs)})]);
+    return ctx.state==='running';
+  }catch{return false}finally{clearTimeout(timer)}
+}
 export function primeAudio(interactive=true){
   ensureAudioSession('play-and-record');
   const Ctor=window.AudioContext||window.webkitAudioContext;
@@ -155,7 +181,7 @@ export function meterTest(button,status,lang,busy){
   function finish(msg){
     const run=current;if(!run)return;
     current=null;clearInterval(run.timer);run.stream?.getTracks().forEach(t=>t.stop());
-    run.ctx?.close().catch(()=>{});button.disabled=false;status.textContent=msg;
+    closeAudioContext(run.ctx);ensureAudioSession('playback');button.disabled=false;status.textContent=msg;
   }
   button.onclick=async()=>{
     if(current||busy()){status.textContent=text('请先结束录音。','Stop the active recording first.');return}

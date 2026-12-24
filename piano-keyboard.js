@@ -1,5 +1,5 @@
 import { mobilePlayback, instrumentOutput, instrumentTap } from './practice-audio.js?v=162';
-import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession, getMic, micHint, resumeMic } from './mic.js?v=145';
+import { ensureAudioSession, holdWakeLock, releaseWakeLock, setMediaSession, clearMediaSession, getMic, micHint, resumeMic, resumePlaybackContext, closeAudioContext } from './mic.js?v=178';
 // VocoFix v151 — 专业多音色钢琴键盘 & 双时钟练声曲引擎：
 // 1. 4 款差异鲜明的声乐钢琴音色：原声大钢琴 / 暖音毡琴 / 明亮舞台钢 / 温暖电钢（Rhodes），键盘与练声曲全站共享
 // 2. 独立「键盘」：4 档音域 + 25 键 + 真钢琴物理延音踏板开关（支持空格键实时踩踏，松踏板 110ms 自然制音）+ 跟唱测音准
@@ -116,7 +116,6 @@ function ensureAudioCtx() {
     try { sharedAudioCtx = new Ctor({ latencyHint: 'interactive' }); }
     catch { sharedAudioCtx = new Ctor(); }
   }
-  if (sharedAudioCtx.state !== 'running') sharedAudioCtx.resume().catch(() => {});
   return sharedAudioCtx;
 }
 
@@ -622,8 +621,9 @@ function scheduleScaleVoice(ctx, stdMidi, startAt, holdSec = 1.1, chord = false,
 
 async function synthPianoNote(stdMidi, holdSec = 1.4, sustain = false) {
   const ctx = ensureAudioCtx(), epoch = keyboardEpoch;
-  if (ctx.state !== 'running') {
-    try { await ctx.resume(); } catch { return; }
+  if(!await resumePlaybackContext(ctx)){
+    if(sharedAudioCtx===ctx&&!scaleRecSession){sharedAudioCtx=null;closeAudioContext(ctx)}
+    return;
   }
   if (epoch === keyboardEpoch && ctx.state === 'running') {
     playManualKey(ctx, stdMidi, holdSec, sustain, activePianoTone);
@@ -1409,10 +1409,12 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     syncStatusAndButtons();
 
     const ctx = ensureAudioCtx();
-    if (ctx.state !== 'running') {
-      try { await ctx.resume(); } catch {}
+    if(!await resumePlaybackContext(ctx)){
+      if(session===playSession&&isPlaying)stopDrill(false);
+      if(sharedAudioCtx===ctx&&!scaleRecSession){sharedAudioCtx=null;closeAudioContext(ctx)}
+      return;
     }
-    if (!isPlaying || session !== playSession) return;
+    if (!isPlaying || session !== playSession || ctx!==sharedAudioCtx) return;
 
     drillWakeHeld = true;
     holdWakeLock();
@@ -1701,8 +1703,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     if (takeOffset >= takeDur() - 0.05) takeOffset = 0;
     if (isPlaying) stopDrill(false);
     const ctx = ensureAudioCtx();
-    if (ctx.state !== 'running') {
-      try { await ctx.resume(); } catch {}
+    if(!await resumePlaybackContext(ctx)||ctx!==sharedAudioCtx){
+      if(sharedAudioCtx===ctx&&!scaleRecSession){sharedAudioCtx=null;closeAudioContext(ctx)}
+      return;
     }
     const src = ctx.createBufferSource();
     src.buffer = takeBuffer;
@@ -1991,6 +1994,14 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   renderAllDrillUI();
 
   return {
+    isCaptureBusy(){return Boolean(scaleRecSession||scaleRec||scaleRecStarting)},
+    resetPlayback(){
+      if(scaleRecSession||scaleRec||scaleRecStarting)return false;
+      stopManualKeys();stopTakePlayback(true);
+      if(isPlaying)stopDrill(false);
+      const stale=sharedAudioCtx;sharedAudioCtx=null;closeAudioContext(stale);
+      return true;
+    },
     stopAll() {
       stopManualKeys();
       stopTakePlayback(true);

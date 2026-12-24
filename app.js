@@ -1,5 +1,5 @@
 import { mobilePlayback, guideEnvelope } from './practice-audio.js?v=162';
-import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=145';
+import { primeAudio, ensureAudioSession, isIosStandalone, resetPlaybackSession, closeAudioContext, resumePlaybackContext, getMic, makeRecorder, micHint, resumeMic, meterTest, muteSink, inspectInputTrack, holdWakeLock, releaseWakeLock } from './mic.js?v=178';
 // VocoFix v145 — 双引擎声乐练习室核心交互引擎（多候选 pYIN + Viterbi 八度追踪 + 5 维声学显微镜 + Google 2026 三核原生音频听诊 + 完整无损 WAV 原声回听）
 import { detectPitchYIN, medianFilterMidi } from './yin-pitch.js?v=145';
 import { buildLocalCoachReport, measureTake, scanRecording } from './coach-engine.js?v=146';
@@ -9,10 +9,10 @@ import {
   classifyVoiceType,
   initWarmupsUI,
   openWarmupModalById,
-  initMetronome,
-} from './suno-features.js?v=177';
-import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=176';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=176';
+  initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
+} from './suno-features.js?v=178';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=178';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=178';
 import { FULL_I18N } from './i18n.js?v=174';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -34,6 +34,7 @@ function resetAI(){
 let volocoCtrl = null;
 let pianoCtrl = null;
 let metroCtrl = null;
+let restoreAudioPending=false,restoreAudioNoticeTimer=0;
 let lastReport = null;
 let lastMetrics = null;
 let lastPitchHistory = [];
@@ -138,13 +139,11 @@ tunerPlayRefBtn?.addEventListener('click', () => {
 let currentMobileTone;
 async function playReferenceTone(freq, durSec = 1.1, tuningFork = false) {
   ensureAudioSession('playback');
-  if (mobilePlayback) currentMobileTone?.close().catch(()=>{});
+  if (mobilePlayback) closeAudioContext(currentMobileTone);
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (mobilePlayback) currentMobileTone = ctx;
-  if (ctx.state !== 'running') {
-    try { await ctx.resume(); } catch {}
-  }
-  if (ctx.state === "closed") return;
+  if(!await resumePlaybackContext(ctx)){closeAudioContext(ctx);return false}
+  if(mobilePlayback&&ctx!==currentMobileTone){closeAudioContext(ctx);return false}
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const g = ctx.createGain();
@@ -170,7 +169,8 @@ async function playReferenceTone(freq, durSec = 1.1, tuningFork = false) {
   g.connect(ctx.destination);
   osc.start(now);
   osc.stop(now+durSec+.05);
-  setTimeout(() => ctx.close().catch(() => {}), (durSec + 0.15) * 1000);
+  setTimeout(() => closeAudioContext(ctx), (durSec + 0.15) * 1000);
+  return true;
 }
 
 goalSelect?.addEventListener('change', () => {
@@ -892,7 +892,7 @@ function failedCapture(err,phase){
   clearInterval(timerId);cancelAnimationFrame(rafId);
   if(mediaRecorder?.state==='recording')try{mediaRecorder.stop()}catch{}
   mediaStream?.getTracks().forEach(t=>t.stop());
-  if(audioCtx&&audioCtx.state!=='closed')audioCtx.close().catch(()=>{});
+  closeAudioContext(audioCtx);ensureAudioSession('playback');
   els.recordBtnText.textContent=trVF('开始录音','Start Recording');
   els.recordBtn.classList.remove('pulse-ring');
   els.livePitchOverlay?.classList.add('hidden');
@@ -910,9 +910,9 @@ async function startRecording() {
     els.statusText.textContent=trVF('正在请求麦克风权限…','Requesting microphone…');
     phase='audio';audioCtx=primeAudio(true);muteSink(audioCtx);phase='input';
     mediaStream=await getMic(false);phase='audio';
-    if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());audioCtx.close().catch(()=>{});return}
+    if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());closeAudioContext(audioCtx);ensureAudioSession('playback');return}
     await resumeMic(audioCtx);
-    if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());audioCtx.close().catch(()=>{});return}
+    if(document.hidden||elVF('diagPanel').classList.contains('hidden')){mediaStream.getTracks().forEach(t=>t.stop());closeAudioContext(audioCtx);ensureAudioSession('playback');return}
     const trackDiag = inspectInputTrack(mediaStream, currentLang === 'zh');
     const source = audioCtx.createMediaStreamSource(mediaStream);
     analyser = audioCtx.createAnalyser();
@@ -1002,7 +1002,7 @@ async function stopRecording() {
     mediaRecorder.stop();
   });
   mediaStream.getTracks().forEach((t) => t.stop());
-  if (audioCtx) audioCtx.close().catch(()=>{});
+  closeAudioContext(audioCtx);ensureAudioSession('playback');
 
   const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
   const micTitle = currentLang === 'zh' ? '麦克风清唱录音' : 'Mic Vocal Recording';
@@ -1310,27 +1310,25 @@ els.sampleDemoBtn?.addEventListener('click', async () => {
 // ======================== 440Hz 音叉 ========================
 let refOscCtx = null;
 let refOsc = null;
+let refRun=0;
+function stopRefTone(){
+  ++refRun;
+  try{refOsc?.stop()}catch{}
+  refOsc=null;closeAudioContext(refOscCtx);refOscCtx=null;
+  if(els.refToneBtn)els.refToneBtn.textContent=trVF('440Hz 标准音 A3','440Hz A4 Fork');
+}
 els.refToneBtn?.addEventListener('click', async () => {
-  if (refOsc) {
-    refOsc.stop();
-    refOscCtx.close();
-    refOsc = null;
-    refOscCtx = null;
-    els.refToneBtn.textContent = currentLang === 'zh' ? '440Hz 标准音 A3' : '440Hz A4 Fork';
-    return;
-  }
-  refOscCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (refOscCtx.state !== 'running') {
-    try { await refOscCtx.resume(); } catch {}
-  }
-  refOsc = refOscCtx.createOscillator();
-  const gain = refOscCtx.createGain();
-  refOsc.type = 'sine';
-  refOsc.frequency.value = 440.0;
-  gain.gain.value = mobilePlayback ? 0.42 : 0.28;
-  refOsc.connect(gain).connect(refOscCtx.destination);
-  refOsc.start();
-  els.refToneBtn.textContent = currentLang === 'zh' ? '⏹ 停止 440Hz' : '⏹ Stop 440Hz';
+  if(refOscCtx){stopRefTone();return}
+  ensureAudioSession('playback');const run=++refRun;
+  const ctx=refOscCtx=new (window.AudioContext||window.webkitAudioContext)();
+  if(!await resumePlaybackContext(ctx)){if(run===refRun){stopRefTone();showAudioRecoveryStatus(trVF('音频未启动，请点恢复声音。','Audio not started. Restore sound and retry.'))}return}
+  if(run!==refRun||ctx!==refOscCtx)return;
+  refOsc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  refOsc.type='sine';refOsc.frequency.value=440.0;
+  gain.gain.value=mobilePlayback ? .42 : .28;
+  refOsc.connect(gain).connect(ctx.destination);refOsc.start();
+  els.refToneBtn.textContent=trVF('⏹ 停止 440Hz','⏹ Stop 440Hz');
 });
 
 // ======================== 7 天计划 Waitlist 弹窗 + Gmail 留资转发 ========================
@@ -1429,6 +1427,7 @@ function switchMode(mode) {
   if (volocoCtrl) volocoCtrl.stopAll();
   if (pianoCtrl) pianoCtrl.stopAll();
   if (metroCtrl) metroCtrl.stop();
+  stopRefTone();
 
   if(mode==='warmups'){
     mode='tools';
@@ -1464,6 +1463,7 @@ function switchSubTool(sub) {
   if (volocoCtrl) volocoCtrl.stopAll();
   if (pianoCtrl) pianoCtrl.stopAll();
   if (metroCtrl) metroCtrl.stop();
+  stopRefTone();
 
   if(!elVF('toolsPanel').classList.contains('hidden') && (sub==='warmups'||location.hash==='#warmups')){
     window.history.replaceState(null,'',location.pathname+location.search+(sub==='warmups'?'#warmups':'#tools'));
@@ -1543,7 +1543,7 @@ async function startTuner() {
   try {
     phase='audio';tunerAudioCtx=primeAudio(true);muteSink(tunerAudioCtx);phase='input';
     tunerStream=await getMic(false);
-    if(document.hidden||elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerStream.getTracks().forEach(t=>t.stop());tunerAudioCtx.close().catch(()=>{});return}
+    if(document.hidden||elVF('pitchPanel').classList.contains('hidden')||elVF('toolsPanel').classList.contains('hidden')){tunerStream.getTracks().forEach(t=>t.stop());closeAudioContext(tunerAudioCtx);ensureAudioSession('playback');return}
     phase='audio';
 
     await resumeMic(tunerAudioCtx);phase="analysis";
@@ -1624,7 +1624,7 @@ function stopTuner() {
   if (tunerWakeHeld) { tunerWakeHeld = false; releaseWakeLock(); }
   cancelAnimationFrame(tunerRafId);
   if (tunerStream) tunerStream.getTracks().forEach((t) => t.stop());
-  if(tunerAudioCtx&&tunerAudioCtx.state!=='closed')tunerAudioCtx.close().catch(()=>{});
+  closeAudioContext(tunerAudioCtx);ensureAudioSession('playback');
   if (tunerToggleText) tunerToggleText.textContent = currentLang === 'zh' ? '开始检测' : 'Start Detection';
   els.tunerStatus.textContent = '';
 }
@@ -1663,6 +1663,7 @@ pianoCtrl = initPianoKeyboard({
   },
 });
   setupPractice();
+  setupAudioRecovery();
   setupPhone();
   setupPractical();
   applyReportLanguageUI();
@@ -1825,6 +1826,49 @@ function drawPractice(){
     '<div class="vfFlex"><button>'+t('清除打卡','Reset check-ins')+'</button></div>';
   stats.querySelector('button').onclick=()=>{if(confirm(t('清除全部打卡？不删除录音。','Clear all check-ins? Recordings stay.'))){localStorage.removeItem('vfPracticeDays');drawPractice()}};
 }
+function showAudioRecoveryStatus(message){
+  const out=elVF('audioRecoveryStatus');out.textContent=message;out.hidden=false;
+  clearTimeout(restoreAudioNoticeTimer);restoreAudioNoticeTimer=setTimeout(()=>{out.hidden=true},7000);
+}
+function canResetAudio(){
+  return !isRecording&&!els.recordBtn.disabled&&!tunerActive&&!els.tunerToggleBtn.disabled&&!pianoCtrl?.isCaptureBusy()&&!volocoCtrl?.isCaptureBusy()&&!isWarmupCaptureBusy();
+}
+function resetIdleAudio(){
+  if(!canResetAudio())return false;
+  ++playbackRequest;els.reportAudioPlayer.pause();elVF('vfGuidePlay').pause();
+  stopMicTest();stopHistoryAudio();resetWarmupPlayback();stopRefTone();
+  closeAudioContext(currentMobileTone);currentMobileTone=null;
+  pianoCtrl?.resetPlayback();metroCtrl?.resetPlayback();volocoCtrl?.resetPlayback();
+  resetPlaybackSession();
+  restoreAudioPending=false;return true;
+}
+function setupAudioRecovery(){
+  const btn=elVF('recoverAudioBtn'),installed=isIosStandalone();
+  btn.hidden=!installed;
+  btn.onclick=async()=>{
+    if(!resetIdleAudio()){showAudioRecoveryStatus(trVF('请先结束录音或检测，再恢复声音。','Finish the current recording or check, then restore sound.'));return}
+    btn.disabled=true;
+    try{
+      const started=await playReferenceTone(440,.65,true);
+      showAudioRecoveryStatus(started?trVF('已重置音频。请听音叉，再试键盘；若仍无声请先用 Safari。','Audio reset. Listen for the fork, then try the keyboard. If still silent, use Safari.'):trVF('音频引擎未启动，请先用 Safari，勿删除主屏幕 App。','Audio engine did not start. Use Safari; do not delete the Home Screen app.'));
+    }catch{showAudioRecoveryStatus(trVF('暂时无法恢复，请先用 Safari。','Could not restore audio. Use Safari for now.'))}
+    finally{btn.disabled=false}
+  };
+  if(!installed)return;
+  // 首次打开主屏幕 App（含更新重载）时，下次真实触碰也先恢复一次会话。
+  restoreAudioPending=true;
+  window.addEventListener('focus',()=>{if(restoreAudioPending&&!document.hidden)resetIdleAudio()});
+  // 后台回来时只重建空闲输出，下次实际点击才发声，绝不自动播放或清除录音。
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){restoreAudioPending=true;return}
+    if(restoreAudioPending)resetIdleAudio();
+  });
+  window.addEventListener('pageshow',e=>{if(e.persisted){restoreAudioPending=true;resetIdleAudio()}});
+  document.addEventListener('pointerdown',e=>{
+    if(restoreAudioPending&&!document.hidden&&!e.target.closest?.('#recoverAudioBtn'))resetIdleAudio();
+  },true);
+}
+
 function setupPractice(){
   const v=window.visualViewport;
   function fitKeyboard(){
@@ -1849,6 +1893,7 @@ function setupPractice(){
   window.addEventListener('pageshow',drawPractice);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)drawPractice()});
   const file=elVF('vfGuideFile'),audio=elVF('vfGuidePlay'),info=elVF('vfGuideInfo'),clear=elVF('vfClearGuide');
+  audio.addEventListener('play',()=>ensureAudioSession('playback'));
   elVF('vfGuide').onclick=()=>file.click();
   clear.onclick=()=>{
     if(audio.src)URL.revokeObjectURL(audio.src);
