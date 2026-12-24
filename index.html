@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="174" lang="zh-CN" class="dark">
+<html data-build="175" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,8 +12,8 @@
   <meta id="metaThemeColor" name="theme-color" content="#101011" />
   <link rel="manifest" href="./manifest.json?v=152" />
   <link rel="preload" as="image" href="./stage-grand.jpg">
-  <link rel="modulepreload" href="./app.js?v=174">
-  <link rel="modulepreload" href="./piano-keyboard.js?v=174">
+  <link rel="modulepreload" href="./app.js?v=175">
+  <link rel="modulepreload" href="./piano-keyboard.js?v=175">
   <link rel="modulepreload" href="./i18n.js?v=174">
   <link rel="modulepreload" href="./suno-features.js?v=174">
   <link rel="modulepreload" href="./voloco-studio.js?v=174">
@@ -530,7 +530,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=174"></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=175"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -630,6 +630,12 @@
             <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm,.aac" class="sr-only" />
           </label>
         </div>
+        <div id="reportAudioWrap" class="vfTakePlayback">
+          <button id="vfReplay" type="button" disabled>▶ 原声回放</button>
+          <div id="vfTakeNumbers" class="vfTakeNumbers" role="group" aria-label="录音编号 / Take numbers" hidden></div>
+          <div id="vfTakeProgress" hidden><input id="vfTakeSeek" type="range" min="0" max="1000" value="0" aria-label="原声回放进度 / Playback progress"><output id="vfTakeTime">0:00 / 0:00</output></div>
+          <audio id="reportAudioPlayer" preload="metadata" playsinline hidden></audio>
+        </div>
         <div id="vfStatusRow" class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2 text-xs">
             <span id="statusDot" class="w-2 h-2 rounded-full bg-[#61EFCA]"></span>
@@ -676,7 +682,6 @@
           <div class="vfModeGrid" role="group" aria-label="实用分析 / Vocal checks">
             <button type="button" data-check="range" aria-pressed="false"><b data-zh="本次音域" data-en="Range">本次音域</b><small data-zh="最低 · 最高音" data-en="Low · high notes">最低 · 最高音</small></button>
             <button type="button" data-check="hold" aria-pressed="false"><b data-zh="长音稳定性" data-en="Sustain">长音稳定性</b><small data-zh="时长 · 波动" data-en="Time · variation">时长 · 波动</small></button>
-            <button type="button" data-check="compare" aria-pressed="false"><b data-zh="前后对比" data-en="Compare">前后对比</b><small data-zh="同一句复唱" data-en="Repeat a phrase">同一句复唱</small></button>
           </div>
           <p id="vfCheckTip" role="status" hidden></p>
         </div>
@@ -689,22 +694,14 @@
       <!-- FULL 4D DIAGNOSTIC REPORT -->
       <section id="reportSection" class="hidden space-y-5">
         <section id="vfPracticalReport" class="studio-card vfPracticalReport" aria-label="本次练习数据 / Take measurements">
-          <div class="vfPracticalHead"><strong data-zh="本次练习数据" data-en="Take measurements">本次练习数据</strong><small data-zh="前 30 秒 · 本机测量" data-en="First 30s · on device">前 30 秒 · 本机测量</small></div>
+          <div class="vfPracticalHead"><strong data-zh="本次练习数据" data-en="Take measurements">本次练习数据</strong><small id="vfLatestTake" data-zh="前 30 秒 · 本机测量" data-en="First 30s · on device">前 30 秒 · 本机测量</small></div>
           <div class="vfReadoutGrid">
             <div><span data-zh="识别音域" data-en="Detected range">识别音域</span><b id="vfRangeResult">—</b><small id="vfRangeSpan">—</small></div>
             <div><span data-zh="最长单音" data-en="Longest note">最长单音</span><b id="vfHoldResult">—</b><small id="vfHoldVariation">—</small></div>
           </div>
-          <div class="vfPracticalHead vfCompareHead"><strong data-zh="练前练后对比" data-en="Before / after">练前练后对比</strong><button type="button" id="vfCompareClear" hidden data-zh="重置" data-en="Reset">重置</button></div>
-          <p id="vfCompareStatus" role="status"></p>
-          <button type="button" id="vfComparePin" data-zh="设为练前录音" data-en="Set as before take">设为练前录音</button>
-          <div id="vfCompareBeforeWrap" hidden>
-            <span data-zh="练前原声" data-en="Before take">练前原声</span><audio controls playsinline preload="metadata" id="vfCompareBefore"></audio>
-          </div>
-          <div id="vfCompareResults" hidden></div>
-          <button type="button" id="vfCompareRetry" hidden data-zh="录制练后同一句" data-en="Record same phrase again">录制练后同一句</button>
         </section>
         <div class="studio-card rounded-3xl p-5 sm:p-6 space-y-5">
-<div id="vFocus" role="status"></div><div id="vAdvice"><div class="vLine"><span class="vAxis a0"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h4l4-9 3 14 3-9 2 4h2"/></svg><b data-zh="音准" data-en="Pitch">音准</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a2 2 0 1 0-2-2M5 16h8a3 3 0 1 1-3 3"/></svg><b data-zh="气息" data-en="Breath">气息</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a4"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M8.5 8.5a5 5 0 0 0 0 7m7-7a5 5 0 0 1 0 7M5.5 5.5a9.2 9.2 0 0 0 0 13m13-13a9.2 9.2 0 0 1 0 13"/></svg><b data-zh="共鸣" data-en="Resonance">共鸣</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4c0 4-3 6-3 7m13-11v4c0 4 3 6 3 7M9 12l3 2 3-2m-3 2v7"/></svg><b data-zh="喉位" data-en="Larynx">喉位</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h3c6 0 6-10 12-10h3m-4-4 4 4-4 4M3 7h3q2 0 3 1m6 8q1 1 3 1h3"/></svg><b data-zh="换声" data-en="Register">换声</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div></div><div id="vfAiBar" class="vfFlex"><button id="vfAI" type="button" class="mint-cta" data-zh="✨ AI 声乐老师深度听诊（逐词校准）" data-en="✨ Gemini 4 Deep Vocal Listen (Word-Level)">✨ AI 声乐老师深度听诊（逐词校准）</button><button id="vfCard" type="button" data-zh="分享练习卡" data-en="Share practice card">分享练习卡</button></div><div id="vfAIText" role="status"></div><div id="vfWordBar" class="vfWordBar hidden"></div><p id="vfCardStatus" role="status"></p><div id="reportAudioWrap" class="hidden rounded-2xl studio-well p-3 flex flex-wrap items-center gap-3"><span data-i18n="report_playback_lbl" class="text-xs font-semibold text-zinc-400 shrink-0">本次原声回放</span><audio id="reportAudioPlayer" controls preload="auto" playsinline class="flex-1 min-w-[200px] h-9"></audio></div><div id="vfReview"><button type="button" id="vfReplay"></button><button id="vfRetry" type="button" data-zh="再录一次" data-en="Record again">再录一次</button></div></div><details id="vDetails" hidden style="display:none"><div class="studio-card rounded-3xl p-5 space-y-5">
+<div id="vFocus" role="status"></div><div id="vAdvice"><div class="vLine"><span class="vAxis a0"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14h4l4-9 3 14 3-9 2 4h2"/></svg><b data-zh="音准" data-en="Pitch">音准</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a2 2 0 1 0-2-2M5 16h8a3 3 0 1 1-3 3"/></svg><b data-zh="气息" data-en="Breath">气息</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a4"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M8.5 8.5a5 5 0 0 0 0 7m7-7a5 5 0 0 1 0 7M5.5 5.5a9.2 9.2 0 0 0 0 13m13-13a9.2 9.2 0 0 1 0 13"/></svg><b data-zh="共鸣" data-en="Resonance">共鸣</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a2"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4c0 4-3 6-3 7m13-11v4c0 4 3 6 3 7M9 12l3 2 3-2m-3 2v7"/></svg><b data-zh="喉位" data-en="Larynx">喉位</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div><div class="vLine"><span class="vAxis a3"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h3c6 0 6-10 12-10h3m-4-4 4 4-4 4M3 7h3q2 0 3 1m6 8q1 1 3 1h3"/></svg><b data-zh="换声" data-en="Register">换声</b></span><div><div class="vFinding"><strong></strong><button type="button"></button></div><p></p></div></div></div><div id="vfAiBar" class="vfFlex"><button id="vfAI" type="button" class="mint-cta" data-zh="✨ AI 声乐老师深度听诊（逐词校准）" data-en="✨ Gemini 4 Deep Vocal Listen (Word-Level)">✨ AI 声乐老师深度听诊（逐词校准）</button><button id="vfCard" type="button" data-zh="分享练习卡" data-en="Share practice card">分享练习卡</button></div><div id="vfAIText" role="status"></div><div id="vfWordBar" class="vfWordBar hidden"></div><p id="vfCardStatus" role="status"></p></div><details id="vDetails" hidden style="display:none"><div class="studio-card rounded-3xl p-5 space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-white/[0.07]">
             <div>
               <div class="flex items-center gap-2 mb-1">
@@ -926,7 +923,9 @@
           </button>
         </div>
 
-        <div id="drillPatternTabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        <div id="pianoKeysContainer" class="overflow-x-auto rounded-2xl studio-well p-1.5"></div>
+
+        <div id="drillPatternTabs" class="grid grid-cols-4 gap-2.5"></div>
 
         <div class="scale-controls">
           <div class="scale-range">
@@ -944,15 +943,6 @@
               <button type="button" data-start="53" data-end="64" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_male" title="F2–E3">男声</button>
               <button type="button" data-start="60" data-end="67" class="scale-preset-range sub-pill-active px-3.5 py-2 rounded-xl border border-white/[0.09] font-semibold transition cursor-pointer" data-i18n="scale_p_mid" title="C3–G3">标准</button>
               <button type="button" data-start="67" data-end="76" class="scale-preset-range px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_p_female" title="G3–E4">女声</button>
-            </div>
-          </div>
-
-          <div class="scale-dir-row">
-            <span class="scale-dir-label" data-i18n="scale_dir_lbl">移调方向</span>
-            <div class="scale-directions" role="group" aria-label="移调方向 / Modulation direction">
-              <button type="button" data-dir="up" class="scale-dir-btn px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_dir_up" title="上行一次后停止">↑ 上行</button>
-              <button type="button" data-dir="down" class="scale-dir-btn px-3.5 py-2 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 font-semibold transition cursor-pointer" data-i18n="scale_dir_down" title="下行一次后停止">↓ 下行</button>
-              <button type="button" data-dir="updown" class="scale-dir-btn sub-pill-active px-3.5 py-2 rounded-xl border border-white/[0.09] font-semibold transition cursor-pointer" data-i18n="scale_dir_updown" title="上行后下行，回到起点后停止">⇅ 往返</button>
             </div>
           </div>
 
@@ -1007,8 +997,6 @@
           </div>
 
         </div>
-
-        <div id="pianoKeysContainer" class="overflow-x-auto rounded-2xl studio-well p-1.5"></div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono">
           <span id="drillStatusLeft" class="text-[#61EFCA] font-bold">当前调 C3 · 最高音 G3</span>
@@ -1136,7 +1124,7 @@
       <span data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</span><div class="vfFlex"><a href="./privacy.html">隐私与条款 · Privacy & Terms</a><a href="./pitch.html">Pitch trainer</a><a href="./warmups.html">Warm-ups</a><a href="./backing.html">Backing tracks</a></div>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v174 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v175 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1209,6 +1197,6 @@
   </div>
 
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=174"></script>
+  <script type="module" src="./app.js?v=175"></script>
 </body>
 </html>

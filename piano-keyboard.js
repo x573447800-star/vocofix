@@ -1118,15 +1118,8 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   const stopResetBtn = document.getElementById('drillStopResetBtn');
   const recordCheckBtn = document.getElementById('drillRecordCheckBtn');
   const presetBtns = Array.from(document.querySelectorAll('.scale-preset-range'));
-  const dirBtns = Array.from(document.querySelectorAll('.scale-dir-btn'));
-
-  const VALID_SCALE_DIRS = new Set(['up', 'down', 'updown']);
-  let scaleDir = 'updown';
-  try {
-    const savedDir = globalThis.localStorage?.getItem('vc_scale_dir');
-    if (savedDir && VALID_SCALE_DIRS.has(savedDir)) scaleDir = savedDir;
-  } catch {}
-
+  // 固定往返：忽略旧版曾保存的单向偏好，不改动练声谱型和时钟。
+  const scaleDir = 'updown';
   let selectedExIdx = 0;
   let drillStartMidi = 60;  // C3 (261.63 Hz)
   let drillKeyMap = new Map();
@@ -1272,30 +1265,6 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       const e = Number(btn.getAttribute('data-end'));
       const active = s === customStartMidi && e === customEndMidi;
       btn.title = `${stdMidiToVocalLabel(s)}–${stdMidiToVocalLabel(e)}`;
-      btn.classList.toggle('sub-pill-active', active);
-      btn.classList.toggle('bg-white/[0.03]', !active);
-      btn.classList.toggle('text-zinc-300', !active);
-    });
-  };
-
-  const syncDirHighlights = () => {
-    const zh = isZh();
-    const labels = {
-      up: zh ? '↑ 上行' : '↑ Up',
-      down: zh ? '↓ 下行' : '↓ Down',
-      updown: zh ? '⇅ 往返' : '⇅ Up & Down',
-    };
-    const titles = {
-      up: zh ? '上行一次后停止' : 'Ascend once, then stop',
-      down: zh ? '下行一次后停止' : 'Descend once, then stop',
-      updown: zh ? '上行后下行，回到起点后停止' : 'Ascend, descend, then stop',
-    };
-    dirBtns.forEach((btn) => {
-      const d = btn.getAttribute('data-dir');
-      const active = d === scaleDir;
-      if (labels[d]) btn.textContent = labels[d];
-      if (titles[d]) btn.title = titles[d];
-      btn.setAttribute('aria-pressed', String(active));
       btn.classList.toggle('sub-pill-active', active);
       btn.classList.toggle('bg-white/[0.03]', !active);
       btn.classList.toggle('text-zinc-300', !active);
@@ -1648,19 +1617,6 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     if (typeof onRecordCheckStart === 'function') {
       onRecordCheckStart(curRootMidi);
     }
-  });
-
-  dirBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const next = btn.getAttribute('data-dir');
-      if (!next || !VALID_SCALE_DIRS.has(next)) return;
-      scaleDir = next;
-      try { globalThis.localStorage?.setItem('vc_scale_dir', scaleDir); } catch {}
-      stopDrill(true);
-      renderDrillPiano();
-      syncDirHighlights();
-      syncStatusAndButtons();
-    });
   });
 
   // ======================== 3. 跟琴录音：人声（麦克风）+ 琴声（内部数字信号）同一时钟双轨录制 ========================
@@ -2066,7 +2022,6 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     renderScoreBar();
     renderDrillPiano();
     syncPresetHighlights();
-    syncDirHighlights();
     syncStatusAndButtons();
   };
   renderAllDrillUI();
@@ -2087,8 +2042,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       renderScoreBar();
       renderDrillPiano();
       syncPresetHighlights();
-      syncDirHighlights();
-      syncStatusAndButtons();
+        syncStatusAndButtons();
       syncRecUI();
       syncTakePlayBtn();
       syncAlignUI();
