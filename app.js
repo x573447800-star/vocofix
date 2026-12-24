@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome,
-} from './suno-features.js?v=162';
-import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=173';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=170';
-import { FULL_I18N } from './i18n.js?v=156';
+} from './suno-features.js?v=174';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=174';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=174';
+import { FULL_I18N } from './i18n.js?v=174';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -38,6 +38,7 @@ let lastReport = null;
 let lastMetrics = null;
 let lastPitchHistory = [];
 let lastAudioUrl = null;
+let practicalTake = null, beforeTake = null, beforeUrl = null, checkMode = '';
 let liveRmsLevel = 0.08;
 
 // ======================== 语言 & 明暗主题 ========================
@@ -183,6 +184,7 @@ function applyReportLanguageUI() {
   document.documentElement.lang=isZh?'zh-CN':'en';
   document.querySelectorAll('[data-zh]').forEach(n=>n.textContent=isZh?n.dataset.zh:n.dataset.en);
   drawPractice();
+  if(checkMode){const mode=checkMode;checkMode="";choosePracticalMode(mode)}
   const title=document.querySelector('#statusText.freeTitle');
   if(title)title.textContent=isZh?'自由录音':'Free recording';
   const dict = FULL_I18N[currentLang] || FULL_I18N.en;
@@ -580,9 +582,73 @@ function renderFour(r){
   show(4, dims?.register, t('换声初测','Register'), t('跨音区演唱或上行滑音即可检测换声断层与声区过渡。','Sing across registers to check passaggio continuity.'));
 }
 
+// 练习数据只使用本机有效音高片段，不把本次识别音域当作完整生理音域。
+function practicalMeasurements(report) {
+  const finite = Number.isFinite;
+  const validRange=report?.usable && finite(report.lowMidi) && finite(report.highMidi) && report.lowMidi>0 && report.highMidi>=report.lowMidi;
+  return { low:validRange?report.lowMidi:null, high:validRange?report.highMidi:null,
+    held:report?.usable&&finite(report.held)?report.held:null,
+    width:report?.usable&&finite(report.longWidth)?report.longWidth:null,
+    level:report?.usable&&finite(report.levelChange)?report.levelChange:null,
+    within:report?.comparable&&finite(report.within)?report.within:null, reference:report?.reference||'' };
+}
+function practicalRange(m) {
+  return m?.low!=null ? midiToNoteName(m.low).note+' – '+midiToNoteName(m.high).note : '—';
+}
+function updatePractical(report, audioBlob, clipTitle) {
+  const m=practicalMeasurements(report), t=trVF;
+  if(audioBlob) practicalTake=report.usable && clipTitle!=='__demo__' ? {blob:audioBlob, m, token:{}} : null;
+  elVF('vfRangeResult').textContent=practicalRange(m);
+  elVF('vfRangeSpan').textContent=m.low==null?t('有效音高不足','Not enough pitch data'):t('本次识别 '+Math.round(m.high-m.low)+' 个半音','Detected span '+Math.round(m.high-m.low)+' semitones');
+  elVF('vfHoldResult').textContent=m.held==null?'—':m.held.toFixed(1)+' s';
+  elVF('vfHoldVariation').textContent=m.width==null?t('试唱同一个音 3–5 秒','Hold one note for 3–5s'):t('音高波动 '+m.width+'¢','Pitch spread '+m.width+'¢')+(m.level==null?'':' · '+t('音量变化 ','Level change ')+(m.level>0?'+':'')+m.level+' dB');
+  const pin=elVF('vfComparePin'), retry=elVF('vfCompareRetry'), clear=elVF('vfCompareClear'), out=elVF('vfCompareResults');
+  pin.hidden=!!beforeTake;pin.disabled=!practicalTake || !report.usable;
+  retry.hidden=!beforeTake;clear.hidden=!beforeTake;elVF('vfCompareBeforeWrap').hidden=!beforeTake;
+  const after=beforeTake && practicalTake && practicalTake.token!==beforeTake.token ? practicalTake.m:null;
+  elVF('vfCompareStatus').textContent=!beforeTake?t('先将本次有效录音设为练前，再用相同的音、句子和麦克风距离复唱。','Set a valid before take, then repeat the same note or phrase at the same mic distance.'):after?t('两段原声可分别回听；数值仅供练习参考，不代表发声能力等级。','Listen to both takes; measurements are practice references, not vocal grades.'):t('练前已暂存于本页，复唱即可对比。刷新会清除对比。','Before take held in this tab. Repeat to compare; refresh clears the pair.');
+  out.hidden=!after;
+  out.replaceChildren();
+  if(after){
+    const old=beforeTake.m;
+    const rows=[[t('识别音域','Detected range'),practicalRange(old),practicalRange(after)],
+      [t('最长单音','Longest note'),old.held==null?'—':old.held.toFixed(1)+' s',after.held==null?'—':after.held.toFixed(1)+' s'],
+      [t('长音波动','Sustain spread'),old.width==null?'—':old.width+'¢',after.width==null?'—':after.width+'¢']];
+    if(old.reference===after.reference && old.within!=null && after.within!=null)rows.push([t('参考音达标率','Reference match'),old.within+'%',after.within+'%']);
+    for(const [label,a,b] of rows){const row=document.createElement('div');for(const value of [label,a,'→',b]){const cell=document.createElement('span');cell.textContent=value;row.append(cell)}out.append(row)}
+  }
+}
+function choosePracticalMode(mode) {
+  checkMode=checkMode===mode?'':mode;
+  const tips={range:trVF('从舒适低音轻柔唱到舒适高音；不用勉强极限。','Sing gently from comfortable low to high; do not force extremes.'),hold:trVF('选舒服的一个音，轻唱「啊」3–5 秒，正常换气即可。','Choose one comfortable pitch, sustain “ah” for 3–5 seconds, and breathe normally.'),compare:trVF('录一句清唱，报告中设为练前，再复唱同一句。','Record a phrase, set it as the before take, then sing the same phrase again.')};
+  const tip=elVF('vfCheckTip');tip.hidden=!checkMode;tip.textContent=tips[checkMode]||'';
+  elVF('vfAnalysisModes').querySelectorAll('[data-check]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.check===checkMode)));
+}
+function setupPractical() {
+  elVF('vfAnalysisModes').querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>choosePracticalMode(b.dataset.check));
+  const before=elVF('vfCompareBefore');
+  elVF('vfComparePin').onclick=()=>{
+    if(!practicalTake||!lastReport?.usable||isRecording)return;
+    beforeTake=practicalTake;
+    if(beforeUrl)URL.revokeObjectURL(beforeUrl);
+    before.src=beforeUrl=URL.createObjectURL(beforeTake.blob);
+    updatePractical(lastReport,null,'');
+  };
+  elVF('vfCompareClear').onclick=()=>{
+    before.pause();before.removeAttribute('src');before.load();
+    if(beforeUrl)URL.revokeObjectURL(beforeUrl);beforeUrl=null;beforeTake=null;
+    updatePractical(lastReport,null,'');
+  };
+  elVF('vfCompareRetry').onclick=()=>{before.pause();elVF('vfRetry').click()};
+  before.addEventListener('play',()=>els.reportAudioPlayer.pause());
+  els.reportAudioPlayer.addEventListener('play',()=>before.pause());
+  window.addEventListener('pagehide',()=>before.pause());
+}
+
 function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot = [], shouldScroll = true, louderPreview = null) {
   hasRenderedReport = true;
   lastReport = report;
+  updatePractical(report,audioBlob,clipTitle);
   if(shouldScroll) elVF('vDetails').open=false;
   renderFour(report);
   phoneLabels();
@@ -806,6 +872,7 @@ function failedCapture(err,phase){
 }
 let recWakeHeld = false;
 async function startRecording() {
+  elVF('vfCompareBefore')?.pause();els.reportAudioPlayer.pause();
   stopMicTest();elVF('vfTestResult').textContent='';
   let phase='input';
   if(els.recordBtn.disabled)return;
@@ -946,7 +1013,7 @@ function compactCloudClip(buf, rawBlob){
   // 优先直接发送原始压缩流（如 Chrome Opus 30s 仅 ~240KB），体积缩减 93%
   const rawType = String(rawBlob?.type || '').split(';')[0].trim().toLowerCase();
   const compactTypes = new Set(['audio/webm', 'audio/ogg', 'audio/opus', 'audio/mp4', 'audio/m4a', 'audio/mpeg', 'audio/mp3', 'audio/aac']);
-  if (rawBlob && rawBlob.size > 0 && rawBlob.size <= 1.2 * 1024 * 1024 && compactTypes.has(rawType)) {
+  if (rawBlob && rawBlob.size > 0 && rawBlob.size <= 1.2 * 1024 * 1024 && compactTypes.has(rawType) && Number.isFinite(buf.duration) && buf.duration <= 30 && buf.length / buf.sampleRate <= 30) {
     return { blob: rawBlob, mimeType: rawType };
   }
   // 回退方案：前端降采样编码为 16kHz 单声道 16-bit WAV（30s <= 960KB，完美匹配 Gemini 4 & Transcribe 1）
@@ -1023,6 +1090,8 @@ function practiceClip(buf){
 }
 elVF('vfAI').onclick=async()=>{
   if(!activeAudio||cloudJob||!lastReport?.usable)return;
+  // 每次发送前确认；取消时不读取 Base64、不发请求、不影响本机结果。
+  if(!window.confirm(trVF('AI 听诊会向云端服务（Gemini）发送本次录音前 30 秒以内的音频及声学测量数据。请确认已获得录音者同意。继续上传？','AI listening sends up to the first 30 seconds of audio and acoustic measurements to the cloud service (Gemini). Confirm that the recorded person has consented. Upload now?')))return;
   const task=cloudJob=new AbortController(),out=elVF('vfAIText'),button=elVF('vfAI'),wordBar=elVF('vfWordBar');
   const timer=setTimeout(()=>task.abort(),32000);
   button.disabled=true;
@@ -1320,7 +1389,7 @@ function switchMode(mode) {
     els.recordBtn.scrollIntoView({block:'center'});return false;
   }
   stopMicTest();
-  elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();
+  elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();elVF('vfCompareBefore')?.pause();
   stopHistoryAudio();
   window.scrollTo(0,0);
   if (mode !== 'tools' || location.hash) {
@@ -1565,6 +1634,7 @@ pianoCtrl = initPianoKeyboard({
 });
   setupPractice();
   setupPhone();
+  setupPractical();
   applyReportLanguageUI();
 
 // ======================== PWA 注册与一键桌面安装 ========================
@@ -1720,7 +1790,7 @@ function drawPractice(){
   const records=getDiagnosisHistory().filter(r=>r.measurementVersion===4);
   const points=records.filter(r=>Number.isFinite(r.overallScore)&&['最近半音','Nearest semitone'].includes(r.reference)).slice(0,10).reverse();
   const stats=elVF('vfStats');
-  stats.innerHTML='<strong>'+t('练习进度','Practice progress')+'</strong><p>'+t('连续 '+streak+' 天 · 累计打卡 '+days+' 天 · 已存片段 '+Math.round(records.reduce((n,a)=>n+(a.seconds||0),0))+' 秒','Streak '+streak+' days · '+days+' completed days · '+Math.round(records.reduce((n,a)=>n+(a.seconds||0),0))+'s saved')+'</p><p>'+t('最近 10 次自由唱 · ±25 音分达标率（从旧到新）','Last 10 free takes · within ±25 cents, oldest first')+'</p>'+
+  stats.innerHTML='<strong>'+t('练习进度','Practice progress')+'</strong><div class="vfProgressGrid">'+[[streak,t('连续天数','Day streak')],[days,t('累计打卡','Days completed')],[Math.round(records.reduce((n,a)=>n+(a.seconds||0),0)),t('已存秒数','Seconds saved')]].map(([value,label])=>'<div><b>'+value+'</b><span>'+label+'</span></div>').join('')+'</div><p class="vfProgressTrend">'+t('最近 10 次自由唱 · ±25 音分达标率（从旧到新）','Last 10 free takes · within ±25 cents, oldest first')+'</p>'+
     (points.length?'<div class="vfBars">'+points.map(r=>'<div><small>'+r.overallScore+'%</small><i style="height:'+Math.max(2,r.overallScore*.75)+'px"></i></div>').join('')+'</div>':t('开启本机保存后，完成自由唱即可查看趋势。','Enable local history and record a free take to see trends.'))+
     '<div class="vfFlex"><button>'+t('清除打卡','Reset check-ins')+'</button></div>';
   stats.querySelector('button').onclick=()=>{if(confirm(t('清除全部打卡？不删除录音。','Clear all check-ins? Recordings stay.'))){localStorage.removeItem('vfPracticeDays');drawPractice()}};
@@ -1737,7 +1807,7 @@ function setupPractice(){
   function interrupt(){
     if(isRecording)stopRecording();
     if(tunerActive)stopTuner();
-    elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();
+    elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();elVF('vfCompareBefore')?.pause();
     stopMicTest();
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
