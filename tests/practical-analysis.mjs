@@ -19,5 +19,17 @@ const measure=fn('practicalMeasurements','function practicalRange');
 assert.equal(measure({usable:false,lowMidi:60,highMidi:69,held:3}).low,null);
 const valid=measure({usable:true,lowMidi:60,highMidi:69,held:3.4,longWidth:0,levelChange:0,comparable:true,within:92,reference:'C3'});
 assert.deepEqual([valid.low,valid.high,valid.held,valid.width,valid.level,valid.within],[60,69,3.4,0,0,92]);
-for(const label of ['data-check="range"','data-check="hold"','data-check="compare"','id="vfCompareBefore"','id="vfCompareRetry"'])assert.ok(html.includes(label));
-console.log('Practical metrics, comparison controls, AI confirmation and 30-second cloud clip cap passed');
+for(const label of ['data-check="range"','data-check="hold"','id="vfTakeNumbers"','id="vfTakeSeek"'])assert.ok(html.includes(label));
+// 连续编号不重复，示例不占编号，旧录音回听与报告最新录音分离。
+const takeState=new Function('URL', app.slice(app.indexOf('function rememberNumberedTake('),app.indexOf('function syncTakeProgress('))+
+  ';let takeSerial=0,latestTakeId=null,lastAudioUrl=null,demoAudioUrl=null;const numberedTakes=[];let selected=null;function selectTake(id){selected=id}return {rememberNumberedTake,state:()=>({takeSerial,latestTakeId,lastAudioUrl,numberedTakes:[...numberedTakes],selected})}');
+let n=0,revoked=[];const st=takeState({createObjectURL:()=> 'blob:'+ (++n),revokeObjectURL:u=>revoked.push(u)});
+for(let i=1;i<=3;i++)st.rememberNumberedTake({},'take',null);
+assert.deepEqual(st.state().numberedTakes.map(t=>t.id),[1,2,3]);assert.equal(st.state().selected,3);
+st.rememberNumberedTake({},'__demo__',null);assert.equal(st.state().takeSerial,3);assert.equal(st.state().selected,null);
+st.rememberNumberedTake({},'take',null);assert.equal(st.state().selected,4);
+for(let i=5;i<=33;i++)st.rememberNumberedTake({},'take',null);
+assert.deepEqual(st.state().numberedTakes.map(t=>t.id),Array.from({length:30},(_,i)=>i+4));
+assert.equal(st.state().selected,33);assert.equal(st.state().takeSerial,33);assert.ok(revoked.includes('blob:1'));
+assert.ok(!html.includes('id="vfComparePin"')&&!html.includes('id="vfCompareRetry"'));
+console.log('Practical metrics, numbered takes, AI confirmation and 30-second cloud clip cap passed');

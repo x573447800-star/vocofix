@@ -29,10 +29,11 @@ const lookup=id=>nodes[id]??={classList:{
 },pause(){}};
 const routes=app.slice(app.indexOf('function switchMode('),app.indexOf("document.querySelectorAll('.nav-btn').forEach((btn) => {\n  btn.addEventListener",app.indexOf('function switchSubTool(')));
 const route=new Function('elVF',`
+ let playbackRequest=0;
  const isRecording=false,tunerActive=false,volocoCtrl=null,pianoCtrl=null,metroCtrl=null;
  const document={getElementById:elVF,querySelectorAll:()=>[]},els={reportAudioPlayer:elVF('player')};
  const location={pathname:'/',search:'',hash:''},window={scrollTo(){},history:{replaceState(a,b,url){location.hash=url.slice(1)}}};
- function stopHistoryAudio(){} function stopMicTest(){}
+ function stopHistoryAudio(){} function stopMicTest(){} function scrollSelectedTake(){}
  ${routes}
  return {switchMode,switchSubTool,location};
 `)(lookup);
@@ -67,15 +68,17 @@ const get=id=>elements[id]??={
   expanded:'false',getAttribute(){return this.expanded},
   setAttribute(key,v){this.expanded=v},addEventListener(){},scrollIntoView(){}
 };
-let replay=-1,takes=0;
-const goal={value:'auto'};
-const setup=new Function('elVF','goalSelect','els','seekAndPlayReportAudio','MutationObserver',
-  'const trVF=(a,b)=>a,guide=null,lastReport={issues:[{timestamp:"00:03",timestampSec:3}]};let isRecording=false;'+
+let replay=-1,paused=0;
+const goal={value:'auto'},player={src:'blob:take',paused:true,ended:false,addEventListener(){},pause(){this.paused=true;paused++}};
+const setup=new Function('elVF','goalSelect','els','playSelectedTake','syncTakeProgress','MutationObserver',
+  'const trVF=(a,b)=>a;let playbackRequest=0;const window={addEventListener(){}};function scrollSelectedTake(){};'+
   app.slice(app.indexOf('function phoneLabels()'),app.indexOf("window.addEventListener('hashchange'",app.indexOf('function phoneLabels()')))+
-  ';setupPhone();return {busy(){isRecording=true},phoneLabels}')(get,goal,{recordBtn:{click(){takes++}},statusText:{textContent:'',classList:{remove(){}}}},sec=>replay=sec,class{observe(){}});
+  ';setupPhone();return {phoneLabels}')(get,goal,{reportAudioPlayer:player,statusText:{textContent:'',classList:{remove(){}}}},sec=>replay=sec,()=>{},class{observe(){}});
 get('vfReplay').onclick();assert.equal(replay,0);
-get('vfRetry').onclick();setup.busy();get('vfRetry').onclick();assert.equal(takes,1);
-assert.equal(get('vfReplay').textContent,'▶ 完整回听');
+player.paused=false;get('vfReplay').onclick();assert.equal(paused,1);
+assert.equal(get('vfReplay').textContent,'▶ 原声回放');
+assert.ok(!html.includes('id="vfRetry"'));
+assert.ok(html.indexOf('id="vfActions"')<html.indexOf('id="vfReplay"')&&html.indexOf('id="vfReplay"')<html.indexOf('id="vfStatusRow"'));
 let source;
 const narrow={matches:true};
 const move=new Function('narrow','launcher','quick','direct',
@@ -84,7 +87,7 @@ const move=new Function('narrow','launcher','quick','direct',
 for(const mobile of [true,false,true]){
   narrow.matches=mobile;move();assert.equal(source,mobile?'actions':'lane');
 }
-console.log('Expanded phone controls, review, retry guard and responsive import tests passed');
+console.log('Phone playback, compact entry and responsive import tests passed');
 
 // v165：报告精简但保留核心评分和原声回听；独立棚录对齐控件保留。
 assert.ok(/id="vDetails" hidden style="display:none"/.test(html));
@@ -118,5 +121,5 @@ assert.ok(html.indexOf('id="vfBeatLauncher"') < html.indexOf('id="fxPlayBtn"'));
 assert.ok(html.indexOf('id="fxExportBtn"') < html.indexOf('id="vfStep2Title"'));
 assert.ok(html.indexOf('id="fxStatus"') < html.indexOf('id="vfStep2Title"'));
 assert.ok(html.indexOf('id="vfTracks"') < html.indexOf('id="vfAdvanced"'));
-assert.ok(app.includes('URL.createObjectURL(louderPreview || audioBlob)'));
+assert.ok(app.includes('URL.createObjectURL(louderPreview || blob)'));
 assert.ok(app.includes('saveDiagnosisHistory(report,audioBlob,clipTitle)'));

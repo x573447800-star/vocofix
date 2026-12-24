@@ -148,3 +148,13 @@ console.log('v168: every inhale adds exactly 0.5s; all note spacings and scale d
     assert.ok(html.includes('id="'+id+'"'),id+' retained');
   assert.ok(kb.includes('if (!drillScoreBar) return;'),'missing score bar safe');
 }
+
+// v175：实际页面固定往返，旧版单向偏好不再读取；四按钮同一行，键盘置顶。
+{
+ const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+ const kb=readFileSync(new URL('../public/piano-keyboard.js',import.meta.url),'utf8');
+ assert.ok(!html.includes('class="scale-dir-row"')&&!html.includes('data-dir="up"'));
+ assert.ok(kb.includes("const scaleDir = 'updown'")&&!kb.includes('vc_scale_dir'));
+ assert.ok(html.indexOf('id="pianoKeysContainer"')<html.indexOf('id="drillPatternTabs"'));
+ assert.match(html,/id="drillPatternTabs" class="grid grid-cols-4/);
+}
