@@ -114,7 +114,9 @@ assert.ok(html.includes('id="fxVocalImportBtn"') && html.includes('id="fxVocalUp
 assert.ok(!html.includes('id="fxVocalUpload" type="file" accept='));
 assert.ok(studio.includes("ensureAudioSession('play-and-record')"));
 assert.ok(studio.includes("vocalImportBtn?.addEventListener('click'"));
-assert.ok(html.indexOf('id="fxStatus"') < html.indexOf('id="fxPlayBtn"'));
+assert.ok(html.indexOf('id="vfBeatLauncher"') < html.indexOf('id="fxPlayBtn"'));
+assert.ok(html.indexOf('id="fxExportBtn"') < html.indexOf('id="vfStep2Title"'));
+assert.ok(html.indexOf('id="fxStatus"') < html.indexOf('id="vfStep2Title"'));
 assert.ok(html.indexOf('id="vfTracks"') < html.indexOf('id="vfAdvanced"'));
 assert.ok(app.includes('URL.createObjectURL(louderPreview || audioBlob)'));
 assert.ok(app.includes('saveDiagnosisHistory(report,audioBlob,clipTitle)'));

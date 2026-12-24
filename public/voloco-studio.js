@@ -1,6 +1,6 @@
 import { primeAudio, ensureAudioSession, getMic, makeRecorder, micHint, resumeMic, inspectInputTrack, holdWakeLock, releaseWakeLock, readOutputLatencySec, setMediaSession, clearMediaSession } from './mic.js?v=145';
 // VocalCheck — Vocal FX Studio（完整中英双语支持 + 伴奏跟唱 RTL 硬件延迟自动对齐）
-import { isZh } from './i18n.js?v=156';
+import { isZh } from './i18n.js?v=174';
 // 纯 Web Audio 真实棚录效果链：压缩 + EQ空气感 + 立体声空间混响 + 双轨加厚(Double/Chorus) + 伴奏叠录 + A/B干湿对比 + 离线WAV导出
 
 const PRESETS = {
@@ -972,7 +972,7 @@ export function initVolocoStudio() {
     try { playCtx?.close(); } catch {}
     playCtx = null;
     activeChain = null;
-    playBtn.textContent = isZh() ? '▶ 预览混音' : '▶ Preview Mix';
+    playBtn.textContent = isZh() ? '▶ 回听' : '▶ Playback';
   };
 
   const updateTrackButtons = () => {
@@ -1198,7 +1198,7 @@ export function initVolocoStudio() {
           for(let i=0;i<recorded.length;i+=4)peak=Math.max(peak,Math.abs(recorded[i]));
           statusEl.textContent=peak<0.001
             ? tr('录音音量很低，请检查麦克风权限和麦距，再试听或重录。','Recording is very quiet. Check microphone permission and distance.')
-            : (zh?'录制完成，点击预览混音试听。':'Ready to preview.') + syncNote;
+            : (zh?'录制完成，点击回听。':'Ready to preview.') + syncNote;
           updateTrackButtons();
         } catch {
           if(id===epoch) statusEl.textContent=zh?'录音无法读取，请再录一段。':'Recording could not be read. Try again.';
