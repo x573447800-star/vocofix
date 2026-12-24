@@ -647,7 +647,7 @@ export function initVolocoStudio() {
     for(const n of [applyBeat,speed,keyShift,setA,setB,cycle])n.disabled=isRec||transforming;
     showLoop();
     direct.disabled=isRec;quick.setAttribute('aria-disabled',String(isRec));
-    launcher.textContent=narrow.matches?tr('曲库与导入','Library & more'):beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
+    launcher.textContent=narrow.matches?tr('导入伴奏','Import backing'):beatBuffer?tr('伴奏库 / 更换','Library / Replace'):tr('导入伴奏 · 曲库','Import / Library');
     listen.textContent=isPlaying?tr('暂停','Pause'):tr('试听伴奏','Play beat');
     replace.textContent=tr('更换','Replace');
     seek.setAttribute('aria-label',tr('伴奏播放位置','Backing track position'));

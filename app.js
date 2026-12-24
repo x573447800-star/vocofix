@@ -11,7 +11,7 @@ import {
   openWarmupModalById,
   initMetronome,
 } from './suno-features.js?v=162';
-import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=166';
+import { initVolocoStudio, encodeWav } from './voloco-studio.js?v=171';
 import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=170';
 import { FULL_I18N } from './i18n.js?v=156';
 
