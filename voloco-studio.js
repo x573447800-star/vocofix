@@ -222,17 +222,21 @@ export function createStudioClockCapture(ctx, stream, beat, volume, onBeatStart 
   const merger = ctx.createChannelMerger(2);
   const processor = ctx.createScriptProcessor(4096, 2, 1);
   const mute = ctx.createGain(); mute.gain.value = 0;
-  const backingSrc = ctx.createBufferSource(); backingSrc.buffer = beat;
-  const backingGain = ctx.createGain(); backingGain.gain.value = volume;
-  const marker = ctx.createBufferSource();
-  marker.buffer = ctx.createBuffer(1, 128, ctx.sampleRate);
-  marker.buffer.getChannelData(0).fill(1);
+  const backingSrc = beat ? ctx.createBufferSource() : null;
+  const backingGain = beat ? ctx.createGain() : null;
+  const marker = beat ? ctx.createBufferSource() : null;
+  if (beat) {
+    backingSrc.buffer = beat; backingGain.gain.value = volume;
+    marker.buffer = ctx.createBuffer(1, 128, ctx.sampleRate);
+    marker.buffer.getChannelData(0).fill(1);
+  }
   // 脉冲只进入录音处理器，不进入可听扬声器，也不进入人声通道。
   input.connect(mono); mono.connect(merger, 0, 0);
-  marker.connect(merger, 0, 1); merger.connect(processor);
+  if (marker) marker.connect(merger, 0, 1);
+  merger.connect(processor);
   processor.connect(mute); mute.connect(ctx.destination);
-  backingSrc.connect(backingGain).connect(ctx.destination);
-  let chunks = [], frames = 0, markerAt = -1, scheduled = false;
+  if (backingSrc) backingSrc.connect(backingGain).connect(ctx.destination);
+  let chunks = [], frames = 0, markerAt = beat ? -1 : 0, scheduled = !beat, lastMeter = -1;
   const clean = () => {
     processor.onaudioprocess = null;
     for (const src of [backingSrc, marker]) { try { src.stop(); } catch {} }
@@ -241,7 +245,7 @@ export function createStudioClockCapture(ctx, stream, beat, volume, onBeatStart 
     }
   };
   const recorder = {
-    state: 'inactive', backingSrc, recordedBuffer: null, onstop: null, onerror: null,
+    state: 'inactive', backingSrc, recordedBuffer: null, onstop: null, onerror: null, onlevel: null,
     start() { this.state = 'recording'; },
     stop() {
       if (this.state !== 'recording') return;
@@ -277,6 +281,12 @@ export function createStudioClockCapture(ctx, stream, beat, volume, onBeatStart 
         if (pos >= 0) markerAt = frames + pos;
       }
       chunks.push(voice); frames += voice.length;
+      if (ctx.currentTime - lastMeter >= 0.25) {
+        lastMeter = ctx.currentTime;
+        let peak=0;
+        for(let i=0;i<voice.length;i+=4)peak=Math.max(peak,Math.abs(voice[i]));
+        recorder.onlevel?.(peak);
+      }
       // 等首个音频块已进入捕获，再安排伴奏和起点标记，防止前奏落在录音之前。
       if (!scheduled) {
         scheduled = true;
@@ -318,6 +328,27 @@ export function mixDuration(vocal, beat, settings) {
   return Math.max(vocalEnd, beat?.duration || 0);
 }
 
+// 分析回放专用增益：使用完整的已解码原声，峰值保护，原始 AudioBuffer 不修改。
+// 超长文件不额外分配大块 PCM，以避免手机内存压力；保留完整原文件回听。
+export function createLouderReportPreview(buffer, maxSamples=12000000) {
+  const n=buffer?.length||0, ch=buffer?.numberOfChannels||0;
+  if(n<1||ch<1||n*ch>maxSamples)return null;
+  let peak=0;
+  for(let c=0;c<ch;c++){
+    const src=buffer.getChannelData(c);
+    for(let i=0;i<n;i++)peak=Math.max(peak,Math.abs(src[i]));
+  }
+  if(!Number.isFinite(peak)||peak<1e-5)return null;
+  const gain=Math.max(1,Math.min(4,0.95/peak));
+  if(gain<1.05)return null;
+  const scaled=[];
+  for(let c=0;c<ch;c++){
+    const src=buffer.getChannelData(c), out=new Float32Array(n);
+    for(let i=0;i<n;i++)out[i]=src[i]*gain;
+    scaled.push(out);
+  }
+  return {gain,blob:encodeWav({length:n,sampleRate:buffer.sampleRate,numberOfChannels:ch,getChannelData:c=>scaled[c]})};
+}
 export function encodeWav(audioBuffer) {
   const numCh = audioBuffer.numberOfChannels;
   const sr = audioBuffer.sampleRate;
@@ -363,6 +394,7 @@ export function encodeWav(audioBuffer) {
 export function initVolocoStudio() {
   const recBtn = document.getElementById('fxRecordBtn');
   const vocalUpload = document.getElementById('fxVocalUpload');
+  const vocalImportBtn = document.getElementById('fxVocalImportBtn');
   const beatUpload = document.getElementById('fxBeatUpload');
   const playBtn = document.getElementById('fxPlayBtn');
   const abBtn = document.getElementById('fxAbBtn');
@@ -401,10 +433,27 @@ export function initVolocoStudio() {
   let vocalBuffer = null;
   let beatBuffer = null;
   let isRec = false, epoch = 0, customTake = false, exporting = false;
+  let recordStarting = false, processingTake = false, importingVocal = false;
+  const studioBusy = () => isRec || recordStarting || processingTake || importingVocal;
   async function decode(blob) {
+    let data;
+    try { data = await blob.arrayBuffer(); }
+    catch {
+      data = await new Promise((resolve,reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error || Error('read failed'));
+        reader.readAsArrayBuffer(blob);
+      });
+    }
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    try { return await ctx.decodeAudioData(await blob.arrayBuffer()); }
-    finally { await ctx.close(); }
+    try {
+      // 同时兼容旧 WebKit 回调式和现代 Promise 式解码。
+      return await new Promise((resolve,reject) => {
+        const result = ctx.decodeAudioData(data,resolve,reject);
+        if (result?.then) result.then(resolve,reject);
+      });
+    } finally { try { await ctx.close(); } catch {} }
   }
   let recStream = null;
   let mediaRec = null;
@@ -651,7 +700,7 @@ export function initVolocoStudio() {
     listen.textContent=isPlaying?tr('暂停','Pause'):tr('试听伴奏','Play beat');
     replace.textContent=tr('更换','Replace');
     seek.setAttribute('aria-label',tr('伴奏播放位置','Backing track position'));
-    for(const el of [launcher,listen,seek,replace])el.disabled=isRec;
+    for(const el of [launcher,listen,seek,replace])el.disabled=studioBusy();
     track.hidden=!beatBuffer;
   }
   new MutationObserver(()=>{labels();recentSongs(recent,3)}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
@@ -929,9 +978,12 @@ export function initVolocoStudio() {
   const updateTrackButtons = () => {
     const zh = isZh();
     labels();
-    playBtn.disabled = isRec || (!vocalBuffer && !beatBuffer);
+    const blocked = studioBusy();
+    recBtn.disabled = recordStarting || processingTake || importingVocal;
+    playBtn.disabled = blocked || (!vocalBuffer && !beatBuffer);
     exportBtn.disabled = exporting || playBtn.disabled;
-    for(const control of [vocalUpload,beatUpload,clearBeatBtn,clearVocalBtn]) control.disabled = isRec;
+    for(const control of [vocalUpload,vocalImportBtn,beatUpload,clearBeatBtn,clearVocalBtn]) if (control) control.disabled = blocked;
+    launcher.disabled = blocked;
     if (vocalBuffer) clearVocalBtn?.classList.remove('hidden');
     else {
       clearVocalBtn?.classList.add('hidden');
@@ -965,7 +1017,7 @@ export function initVolocoStudio() {
   });
 
   const startPlayback = async (onlyBeat=false, offset=0) => {
-    if(isRec)return;
+    if(studioBusy())return;
     const voice=onlyBeat?null:vocalBuffer;
     if(!onlyBeat||!beatBuffer||offset>=beatBuffer.duration-.01)offset=0;
     const zh = isZh();
@@ -1038,7 +1090,6 @@ export function initVolocoStudio() {
   });
 
   // 录制干声（如果导入了伴奏，会自动同步播放伴奏让你跟着唱！）
-  let processingTake=false;
   const mixHint=document.getElementById('vfMixHint');
   function finishTake(){
     if(isRec&&mediaRec?.state==='recording'){
@@ -1071,36 +1122,60 @@ export function initVolocoStudio() {
       finishTake();
       return;
     }
+    if (studioBusy()) return;
     const id=++epoch;
     stopPlayback();
-    recBtn.disabled=true;
+    recordStarting=true;
+    updateTrackButtons();
+    statusEl.textContent=tr('正在请求麦克风权限…','Requesting microphone access…');
     let phase="input";try {
-      if(beatBuffer){phase='audio';recBeatCtx=primeAudio(true);phase='input'}
+      // 即使没有伴奏，也先切换到边放边录的音频会话。
+      ensureAudioSession('play-and-record');
+      try { recBeatCtx=primeAudio(true); } catch { recBeatCtx=null; }
       const stream=await getMic(false);
       if(id!==epoch||document.hidden) { stream.getTracks().forEach(t=>t.stop());if(id===epoch)releaseMic();return; }
       recStream=stream;phase="encoder";
       const trackDiag = inspectInputTrack(stream, zh);
       let measuredRtlMs = 0;
       const chunks=[];
-      // 跟伴奏时用共同采样时钟；没有伴奏的清唱沿用原录音器。
-      let clockCapture = false;
-      if (beatBuffer) {
+      // 优先在权限打开后重建音频会话；若设备拒绝重新启动，保留先前已启动的上下文或退回原生录音器。
+      const initialCtx=recBeatCtx;
+      let freshCtx=null;
+      try {
         phase='audio';
-        // 麦克风权限到手后重建边放边录的音频引擎，避免 iOS 旧会话静音。
-        if (recBeatCtx) await recBeatCtx.close().catch(()=>{});
-        if(id!==epoch||document.hidden){stream.getTracks().forEach(t=>t.stop());if(id===epoch)releaseMic();return}
-        recBeatCtx=primeAudio(true);
-        await resumeMic(recBeatCtx);
-        if(id!==epoch||document.hidden){if(id===epoch)releaseMic();return}
-        measuredRtlMs = estimateStudioSyncMs(recBeatCtx, stream.getAudioTracks?.()[0]);
-        clockCapture = typeof recBeatCtx.createScriptProcessor === 'function';
+        freshCtx=primeAudio(true);
+        await resumeMic(freshCtx);
+        if(id!==epoch||document.hidden){try{await freshCtx.close()}catch{};stream.getTracks().forEach(t=>t.stop());if(id===epoch)releaseMic();return}
+        recBeatCtx=freshCtx;
+        if(initialCtx&&initialCtx!==freshCtx)initialCtx.close().catch(()=>{});
+      } catch {
+        if(freshCtx)freshCtx.close().catch(()=>{});
+        recBeatCtx=initialCtx;
+        try { if(recBeatCtx)await resumeMic(recBeatCtx); }
+        catch { recBeatCtx?.close().catch(()=>{});recBeatCtx=null; }
       }
+      if(id!==epoch||document.hidden){stream.getTracks().forEach(t=>t.stop());if(id===epoch)releaseMic();return}
+      if(beatBuffer&&!recBeatCtx)throw Object.assign(Error('Audio session unavailable'),{name:'Suspended'});
+      if(beatBuffer) measuredRtlMs=estimateStudioSyncMs(recBeatCtx,stream.getAudioTracks?.()[0]);
       phase='encoder';
-      const recorder=mediaRec=clockCapture
-        ? createStudioClockCapture(recBeatCtx, stream, beatBuffer, state.beatVol, at => follow(recBeatCtx, at))
-        : makeRecorder(stream);
-      if (clockCapture) recBeatSrc=recorder.backingSrc;
-      recorder.onerror=()=>{if(id===epoch){++epoch;releaseMic();recBtn.disabled=false;statusEl.textContent=tr('录音中断，请重试。','Recording interrupted. Retry.')}};
+      let recorder=null,clockCapture=false;
+      if(recBeatCtx && typeof recBeatCtx.createScriptProcessor==='function'){
+        try{
+          recorder=createStudioClockCapture(recBeatCtx,stream,beatBuffer,state.beatVol,at=>follow(recBeatCtx,at));
+          clockCapture=true;
+        }catch{}
+      }
+      if(!recorder)recorder=makeRecorder(stream);
+      mediaRec=recorder;
+      if (clockCapture) {
+        recBeatSrc=recorder.backingSrc;
+        recorder.onlevel=peak=>{
+          if(id!==epoch||!isRec)return;
+          const db=Math.max(-60,Math.round(20*Math.log10(Math.max(.001,peak))));
+          statusEl.textContent=tr('录音中 · 人声 '+db+' dB','Recording · voice '+db+' dB');
+        };
+      }
+      recorder.onerror=()=>{if(id===epoch){++epoch;recordStarting=false;processingTake=false;releaseMic();statusEl.textContent=tr('录音中断，请重试。','Recording interrupted. Retry.')}};
       recorder.ondataavailable=e=>{if(e.data.size) chunks.push(e.data);};
       recorder.onstop=async()=>{
         if(id!==epoch) return;
@@ -1118,11 +1193,16 @@ export function initVolocoStudio() {
           const syncNote = measuredRtlMs < 0
             ? (zh ? `（已自动补偿跟唱延迟 ${measuredRtlMs} ms，可微调滑块）` : ` (Auto latency offset ${measuredRtlMs} ms applied)`)
             : '';
-          statusEl.textContent=(zh?'录制完成，点击预览混音试听。':'Ready to preview.') + syncNote;
+          let peak=0;
+          const recorded=decoded.getChannelData(0);
+          for(let i=0;i<recorded.length;i+=4)peak=Math.max(peak,Math.abs(recorded[i]));
+          statusEl.textContent=peak<0.001
+            ? tr('录音音量很低，请检查麦克风权限和麦距，再试听或重录。','Recording is very quiet. Check microphone permission and distance.')
+            : (zh?'录制完成，点击预览混音试听。':'Ready to preview.') + syncNote;
           updateTrackButtons();
         } catch {
           if(id===epoch) statusEl.textContent=zh?'录音无法读取，请再录一段。':'Recording could not be read. Try again.';
-        } finally {processingTake=false;mixHint.textContent="";if(id===epoch) recBtn.disabled=false; }
+        } finally {processingTake=false;mixHint.textContent="";if(id===epoch)updateTrackButtons(); }
       };
       if(beatBuffer && !clockCapture) {
         phase='encoder';
@@ -1136,7 +1216,7 @@ export function initVolocoStudio() {
       studioWakeHeld = true;
       holdWakeLock();
       if (!clockCapture) { recBeatSrc?.start(); if(recBeatCtx)follow(recBeatCtx,recBeatCtx.currentTime); }
-      isRec=true;document.getElementById("vfMix").classList.add("busy");
+      recordStarting=false;isRec=true;document.getElementById("vfMix").classList.add("busy");
       updateTrackButtons();
       recBtn.textContent=zh?'■ 停止录制':'■ Stop recording';
       recBtn.classList.add('pulse-ring');
@@ -1144,19 +1224,27 @@ export function initVolocoStudio() {
       statusEl.textContent = trackDiag.warning ? `${baseRecMsg} ${trackDiag.warning}` : baseRecMsg;
     } catch(err) {
       if(id===epoch) {
+        recordStarting=false;
         releaseMic();
         statusEl.textContent=micHint(err,zh,phase);
       }
-    } finally { if(id===epoch) recBtn.disabled=false; }
+    } finally { if(id===epoch){recordStarting=false;updateTrackButtons()} }
   });
 
+  // 独立按钮直接打开文件选择器，不使用 audio/* 触发 iPhone 的媒体捕获入口。
+  vocalImportBtn?.addEventListener('click',()=>{
+    if(studioBusy())return;
+    vocalUpload.value='';
+    vocalUpload.click();
+  });
   for(const input of [vocalUpload]) {
     input.addEventListener('change',async()=>{
       const file=input.files?.[0];
-      if(!file || isRec) return;
+      if(!file || studioBusy()) return;
       input.value='';
       stopPlayback();
-      const id=epoch;
+      const id=++epoch;
+      importingVocal=true;updateTrackButtons();
       statusEl.textContent=isZh()?'正在读取音频…':'Loading audio…';
       try {
         const audio=await decode(file);
@@ -1168,7 +1256,9 @@ export function initVolocoStudio() {
         updateTrackButtons();
         statusEl.textContent=isZh()?'音轨已就绪':'Track ready';
       } catch {
-        if(id===epoch) statusEl.textContent=isZh()?'无法读取该文件，请尝试 WAV 或 MP3。':'Try a WAV or MP3 file.';
+        if(id===epoch) statusEl.textContent=tr('文件未能读取，请从「文件」中选择已下载的 WAV、MP3 或 M4A。原人声保留。','Unable to read file. Choose a downloaded WAV, MP3 or M4A. Previous take kept.');
+      } finally {
+        if(id===epoch){importingVocal=false;updateTrackButtons()}
       }
     });
   }
@@ -1233,13 +1323,14 @@ export function initVolocoStudio() {
     recBtn.disabled=false;
   });
   applyPreset('pop');
+  updateTrackButtons();
 
   return {
     async loadExternalVocal(blob, label = '') {
-      if (!blob || customTake || isRec) return;
+      if (!blob || customTake || studioBusy()) return;
       try {
         const audio=await decode(blob);
-        if(customTake || isRec) return;
+        if(customTake || studioBusy()) return;
         vocalBuffer=audio;
         setVocalSyncMs(0, false);
         if (vocalNameEl) {
@@ -1249,12 +1340,13 @@ export function initVolocoStudio() {
       } catch {}
     },
     protectCapture(){
-      if(!processingTake&&!isRec)return false;
-      mixHint.textContent=processingTake?tr('请等待录音处理完成。','Finishing this take. Please wait.'):tr('请先停止录制，保留本次人声后再切换。','Stop recording to keep this take before leaving.');
+      if(!processingTake&&!isRec&&!recordStarting&&!importingVocal)return false;
+      mixHint.textContent=(processingTake||recordStarting||importingVocal)?tr('请等待当前录音或导入处理完成。','Please wait for capture or import to finish.'):tr('请先停止录制，保留本次人声后再切换。','Stop recording to keep this take before leaving.');
       recBtn.scrollIntoView({block:'center'});return true;
     },
     stopAll() {
       epoch++;
+      importingVocal=false;recordStarting=false;processingTake=false;
       if(picker.open)picker.close();
       stopPlayback();
       if(isRec||recStream||recBeatCtx) {
