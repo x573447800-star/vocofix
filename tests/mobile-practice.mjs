@@ -70,7 +70,7 @@ let replay=-1,takes=0;
 const goal={value:'auto'};
 const setup=new Function('elVF','goalSelect','els','seekAndPlayReportAudio','MutationObserver',
   'const trVF=(a,b)=>a,guide=null,lastReport={issues:[{timestamp:"00:03",timestampSec:3}]};let isRecording=false;'+
-  app.slice(app.indexOf('function phoneLabels()'),app.indexOf('// Keep the free recording'))+
+  app.slice(app.indexOf('function phoneLabels()'),app.indexOf("window.addEventListener('hashchange'",app.indexOf('function phoneLabels()')))+
   ';setupPhone();return {busy(){isRecording=true},phoneLabels}')(get,goal,{recordBtn:{click(){takes++}},statusText:{textContent:'',classList:{remove(){}}}},sec=>replay=sec,class{observe(){}});
 get('vfReplay').onclick();assert.equal(replay,0);
 get('vfRetry').onclick();setup.busy();get('vfRetry').onclick();assert.equal(takes,1);
@@ -90,3 +90,15 @@ assert.ok(/id="vDetails" hidden style="display:none"/.test(html));
 assert.ok(!read('check30.js').includes('id="detailPanel"'));
 assert.ok(read('check30.js').includes('id="summaryCards"') && read('check30.js').includes('id="listen"'));
 assert.ok(html.includes('id="fxVocalSync" type="range" min="-1000" max="300"'));
+
+// v169：分析主界面没有60秒检测入口，原背景、核心操作和旧课堂二维码保留。
+assert.ok(html.includes('id="vfAnalysisHero"') && html.includes('src="./voice-stage.jpg"'));
+assert.ok(html.includes('id="analysisHeading"') && html.includes('发现你的声音问题'));
+assert.ok(!html.includes('id="vfCheck30"') && !html.includes('id="vfCheckDialog"'));
+assert.ok(!app.includes('openVoiceCheck') && !app.includes('mountVoiceCheck'));
+assert.ok(html.indexOf('id="vfActions"') < html.indexOf('id="vfStatusRow"'));
+assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"'));
+assert.ok(html.includes('id="silkWaveCanvas"') && html.includes('id="timerDisplay"') && html.includes('id="vfReplay"'));
+assert.ok(css.includes('#diagPanel:has(#vfCapture.busy) #vfAnalysisHero{display:none}'));
+assert.ok(read('check30.html').includes('check30.js?v=165'));
+console.log('v169: analysis hero, primary actions, recording/report UI and legacy QR verified');
