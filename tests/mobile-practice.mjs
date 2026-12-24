@@ -102,3 +102,8 @@ assert.ok(html.includes('id="silkWaveCanvas"') && html.includes('id="timerDispla
 assert.ok(css.includes('#diagPanel:has(#vfCapture.busy) #vfAnalysisHero{display:none}'));
 assert.ok(read('check30.html').includes('check30.js?v=165'));
 console.log('v169: analysis hero, primary actions, recording/report UI and legacy QR verified');
+
+// v171：移动端按钮简化为“导入伴奏”，仍调用原伴奏库功能，桌面标签保持。
+assert.ok(studio.includes("narrow.matches?tr('导入伴奏','Import backing'):beatBuffer?tr('伴奏库 / 更换','Library / Replace')"));
+assert.ok(!studio.includes('曲库与导入'));
+assert.ok(html.includes('id="vfBeatLauncher" disabled class="vfGhost">导入伴奏'));
