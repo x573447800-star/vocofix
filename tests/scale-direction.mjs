@@ -138,3 +138,13 @@ for (const bpm of [60,100,200,360]) for (const direction of ['up','down','updown
   assert.equal(count,direction==='updown'?5:3);
 }
 console.log('v168: every inhale adds exactly 0.5s; all note spacings and scale directions unchanged');
+
+// v172：移除曲型与起终调之间的数字谱条，保留所有选择控件。
+{
+  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  const kb=readFileSync(new URL('../public/piano-keyboard.js',import.meta.url),'utf8');
+  assert.ok(!html.includes('id="drillScoreBar"'));
+  for(const id of ['drillPatternTabs','vocalScaleStartKey','vocalScaleEndKey','vocalScaleBpm','pianoScaleBtn','pianoKeysContainer'])
+    assert.ok(html.includes('id="'+id+'"'),id+' retained');
+  assert.ok(kb.includes('if (!drillScoreBar) return;'),'missing score bar safe');
+}
