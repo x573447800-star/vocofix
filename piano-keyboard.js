@@ -11,15 +11,17 @@ const IS_BLACK = [false, true, false, true, false, false, true, false, true, fal
 
 // 4 款专业声乐钢琴音色预设（键盘 & 练声曲双向联动）
 export const PIANO_TONES = [
-  { id:'grand', nameZh:'钢琴', nameEn:'Piano', tagZh:'真实采样', tagEn:'Real samples', usesSample:true },
+  { id:'grand', nameZh:'舞台电钢（模拟）', nameEn:'Stage electric piano (modeled)', tagZh:'明亮电钢 · 模拟音色', tagEn:'Bright modeled electric piano', usesSample:false },
   { id:'guitar', nameZh:'吉他', nameEn:'Guitar', tagZh:'模拟拨弦', tagEn:'Modeled plucked strings', usesSample:false },
   { id:'ukulele', nameZh:'尤克里里', nameEn:'Ukulele', tagZh:'模拟尼龙弦', tagEn:'Modeled nylon strings', usesSample:false },
   { id:'violin', nameZh:'小提琴', nameEn:'Violin', tagZh:'模拟弓弦', tagEn:'Modeled bowed string', usesSample:false },
   { id:'epiano', nameZh:'电钢琴', nameEn:'Electric piano', tagZh:'模拟电钢', tagEn:'Modeled electric piano', usesSample:false },
 ];
 // 保留旧音色的内部 DSP 兼容；旧 felt/bright 偏好迁移为钢琴。
-const VALID_TONE_IDS = new Set([...PIANO_TONES.map(t=>t.id),'felt','bright']);
+const VALID_TONE_IDS = new Set([...PIANO_TONES.map(t=>t.id),'felt','bright','stage']);
 const SAMPLE_TONES = new Set(['grand','felt','bright']);
+// 兼容旧选择编号：原钢琴入口播放舞台电钢，原采样 DSP 保留给旧调用和测试。
+export const playbackTone=tone=>tone==='grand'?'stage':tone;
 function loadSavedTone() {
   try {
     const saved = globalThis.localStorage?.getItem('vc_piano_tone');
@@ -283,7 +285,8 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
   }
 
   // 1. 温暖电钢（经典 Rhodes 音叉物理建模：0 延迟、不依赖采样，自带清脆音栓钟声 + 柔和立体声摇摆）
-  if (safeTone === 'epiano') {
+  if (safeTone === 'epiano' || safeTone === 'stage') {
+    const stage = safeTone === 'stage';
     const length = Math.max(64, Math.ceil(rate * Math.min(2.8, Math.max(0.35, duration))));
     const left = new Float32Array(length);
     const right = new Float32Array(length);
@@ -291,11 +294,11 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
     const bellMult = freq < 420 ? 7 : freq < 840 ? 5 : 3;
     const wBell = bellMult * freq < rate * 0.44 ? w1 * bellMult : 0;
     const wTrem = (2 * Math.PI * 4.6) / rate;
-    const tremDepth = mobile ? 0.075 : 0.15;
-    const attack = Math.max(1, 0.0055 * rate);
+    const tremDepth = stage ? (mobile ? 0.028 : 0.045) : (mobile ? 0.075 : 0.15);
+    const attack = Math.max(1, (stage ? 0.009 : 0.0055) * rate);
     const fade = Math.max(1, Math.min(0.45, duration * 0.30) * rate);
-    const bodyDecay = Math.exp(-(duration > 1.8 ? 1.15 : 1.75) / rate);
-    const harm2Decay = Math.exp(-2.35 / rate);
+    const bodyDecay = Math.exp(-(stage ? (duration > 1.8 ? 0.78 : 1.04) : (duration > 1.8 ? 1.15 : 1.75)) / rate);
+    const harm2Decay = Math.exp(-(stage ? 1.55 : 2.35) / rate);
     const bellDecay = Math.exp(-18.5 / rate);
 
     let env1 = 1;
@@ -305,12 +308,14 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
 
     for (let i = 0; i < length; i++) {
       const ph = w1 * i;
-      const body = Math.sin(ph) + 0.27 * env2 * Math.sin(2 * ph) + 0.075 * env2 * env2 * Math.sin(3 * ph);
-      const bell = wBell > 0 ? 0.23 * envBell * Math.sin(wBell * i) : 0;
+      const body = Math.sin(ph)
+        + (2*freq<rate*.44 ? (stage ? .40 : .27)*env2*Math.sin(2*ph) : 0)
+        + (3*freq<rate*.44 ? (stage ? .12 : .075)*env2*env2*Math.sin(3*ph) : 0);
+      const bell = wBell > 0 ? (stage ? 0.18 : 0.23) * envBell * Math.sin(wBell * i) : 0;
       const edge = Math.min(i / attack, (length - 1 - i) / fade);
       const win = edge >= 1 ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * edge);
       // 模拟电子管温暖软饱和
-      const mono = Math.tanh((body + bell) * env1 * 1.08) * win;
+      const mono = Math.tanh((body + bell) * env1 * (stage ? 0.83 : 1.08)) * win;
       const trem = Math.sin(wTrem * i) * tremDepth;
       const l = mono * (1 + trem);
       const r = mono * (1 - trem);
@@ -322,7 +327,7 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
       envBell *= bellDecay;
     }
 
-    const scale = (mobile ? 0.62 : 0.47) / Math.max(0.0001, peak);
+    const scale = (stage ? (mobile ? .73 : .57) : (mobile ? .62 : .47)) / Math.max(0.0001, peak);
     const remaining = new Float32Array(Math.ceil(length / 256));
     let bound = 0;
     for (let i = length - 1; i >= 0; i--) {
@@ -489,7 +494,7 @@ export function prepareLouderManualPCM(pcm) {
   return {left,right,remaining};
 }
 function keySample(ctx, bus, midi, duration, tone = activePianoTone) {
-  const safeTone = VALID_TONE_IDS.has(tone) ? tone : 'grand';
+  const safeTone = playbackTone(VALID_TONE_IDS.has(tone) ? tone : 'grand');
   const useSample = SAMPLE_TONES.has(safeTone) && grandBank && midi >= 36 && midi <= 96;
   const durKey = Number(duration).toFixed(2);
   const id = `${safeTone}/${useSample ? 's' : 'b'}/${midi}/${durKey}`;
@@ -587,7 +592,7 @@ export function playManualKey(ctx, midi, duration, sustain = false, tone = activ
     : bus.from + (bus.to - bus.from) * ((now - bus.t0) / Math.max(1e-6, bus.t1 - bus.t0));
   const gain = bus.output.gain;
   gain.cancelScheduledValues(now);
-  gain.linearRampToValueAtTime(level, now);
+  gain.setValueAtTime(level, now);
   const end = target > level ? now + 0.045 : start;
   gain.linearRampToValueAtTime(target, end);
   Object.assign(bus, { from: level, to: target, t0: now, t1: end });
@@ -604,7 +609,7 @@ export function playManualKey(ctx, midi, duration, sustain = false, tone = activ
 
 // 【练声曲】双时钟硬件前瞻排程同步接入所选真钢琴/电钢音色（零抖动、零削波、暂停 25ms 丝滑静音）
 function scheduleScaleVoice(ctx, stdMidi, startAt, holdSec = 1.1, chord = false, activeVoices = null, sustain = true) {
-  const safeTone = activePianoTone;
+  const safeTone = playbackTone(activePianoTone);
   const canUseRichEngine = !SAMPLE_TONES.has(safeTone) || (grandBank && stdMidi >= 36 && stdMidi <= 96);
   if (!canUseRichEngine) {
     scheduleFallbackVoice(ctx, stdMidi, startAt, holdSec, chord, activeVoices, safeTone);
@@ -621,7 +626,9 @@ function scheduleScaleVoice(ctx, stdMidi, startAt, holdSec = 1.1, chord = false,
   const gate = ctx.createGain();
   source.buffer = buffer;
 
-  const baseLevel = chord ? (mobilePlayback ? 0.62 : 0.56) : (mobilePlayback ? 0.96 : 0.88);
+  const stage = safeTone==='stage';
+  const baseLevel = stage ? (chord ? (mobilePlayback ? .70 : .64) : (mobilePlayback ? 1.25 : 1.12))
+    : (chord ? (mobilePlayback ? 0.62 : 0.56) : (mobilePlayback ? 0.96 : 0.88));
   const releaseAt = start + Math.max(0.16, holdSec);
   gate.gain.setValueAtTime(baseLevel, start);
   gate.gain.setValueAtTime(baseLevel, releaseAt);
@@ -1042,9 +1049,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     }
   });
 
-  window.addEventListener('online', () => { if (!grandBank) prepareGrand(); });
+  window.addEventListener('online', () => { if (getToneMeta(activePianoTone).usesSample&&!grandBank) prepareGrand(); });
   // 钢琴采样延后到首屏画好、手机空闲时再解码；用户提前点击任何地方则立即开始
-  const kickGrand = () => { if (!grandBank && grandLoadState !== 'loading') prepareGrand(); };
+  const kickGrand = () => { if (getToneMeta(activePianoTone).usesSample&&!grandBank && grandLoadState !== 'loading') prepareGrand(); };
   document.addEventListener('pointerdown', kickGrand, { once: true, capture: true });
   if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(kickGrand, { timeout: 1500 });
   else setTimeout(kickGrand, 1200);

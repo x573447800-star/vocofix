@@ -985,8 +985,8 @@ html:has(#diagPanel:not(.hidden)):not(:has(#vfCapture.busy)) #vfBackgroundBtn{di
  .vfBgSheet{padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
  #vfBackgroundGrid button{max-height:29dvh}
  /* 初始录音按钮固定于真实底栏上方，不依赖内容滚动或 100vh 高度。 */
- html:has(#diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy))) body{min-height:100dvh}
- html:has(#diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy))) #workArea main{padding-bottom:0}
+ html:has(#diagPanel:not(.hidden)):has(#reportSection.hidden):not(:has(#vfCapture.busy)) body{min-height:100dvh}
+ html:has(#diagPanel:not(.hidden)):has(#reportSection.hidden):not(:has(#vfCapture.busy)) #workArea main{padding-bottom:0}
  #diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy)){min-height:0;padding-bottom:0}
  html:has(#diagPanel:not(.hidden)) #workArea #diagPanel:has(#reportSection.hidden) #vfCapture:not(.busy){
    position:fixed;z-index:12;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));
@@ -1029,7 +1029,7 @@ html:has(#diagPanel:not(.hidden)):not(:has(#vfCapture.busy)) #vfBackgroundBtn{di
 /* 六张背景可左右滑动，右上角仍可直接选图。 */
 #vfBackgroundDots{display:none}
 @media(max-width:900px),(hover:none){
- html:has(#diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy))) #workArea{touch-action:pan-y pinch-zoom}
+ html:has(#diagPanel:not(.hidden)):has(#reportSection.hidden):not(:has(#vfCapture.busy)) #workArea{touch-action:pan-y pinch-zoom}
  #diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy)) #vfBackgroundDots{
   display:flex;position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(max(var(--vf-measured-dock,64px),var(--dock,64px)) + 83px);
   align-items:center;justify-content:center;gap:6px;pointer-events:none
@@ -1037,3 +1037,13 @@ html:has(#diagPanel:not(.hidden)):not(:has(#vfCapture.busy)) #vfBackgroundBtn{di
  #vfBackgroundDots i{width:5px;height:5px;border-radius:50%;background:#ffffff55}
  #vfBackgroundDots i.active{background:#ff9469;width:14px;border-radius:4px;box-shadow:0 1px 5px #0004}
 }
+
+
+/* v184：报告右上角关闭；下拉从顶部触发，收起后回到原本的极简背景。 */
+#vfReportClose{display:none;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:50%;background:#ffffff17;color:var(--text-main)}
+#vfReportClose svg{width:23px;height:23px;display:block}
+html:has(#diagPanel:not(.hidden)):has(#reportSection:not(.hidden)):not(:has(#vfCapture.busy)) #vfReportClose{display:inline-flex}
+html:has(#diagPanel:not(.hidden)):has(#reportSection:not(.hidden)):not(:has(#vfCapture.busy)) :is(#themeToggleBtn,#vfBackgroundBtn){display:none}
+#diagPanel:has(#reportSection.hidden) #reportAudioWrap{display:none!important}
+#vfLastReportOpen{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:12px 16px;border:1px solid var(--border-soft);border-radius:14px;background:var(--bg-card);color:var(--text-main);font-size:14px;font-weight:650}
+#vfLastReportOpen span:last-child{font-size:22px;color:var(--mint)}

@@ -12,7 +12,7 @@ import {
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
 } from './suno-features.js?v=181';
 import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=181';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=181';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=184';
 import { FULL_I18N } from './i18n.js?v=174';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -231,7 +231,7 @@ function applyReportLanguageUI() {
   renderHistoryList();
   if (pianoCtrl) pianoCtrl.syncLang();
   if (metroCtrl) metroCtrl.syncLang();
-  if (hasRenderedReport && lastMetrics) {
+  if (hasRenderedReport && lastMetrics && !els.reportSection.classList.contains('hidden')) {
     resetAI();const refreshed=localCoach();
     const tailRow = (refreshed.rows || []).at(-1);
     if (!isRecording && els.liveNote) els.liveNote.textContent = tailRow ? midiToNoteName(tailRow.mid).note : '—';
@@ -689,6 +689,7 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   lastPitchHistory = historySnapshot.slice();
 
   els.reportSection.classList.remove('hidden');
+  elVF('vfLastReportOpen').hidden=false;
   const tail = (report.rows || []).at(-1);
   if(!isRecording)els.liveCents.textContent=tail?.cents==null?'—':(tail.cents>0?'+':'')+tail.cents+'¢';
   els.engineBadge.textContent=trVF('本机 · ','Local · ')+report.reference;
@@ -864,7 +865,7 @@ function referenceMidi() {
 }
 function refreshReport(){
   phoneLabels();
-  resetAI();if(lastMetrics)renderReport(localCoach(),null,'__demo__',lastPitchHistory,false);
+  resetAI();if(lastMetrics&&!els.reportSection.classList.contains('hidden'))renderReport(localCoach(),null,'__demo__',lastPitchHistory,false);
 }
 // ======================== 录音分析 ========================
 let mediaStream = null;
@@ -1940,7 +1941,53 @@ function phoneLabels(){
   elVF('vfReplay').disabled=!els.reportAudioPlayer?.src;
 }
 
+// 关闭仅收起结果视图，保留本次会话的编号原声和最后报告；历史保存开关不变。
+function dismissReport(){
+  if(isRecording||els.recordBtn.disabled||els.reportSection.classList.contains('hidden')||elVF('diagPanel').classList.contains('hidden'))return false;
+  ++playbackRequest;
+  els.reportAudioPlayer.pause();
+  if(cloudJob){cloudJob.abort();cloudJob=null;elVF('vfAI').disabled=false;}
+  els.reportSection.classList.add('hidden');
+  els.statusText.textContent=trVF('自由录音','Free recording');
+  els.statusText.classList.add('freeTitle');
+  window.scrollTo(0,0);
+  return true;
+}
+function setupReportDismiss(){
+  elVF('vfReportClose').onclick=dismissReport;
+  elVF('vfLastReportOpen').onclick=()=>{
+    if(!lastReport||isRecording||els.recordBtn.disabled)return;
+    if(switchMode('diag')===false)return;
+    renderReport(lastReport,null,'__demo__',lastPitchHistory,false);
+    window.scrollTo(0,0);
+  };
+  let pull=null;
+  const area=elVF('workArea');
+  const eligible=()=>!isRecording&&!els.recordBtn.disabled&&!els.reportSection.classList.contains('hidden')&&!elVF('diagPanel').classList.contains('hidden');
+  area.addEventListener('touchstart',e=>{
+    pull=null;
+    if(!eligible()||window.scrollY>8||e.touches.length!==1||e.target.closest('button,label,input,select,a,textarea,dialog,audio'))return;
+    const t=e.touches[0];
+    pull={id:t.identifier,x:t.clientX,y:t.clientY,time:performance.now()};
+  },{passive:true});
+  area.addEventListener('touchmove',e=>{
+    if(!pull||!eligible()||e.touches.length!==1){pull=null;return}
+    const t=e.touches[0],dx=t.clientX-pull.x,dy=t.clientY-pull.y;
+    if(dy< -10||Math.abs(dx)>20&&Math.abs(dx)>Math.abs(dy)){pull=null;return}
+    // 只拦截从顶部明确往下拉的关闭手势，普通滚动、回听及其他页面保持原样。
+    if(dy>14&&dy>Math.abs(dx)*1.4&&e.cancelable)e.preventDefault();
+  },{passive:false});
+  area.addEventListener('touchcancel',()=>{pull=null},{passive:true});
+  area.addEventListener('touchend',e=>{
+    const g=pull;pull=null;
+    if(!g||!eligible()||e.touches.length||performance.now()-g.time>1500)return;
+    const t=Array.from(e.changedTouches).find(t=>t.identifier===g.id);if(!t)return;
+    const dy=t.clientY-g.y,dx=t.clientX-g.x;
+    if(dy>=72&&dy>Math.abs(dx)*1.4)dismissReport();
+  },{passive:true});
+}
 function setupPhone(){
+  setupReportDismiss();
   new MutationObserver(()=>{
     if(!['自由录音','Free recording'].includes(els.statusText.textContent))els.statusText.classList.remove('freeTitle');
   }).observe(els.statusText,{childList:true});
