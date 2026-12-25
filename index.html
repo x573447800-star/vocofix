@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="180" lang="zh-CN" class="dark">
+<html data-build="181" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,11 +12,11 @@
   <meta id="metaThemeColor" name="theme-color" content="#101011" />
   <link rel="manifest" href="./manifest.json?v=152" />
   <link rel="preload" as="image" href="./stage-grand.jpg">
-  <link rel="modulepreload" href="./app.js?v=180">
-  <link rel="modulepreload" href="./piano-keyboard.js?v=178">
+  <link rel="modulepreload" href="./app.js?v=181">
+  <link rel="modulepreload" href="./piano-keyboard.js?v=181">
   <link rel="modulepreload" href="./i18n.js?v=174">
-  <link rel="modulepreload" href="./suno-features.js?v=179">
-  <link rel="modulepreload" href="./voloco-studio.js?v=180">
+  <link rel="modulepreload" href="./suno-features.js?v=181">
+  <link rel="modulepreload" href="./voloco-studio.js?v=181">
   <link rel="modulepreload" href="./coach-engine.js?v=146">
   <link rel="modulepreload" href="./yin-pitch.js?v=145">
   <link rel="modulepreload" href="./mic.js?v=178">
@@ -530,7 +530,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=180"></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=181"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -558,7 +558,6 @@
         </button>
         <div class="flex items-center gap-2 sm:gap-3">
           <button id="headerCtaBtn" type="button" data-i18n="header_trial" class="px-3 py-1.5 rounded-full bg-[#61EFCA]/12 hover:bg-[#61EFCA]/22 border border-[#61EFCA]/30 text-[#61EFCA] text-xs font-semibold transition cursor-pointer whitespace-nowrap">候补登记</button>
-          <button id="recoverAudioBtn" type="button" hidden class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-full border text-xs font-semibold" data-zh="恢复声音" data-en="Restore sound">恢复声音</button>
           <button id="installAppBtn" type="button" title="安装到手机/电脑桌面 App" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span id="installLabel">安装</span>
@@ -580,24 +579,60 @@
 
   <aside id="rail">
       <nav class="main-nav" id="primaryNav" aria-label="VocoFix">
-        <button id="tabToolsBtn" aria-current="page" data-view="tools" class="nav-btn top-tab top-tab-active inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v8M12 5v8M16 5v8"/><path d="M9.5 19v-6M14.5 19v-6"/></svg>
-          <svg aria-hidden="true" class="vf-dock-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="23" height="19" rx="4"/><path d="M10.2 15v8M17.8 15v8" stroke-width="1.65"/><g stroke="none" fill="currentColor" class="vf-accent"><rect x="8" y="4.5" width="4.4" height="11.8" rx="1.4"/><rect x="15.6" y="4.5" width="4.4" height="11.8" rx="1.4"/></g></svg>
-          <span data-i18n="nav_tools">练声工具</span>
-        </button>
         <button id="tabDiagBtn" data-view="diag" class="nav-btn top-tab inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
-          <svg aria-hidden="true" class="vf-dock-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v6M8.5 6.5v15M14 3v22M19.5 8v12M25 11.5v5" stroke-width="3" /><path class="vf-accent" d="M14 3v22M19.5 8v12" stroke-width="3"/></svg>
+          <svg aria-hidden="true" class="vf-dock-icon vf-dock-3d" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="none" stroke-linecap="round" stroke-linejoin="round"><defs>
+  <linearGradient id="dock3D-diag-front" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="var(--dock3d-hi)"/><stop offset=".48" stop-color="var(--dock3d-mid)"/><stop offset="1" stop-color="var(--dock3d-low)"/></linearGradient>
+  <linearGradient id="dock3D-diag-side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--dock3d-low)"/><stop offset="1" stop-color="var(--dock3d-depth)"/></linearGradient>
+  <linearGradient id="dock3D-diag-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ </defs><rect x="4.0" y="12.2" width="3.8" height="8" rx="1.9" fill="url(#dock3D-diag-side)"/><rect x="2.8" y="11.0" width="3.8" height="8" rx="1.9" fill="url(#dock3D-diag-front)"/><rect x="3.4499999999999997" y="11.75" width=".9" height="5" rx=".45" fill="url(#dock3D-diag-shine)"/><rect x="8.7" y="7.8" width="3.8" height="16.8" rx="1.9" fill="url(#dock3D-diag-side)"/><rect x="7.5" y="6.6" width="3.8" height="16.8" rx="1.9" fill="url(#dock3D-diag-front)"/><rect x="8.15" y="7.35" width=".9" height="13.8" rx=".45" fill="url(#dock3D-diag-shine)"/><rect x="13.399999999999999" y="3.9000000000000004" width="3.8" height="24.6" rx="1.9" fill="url(#dock3D-diag-side)"/><rect x="12.2" y="2.7" width="3.8" height="24.6" rx="1.9" fill="url(#dock3D-diag-front)"/><rect x="12.85" y="3.45" width=".9" height="21.6" rx=".45" fill="url(#dock3D-diag-shine)"/><rect x="18.099999999999998" y="8.6" width="3.8" height="15.2" rx="1.9" fill="url(#dock3D-diag-side)"/><rect x="16.9" y="7.4" width="3.8" height="15.2" rx="1.9" fill="url(#dock3D-diag-front)"/><rect x="17.549999999999997" y="8.15" width=".9" height="12.2" rx=".45" fill="url(#dock3D-diag-shine)"/><rect x="22.8" y="12.7" width="3.8" height="7.5" rx="1.9" fill="url(#dock3D-diag-side)"/><rect x="21.6" y="11.5" width="3.8" height="7.5" rx="1.9" fill="url(#dock3D-diag-front)"/><rect x="22.25" y="12.25" width=".9" height="4.5" rx=".45" fill="url(#dock3D-diag-shine)"/></svg>
           <span data-i18n="nav_diag">声音分析</span>
+        </button>
+        <button id="tabScalesBtn" data-view="scales" class="nav-btn top-tab inline-flex items-center gap-1.5 py-3 whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17c2-5 4-8 6-7s3 6 5 3 3-8 5-9M16 4h4v4"/></svg>
+          <svg aria-hidden="true" class="vf-dock-icon vf-dock-3d" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="none" stroke-linecap="round" stroke-linejoin="round"><defs>
+  <linearGradient id="dock3D-scales-front" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="var(--dock3d-hi)"/><stop offset=".48" stop-color="var(--dock3d-mid)"/><stop offset="1" stop-color="var(--dock3d-low)"/></linearGradient>
+  <linearGradient id="dock3D-scales-side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--dock3d-low)"/><stop offset="1" stop-color="var(--dock3d-depth)"/></linearGradient>
+  <linearGradient id="dock3D-scales-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ </defs><path d="M5 21c3-1 4-6 8-6s4-5 8-8l-3-1 7-3-.2 7.8-2.3-2.2c-4 5-5.2 9-9.3 9.1-3.1 0-4.2 3.8-7 5Z" fill="url(#dock3D-scales-side)" transform="translate(1.2 1.2)"/>
+ <path d="M5 21c3-1 4-6 8-6s4-5 8-8l-3-1 7-3-.2 7.8-2.3-2.2c-4 5-5.2 9-9.3 9.1-3.1 0-4.2 3.8-7 5Z" fill="url(#dock3D-scales-front)"/>
+ <path d="M5 20c4-2 5-5.4 8-5.6 3.6-.1 5-5.2 8.2-7.7" fill="none" stroke="white" stroke-opacity=".35" stroke-linecap="round" stroke-width="1.1"/>
+ <rect x="3.5" y="25" width="4.3" height="3" rx="1.5" fill="url(#dock3D-scales-side)"/><rect x="10.2" y="23" width="4.3" height="5" rx="1.5" fill="url(#dock3D-scales-front)"/><rect x="16.9" y="20" width="4.3" height="8" rx="1.5" fill="url(#dock3D-scales-front)"/></svg>
+          <span data-zh="开嗓" data-en="Warm up">开嗓</span>
+        </button>
+        <button id="tabToolsBtn" aria-current="page" data-view="tools" class="nav-btn top-tab top-tab-active inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v8M12 5v8M16 5v8"/><path d="M9.5 19v-6M14.5 19v-6"/></svg>
+          <svg aria-hidden="true" class="vf-dock-icon vf-dock-3d" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="none" stroke-linecap="round" stroke-linejoin="round"><defs>
+  <linearGradient id="dock3D-tools-front" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="var(--dock3d-hi)"/><stop offset=".48" stop-color="var(--dock3d-mid)"/><stop offset="1" stop-color="var(--dock3d-low)"/></linearGradient>
+  <linearGradient id="dock3D-tools-side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--dock3d-low)"/><stop offset="1" stop-color="var(--dock3d-depth)"/></linearGradient>
+  <linearGradient id="dock3D-tools-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ </defs><rect x="4.2" y="4.2" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-side)"/><rect x="3" y="3" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-front)"/><path d="M6 4.5h4" stroke="white" stroke-opacity=".43" stroke-width="1.1" stroke-linecap="round"/><rect x="17.2" y="4.2" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-side)"/><rect x="16" y="3" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-front)"/><path d="M19 4.5h4" stroke="white" stroke-opacity=".43" stroke-width="1.1" stroke-linecap="round"/><rect x="4.2" y="17.2" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-side)"/><rect x="3" y="16" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-front)"/><path d="M6 17.5h4" stroke="white" stroke-opacity=".43" stroke-width="1.1" stroke-linecap="round"/><rect x="17.2" y="17.2" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-side)"/><rect x="16" y="16" width="10.2" height="10.2" rx="3" fill="url(#dock3D-tools-front)"/><path d="M19 17.5h4" stroke="white" stroke-opacity=".43" stroke-width="1.1" stroke-linecap="round"/></svg>
+          <span data-i18n="nav_tools">练声工具</span>
         </button>
         <button id="tabStudioBtn" data-view="studio" class="nav-btn top-tab inline-flex items-center gap-1.5 py-3 whitespace-nowrap cursor-pointer">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 10v4m5-9v14M12 2v20m5-15v10m5-8v6"/></svg>
-          <svg aria-hidden="true" class="vf-dock-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M9.8 20.8V7.4q0-1.4 1.5-1.7l11.1-2.2q1.3-.3 1.3 1.2v13.5" stroke-width="2.5"/><path d="M10 10.7 23.6 8V4L10 6.6Z" fill="currentColor" stroke="none"/><g fill="currentColor" stroke="none" class="vf-accent"><ellipse cx="6.75" cy="21" rx="4.5" ry="3.55" transform="rotate(-20 6.75 21)"/><ellipse cx="20.65" cy="18.4" rx="4.5" ry="3.55" transform="rotate(-20 20.65 18.4)"/></g></svg>
+          <svg aria-hidden="true" class="vf-dock-icon vf-dock-3d" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="none" stroke-linecap="round" stroke-linejoin="round"><defs>
+  <linearGradient id="dock3D-studio-front" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="var(--dock3d-hi)"/><stop offset=".48" stop-color="var(--dock3d-mid)"/><stop offset="1" stop-color="var(--dock3d-low)"/></linearGradient>
+  <linearGradient id="dock3D-studio-side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--dock3d-low)"/><stop offset="1" stop-color="var(--dock3d-depth)"/></linearGradient>
+  <linearGradient id="dock3D-studio-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ </defs><path d="M5.5 12.6v2.6a9 9 0 0 0 18 0v-2.6h-3v2.6a6 6 0 0 1-12 0v-2.6z" fill="url(#dock3D-studio-side)" transform="translate(1 1)"/>
+ <path d="M5.5 12.6v2.6a9 9 0 0 0 18 0v-2.6h-3v2.6a6 6 0 0 1-12 0v-2.6z" fill="url(#dock3D-studio-front)"/>
+ <rect x="10.2" y="2.5" width="9.6" height="17" rx="4.8" fill="url(#dock3D-studio-side)"/>
+ <rect x="9.2" y="2" width="9.6" height="17" rx="4.8" fill="url(#dock3D-studio-front)"/>
+ <path d="M11 5.5h5.8M11 8.1h5.8M11 10.7h5.8" stroke="#fff" stroke-opacity=".42" stroke-width="1" stroke-linecap="round"/><rect x="12.7" y="22" width="3.1" height="4.7" rx="1.2" fill="url(#dock3D-studio-side)"/><rect x="9.5" y="25.2" width="10" height="3" rx="1.5" fill="url(#dock3D-studio-front)"/></svg>
           <span data-i18n="nav_studio">棚录预设</span>
         </button>
         <button id="tabHistoryBtn" data-view="history" class="nav-btn top-tab inline-flex items-center gap-1.5 sm:gap-2 py-3 whitespace-nowrap cursor-pointer">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
-          <svg aria-hidden="true" class="vf-dock-icon" width="26" height="26" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 5.5V11h5.6M4 10a10.7 10.7 0 1 1 .4 9" stroke-width="2.45"/><path class="vf-accent" d="M12.1 10.7 18 14l-5.9 3.4Z" fill="currentColor" stroke-width="1.9"/></svg>
+          <svg aria-hidden="true" class="vf-dock-icon vf-dock-3d" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="none" stroke-linecap="round" stroke-linejoin="round"><defs>
+  <linearGradient id="dock3D-history-front" x1="0" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="var(--dock3d-hi)"/><stop offset=".48" stop-color="var(--dock3d-mid)"/><stop offset="1" stop-color="var(--dock3d-low)"/></linearGradient>
+  <linearGradient id="dock3D-history-side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--dock3d-low)"/><stop offset="1" stop-color="var(--dock3d-depth)"/></linearGradient>
+  <linearGradient id="dock3D-history-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".56"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ </defs><path d="M5.8 8.6a11.6 11.6 0 1 1 .8 15.2l2.7-2.4a8 8 0 1 0-.5-10.5L12 11l-9.5 1-.2-9 3.5 3.8Z" fill="url(#dock3D-history-side)" transform="translate(1 1)"/>
+ <path d="M5.8 8.6a11.6 11.6 0 1 1 .8 15.2l2.7-2.4a8 8 0 1 0-.5-10.5L12 11l-9.5 1-.2-9 3.5 3.8Z" fill="url(#dock3D-history-front)"/>
+ <path d="m12.5 10.2 7 4.3-7 4.3Z" fill="url(#dock3D-history-side)" transform="translate(1 1)"/>
+ <path d="m12 9.8 7 4.3-7 4.3Z" fill="url(#dock3D-history-front)"/>
+ <path d="M12.5 4.5a10 10 0 0 1 10 5.8" fill="none" stroke="#fff" stroke-opacity=".38" stroke-linecap="round" stroke-width="1"/></svg>
           <span data-i18n="nav_history">练习记录</span>
         </button>
         <details id="recentNav" open>
@@ -802,10 +837,9 @@
     </section>
 
     <section id="toolsPanel" aria-labelledby="tabToolsBtn" class="space-y-6">
-      <div class="text-center space-y-4 pt-2">
+      <div id="toolSubNav" class="text-center space-y-4 pt-2">
         <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
           <button type="button" data-subtool="keyboard" class="subtool-btn sub-pill-active px-4 py-2.5 rounded-xl border border-white/[0.09] text-xs sm:text-sm font-semibold transition cursor-pointer" data-zh="键盘" data-en="Keys">键盘</button>
-          <button type="button" data-subtool="scales" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-zh="练声曲" data-en="Scales">练声曲</button>
           <button type="button" data-subtool="pitch" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-zh="音准" data-en="Pitch">音准</button>
           <button type="button" data-subtool="metro" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-zh="节拍器" data-en="Beat">节拍器</button>
           <button type="button" id="tabWarmupsBtn" data-subtool="warmups" class="subtool-btn px-4 py-2.5 rounded-xl border border-white/[0.09] bg-white/[0.03] text-zinc-300 text-xs sm:text-sm font-semibold transition cursor-pointer" data-zh="专项" data-en="Drills">专项</button>
@@ -860,8 +894,8 @@
       <section id="keyboardPanel" class="studio-card rounded-3xl p-6 sm:p-8 space-y-5 text-center">
         <div class="grandCover">
           <div class="grandHeaderRow">
-            <button type="button" id="grandStatus" class="drill-tone-badge px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" title="点击切换钢琴音色">
-              <span class="tone-dot" aria-hidden="true"></span><span id="grandStatusText">原声大钢琴</span>
+            <button type="button" id="grandStatus" class="drill-tone-badge px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" aria-haspopup="dialog" title="切换乐器">
+              <span class="tone-dot" aria-hidden="true"></span><span id="grandStatusText">切换乐器</span><span class="instrument-art instrument-mini" data-instrument-current aria-hidden="true"></span><span aria-hidden="true">⌄</span>
             </button>
           </div>
           <div class="grandSampleRow">
@@ -924,10 +958,9 @@
       <!-- SUB 4: 练声曲 (1:1 复刻参考站最新完整版：默认首屏展示 + 高八度精准圆点 + 录音核对起调联动 + 同步钢琴音色) -->
       <section id="scalesPanel" class="hidden studio-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 data-i18n="drill_card_title" class="text-xl font-bold text-white">钢琴练声曲</h3>
-          <button type="button" id="drillToneBadge" class="drill-tone-badge px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" title="点击切换练声曲钢琴音色">
+          <button type="button" id="drillToneBadge" class="drill-tone-badge px-3 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer" aria-haspopup="dialog" title="切换乐器">
             <span class="tone-dot" aria-hidden="true"></span>
-            <span id="drillToneBadgeText">原声大钢琴</span>
+            <span id="drillToneBadgeText">切换乐器</span><span class="instrument-art instrument-mini" data-instrument-current aria-hidden="true"></span><span aria-hidden="true">⌄</span>
           </button>
         </div>
 
@@ -973,9 +1006,6 @@
             <button id="drillStopResetBtn" type="button" disabled class="min-w-[118px] px-6 py-3.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-45 border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
               ■ <span data-i18n="drill_stop_btn">停止</span>
             </button>
-            <button id="drillRecordCheckBtn" type="button" data-i18n="drill_record_check" class="px-6 py-3.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] text-zinc-200 font-semibold text-sm transition cursor-pointer">
-              核对起调
-            </button>
             <button id="drillRecTakeBtn" type="button" aria-pressed="false" class="scale-rec-btn px-6 py-3.5 rounded-2xl font-semibold text-sm transition cursor-pointer">
               <span class="rec-dot" aria-hidden="true"></span><span id="drillRecTakeText">跟琴录音</span>
             </button>
@@ -987,7 +1017,7 @@
             <div class="scale-take-player"><button id="scaleTakePlayBtn" type="button">▶ 回听</button><input id="scaleTakeSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="回听进度 / Playback position"><span id="scaleTakeTime">0:00 / 0:00</span></div>
             <div class="scale-take-mix">
               <label for="scaleTakeVoiceVol"><span data-zh="人声" data-en="Voice">人声</span><input id="scaleTakeVoiceVol" type="range" min="0" max="150" step="5" value="100"><output id="scaleTakeVoiceVal">100%</output></label>
-              <label for="scaleTakePianoVol"><span data-zh="钢琴" data-en="Piano">钢琴</span><input id="scaleTakePianoVol" type="range" min="0" max="150" step="5" value="80"><output id="scaleTakePianoVal">80%</output></label>
+              <label for="scaleTakePianoVol"><span data-zh="乐器" data-en="Instrument">乐器</span><input id="scaleTakePianoVol" type="range" min="0" max="150" step="5" value="80"><output id="scaleTakePianoVal">80%</output></label>
             </div>
             <div class="scale-take-align">
               <div class="scale-take-align-head"><span data-zh="人声对齐" data-en="Voice sync">人声对齐</span><output id="scaleTakeAlignVal">人声提前 205 ms</output></div>
@@ -1005,13 +1035,9 @@
           </div>
 
         </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-mono">
-          <span id="drillStatusLeft" class="text-[#61EFCA] font-bold">当前调 C3 · 最高音 G3</span>
-          <span id="drillStatusRight" class="text-zinc-400">1 / 8 组</span>
-        </div>
       </section>
       <section id="warmupsPanel" aria-labelledby="tabWarmupsBtn" class="hidden space-y-4">
+        <h2 data-zh="专项练习" data-en="Targeted drills" class="text-lg font-bold">专项练习</h2>
         <div id="warmupsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
         <!-- Collapsible Coach 6 Golden Cues -->
       <details class="studio-card rounded-3xl p-5 sm:p-6 group">
@@ -1135,7 +1161,7 @@
       <span data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</span><div class="vfFlex"><a href="./privacy.html">隐私与条款 · Privacy & Terms</a><a href="./pitch.html">Pitch trainer</a><a href="./warmups.html">Warm-ups</a><a href="./backing.html">Backing tracks</a></div>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v179 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v181 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1209,6 +1235,19 @@
 
   <div id="audioRecoveryStatus" role="status" hidden></div>
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=180"></script>
+  <script type="module" src="./app.js?v=181"></script>
+<dialog id="instrumentPicker" aria-labelledby="instrumentPickerTitle">
+  <div class="instrument-sheet">
+    <div class="instrument-handle" aria-hidden="true"></div>
+    <h2 id="instrumentPickerTitle" data-zh="切换乐器" data-en="Switch instrument">切换乐器</h2>
+    <div class="instrument-choices">
+      <button type="button" data-instrument="grand" aria-label="钢琴" aria-pressed="true" title="钢琴"><span class="instrument-art" aria-hidden="true"></span><span class="instrument-check" aria-hidden="true">✓</span></button>
+      <button type="button" data-instrument="guitar" aria-label="吉他" aria-pressed="false" title="吉他"><span class="instrument-art" aria-hidden="true"></span><span class="instrument-check" aria-hidden="true">✓</span></button>
+      <button type="button" data-instrument="ukulele" aria-label="尤克里里" aria-pressed="false" title="尤克里里"><span class="instrument-art" aria-hidden="true"></span><span class="instrument-check" aria-hidden="true">✓</span></button>
+      <button type="button" data-instrument="violin" aria-label="小提琴" aria-pressed="false" title="小提琴"><span class="instrument-art" aria-hidden="true"></span><span class="instrument-check" aria-hidden="true">✓</span></button>
+      <button type="button" data-instrument="epiano" aria-label="电钢琴" aria-pressed="false" title="电钢琴"><span class="instrument-art" aria-hidden="true"></span><span class="instrument-check" aria-hidden="true">✓</span></button>
+    </div>
+  </div>
+</dialog>
 </body>
 </html>

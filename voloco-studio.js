@@ -359,6 +359,27 @@ export function createLouderReportPreview(buffer, maxSamples=12000000) {
   }
   return {gain,blob:encodeWav({length:n,sampleRate:buffer.sampleRate,numberOfChannels:ch,getChannelData:c=>scaled[c]})};
 }
+// 录下的人声仅在回听和导出时增强，原 AudioBuffer 保持原样。
+export function studioVocalBoost(buffer){
+  if(!buffer||!buffer.length)return 1;
+  let peak=0;
+  for(let c=0;c<buffer.numberOfChannels;c++){
+    const data=buffer.getChannelData(c);
+    for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
+  }
+  return peak<.001||!Number.isFinite(peak)?1:Math.max(1,Math.min(2,.85/peak));
+}
+// 组合总线峰值保护：低于 .85 保持原样，超过时平滑限制，避免数字满幅硬削波。
+function studioMixOutput(ctx){
+  const master=ctx.createWaveShaper();
+  const curve=new Float32Array(2049);
+  for(let i=0;i<curve.length;i++){
+    const x=2*i/(curve.length-1)-1, a=Math.abs(x);
+    curve[i]=Math.sign(x)*(a<=.85?a:.85+.13*Math.tanh((a-.85)/.13));
+  }
+  master.curve=curve;master.connect(ctx.destination);return master;
+}
+
 export function encodeWav(audioBuffer) {
   const numCh = audioBuffer.numberOfChannels;
   const sr = audioBuffer.sampleRate;
@@ -445,7 +466,7 @@ export function initVolocoStudio() {
     autoSyncMs: 0,
   };
 
-  let vocalBuffer = null;
+  let vocalBuffer = null,recordingGain=1;
   let beatBuffer = null;
   let isRec = false, epoch = 0, customTake = false, exporting = false;
   let recordStarting = false, processingTake = false, importingVocal = false;
@@ -502,7 +523,7 @@ export function initVolocoStudio() {
     }
     abBtn.setAttribute('aria-pressed',String(!state.bypass));
     if (activeChain) activeChain.update(state);
-    if (vocalGainNode) vocalGainNode.gain.value = state.vocalVol;
+    if (vocalGainNode) vocalGainNode.gain.value = state.vocalVol*recordingGain;
     if (beatGainNode) beatGainNode.gain.value = state.beatVol;
     if (recBeatGain) recBeatGain.gain.value = state.beatVol;
   };
@@ -1017,7 +1038,7 @@ export function initVolocoStudio() {
   clearVocalBtn?.addEventListener('click', () => {
     stopPlayback();
     customTake = false;
-    vocalBuffer = null;
+    vocalBuffer = null;recordingGain=1;
     setVocalSyncMs(0, false);
     vocalUpload.value = '';
     updateTrackButtons();
@@ -1047,17 +1068,18 @@ export function initVolocoStudio() {
     ensureAudioSession('playback');
     playCtx = new (window.AudioContext || window.webkitAudioContext)();
     const context = playCtx;
-    if(!await resumePlaybackContext(context)){if(context===playCtx){stopPlayback();statusEl.textContent=tr('音频未启动，请点击恢复声音后再回听。','Audio did not start. Restore sound and retry.')}return}
+    if(!await resumePlaybackContext(context)){if(context===playCtx){stopPlayback();statusEl.textContent=tr('音频未启动，请重试或暂用 Safari。','Audio did not start. Retry or use Safari.')}return}
     if (context !== playCtx) return;
 
+    const output=studioMixOutput(playCtx);
     if (voice) {
       activeChain = buildVocalChain(playCtx, state);
       vocalSrc = playCtx.createBufferSource();
       vocalSrc.buffer = vocalBuffer;
       vocalGainNode = playCtx.createGain();
-      vocalGainNode.gain.value = state.vocalVol;
+      vocalGainNode.gain.value = state.vocalVol*recordingGain;
       vocalSrc.connect(activeChain.input);
-      activeChain.output.connect(vocalGainNode).connect(playCtx.destination);
+      activeChain.output.connect(vocalGainNode).connect(output);
     }
 
     if (beatBuffer) {
@@ -1065,7 +1087,7 @@ export function initVolocoStudio() {
       beatSrc.buffer = beatBuffer;
       beatGainNode = playCtx.createGain();
       beatGainNode.gain.value = state.beatVol;
-      beatSrc.connect(beatGainNode).connect(playCtx.destination);
+      beatSrc.connect(beatGainNode).connect(output);
     }
 
     const start = playCtx.currentTime + 0.025;
@@ -1218,7 +1240,7 @@ export function initVolocoStudio() {
           if (!decoded || decoded.duration < 0.05) throw Error('empty take');
           if(id!==epoch) return;
           customTake=true;
-          vocalBuffer=decoded;
+          vocalBuffer=decoded;recordingGain=studioVocalBoost(decoded);
           setVocalSyncMs(measuredRtlMs, measuredRtlMs !== 0);
           vocalNameEl.textContent=(zh?'麦克风录音 · ':'Mic · ')+decoded.duration.toFixed(1)+'s';
           const syncNote = measuredRtlMs < 0
@@ -1282,7 +1304,7 @@ export function initVolocoStudio() {
         const audio=await decode(file);
         if(id!==epoch) return;
         stopPlayback();
-        vocalBuffer=audio; customTake=true;
+        vocalBuffer=audio;recordingGain=1; customTake=true;
         setVocalSyncMs(0, false);
         vocalNameEl.textContent=file.name+' · '+audio.duration.toFixed(1)+'s';
         updateTrackButtons();
@@ -1308,15 +1330,16 @@ export function initVolocoStudio() {
     exportBtn.disabled=true;
     try {
     const offline = new OfflineAudioContext(2, Math.ceil(duration * sr), sr);
+    const output=studioMixOutput(offline);
 
     if (vocalBuffer) {
       const chain = buildVocalChain(offline, state);
       const vSrc = offline.createBufferSource();
       vSrc.buffer = vocalBuffer;
       const vGain = offline.createGain();
-      vGain.gain.value = state.vocalVol;
+      vGain.gain.value = state.vocalVol*recordingGain;
       vSrc.connect(chain.input);
-      chain.output.connect(vGain).connect(offline.destination);
+      chain.output.connect(vGain).connect(output);
       const plan = computeVocalSyncPlan(state.syncMs, vocalBuffer.duration, Boolean(beatBuffer), 0);
       if (plan.vocalOffsetSec < vocalBuffer.duration - 0.005) {
         vSrc.start(plan.vocalDelaySec, plan.vocalOffsetSec);
@@ -1328,7 +1351,7 @@ export function initVolocoStudio() {
       bSrc.buffer = beatBuffer;
       const bGain = offline.createGain();
       bGain.gain.value = state.beatVol;
-      bSrc.connect(bGain).connect(offline.destination);
+      bSrc.connect(bGain).connect(output);
       bSrc.start(0);
     }
 
@@ -1363,7 +1386,7 @@ export function initVolocoStudio() {
       try {
         const audio=await decode(blob);
         if(customTake || studioBusy()) return;
-        vocalBuffer=audio;
+        vocalBuffer=audio;recordingGain=1;
         setVocalSyncMs(0, false);
         if (vocalNameEl) {
           vocalNameEl.textContent = label || (isZh() ? `最近一次分析 (${vocalBuffer.duration.toFixed(1)}秒)` : `Latest Analysis (${vocalBuffer.duration.toFixed(1)}s)`);

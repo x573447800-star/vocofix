@@ -1,31 +1,32 @@
-const BUILD_VERSION = 180;
-const CACHE_NAME = 'vocofix-app-v180';
+const BUILD_VERSION = 181;
+const CACHE_NAME = 'vocofix-app-v181';
 const MEDIA_CACHE = 'vocofix-media-v1';
 
 // 首屏核心壳资产：install 时优先从旧缓存零流量复用同版本号文件，只下载本次真正变更的极少数文件
 const CORE_ASSETS = [
-  './index.html?v=180',
+  './index.html?v=181',
   './layout.css?v=128',
   './studio.css?v=148',
-  './practice.css?v=180',
+  './practice.css?v=181',
   './manifest.json?v=152',
   './voco-icon.svg?v=150',
-  './app.js?v=180',
+  './app.js?v=181',
   './practice-audio.js?v=162',
   './mic.js?v=178',
   './take-pair.js?v=178',
   './i18n.js?v=174',
   './vocal-acoustics.js?v=145',
   './coach-engine.js?v=146',
-  './suno-features.js?v=179',
-  './piano-keyboard.js?v=178',
-  './voloco-studio.js?v=180',
+  './suno-features.js?v=181',
+  './piano-keyboard.js?v=181',
+  './voloco-studio.js?v=181',
   './yin-pitch.js?v=145',
 ];
 
 // 大体积媒体与子页资产：跨版本持久化于 vocofix-media-v1，不阻塞新版 SW 安装，首次访问自动缓存
 const MEDIA_ASSETS = [
   './grand-148.bin',
+  './instruments-181.png',
   './voice-stage.jpg',
   './stage-grand.jpg',
   './piano-credits.txt',

@@ -10,9 +10,9 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
-} from './suno-features.js?v=179';
-import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=180';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=178';
+} from './suno-features.js?v=181';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=181';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=181';
 import { FULL_I18N } from './i18n.js?v=174';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -1321,7 +1321,7 @@ els.refToneBtn?.addEventListener('click', async () => {
   if(refOscCtx){stopRefTone();return}
   ensureAudioSession('playback');const run=++refRun;
   const ctx=refOscCtx=new (window.AudioContext||window.webkitAudioContext)();
-  if(!await resumePlaybackContext(ctx)){if(run===refRun){stopRefTone();showAudioRecoveryStatus(trVF('音频未启动，请点恢复声音。','Audio not started. Restore sound and retry.'))}return}
+  if(!await resumePlaybackContext(ctx)){if(run===refRun){stopRefTone();restoreAudioPending=true;showAudioRecoveryStatus(trVF('音频未启动，请重试或暂用 Safari。','Audio did not start. Retry or use Safari.'))}return}
   if(run!==refRun||ctx!==refOscCtx)return;
   refOsc=ctx.createOscillator();
   const gain=ctx.createGain();
@@ -1373,7 +1373,7 @@ function updateRail() {
   railToggle.setAttribute('aria-label',railToggle.title);
   railToggle.setAttribute('aria-expanded',String(!mini));
   navigation.querySelectorAll('.nav-btn').forEach(btn=>{
-    const fullLabel=btn.querySelector('[data-i18n]').textContent.trim();
+    const fullLabel=btn.querySelector('[data-i18n],[data-zh]').textContent.trim();
     let shortLabel=btn.querySelector('.mobile-label');
     if(!shortLabel) {
       shortLabel=document.createElement('span');
@@ -1381,8 +1381,8 @@ function updateRail() {
       shortLabel.setAttribute('aria-hidden','true');
       btn.append(shortLabel);
     }
-    shortLabel.textContent=zh ? ({diag:'分析',tools:'工具',warmups:'练声',studio:'棚录',history:'记录'}[btn.dataset.view]||fullLabel)
-      : ({diag:'Analyze',tools:'Tools',warmups:'Drills',studio:'Studio',history:'History'})[btn.dataset.view];
+    shortLabel.textContent=zh ? ({diag:'分析',scales:'开嗓',tools:'工具',warmups:'专项',studio:'棚录',history:'记录'}[btn.dataset.view]||fullLabel)
+      : ({diag:'Analyze',scales:'Warm up',tools:'Tools',warmups:'Drills',studio:'Studio',history:'History'})[btn.dataset.view];
     if(mini) btn.title=fullLabel;
     else btn.removeAttribute('title');
   });
@@ -1415,6 +1415,7 @@ function switchMode(mode) {
     els.statusText.textContent=trVF('请先停止录音并生成报告，再切换页面。','Stop recording before switching tabs.');
     els.recordBtn.scrollIntoView({block:'center'});return false;
   }
+  if(pianoCtrl?.isCaptureBusy?.()){elVF('scaleTakeStatus').textContent=trVF('请先结束跟琴录音再切换。','Finish the take before switching.');return false}
   stopMicTest();
   elVF('vfGuidePlay').pause();els.reportAudioPlayer.pause();++playbackRequest;
   stopHistoryAudio();
@@ -1429,10 +1430,11 @@ function switchMode(mode) {
   if (metroCtrl) metroCtrl.stop();
   stopRefTone();
 
-  if(mode==='warmups'){
+  const navMode=mode==='warmups'?'tools':mode;
+  if(mode==='scales'||mode==='warmups'){
+    switchSubTool(mode);
     mode='tools';
-    switchSubTool('warmups');
-  }else if(mode==='tools'&&!elVF('warmupsPanel').classList.contains('hidden')){
+  }else if(mode==='tools'&&(!elVF('warmupsPanel').classList.contains('hidden')||!elVF('scalesPanel').classList.contains('hidden'))){
     switchSubTool('keyboard');
   }
   const panels = {
@@ -1450,7 +1452,7 @@ function switchMode(mode) {
   if(mode==='diag')scrollSelectedTake();
 
   document.querySelectorAll('.nav-btn').forEach((btn) => {
-    const active = btn.dataset.view === mode;
+    const active = btn.dataset.view === navMode;
     btn.classList.toggle('top-tab-active', active);
     if(active) btn.setAttribute('aria-current','page');
     else btn.removeAttribute('aria-current');
@@ -1458,7 +1460,8 @@ function switchMode(mode) {
 }
 
 function switchSubTool(sub) {
-  if(isRecording||volocoCtrl?.protectCapture())return;
+  if(isRecording||volocoCtrl?.protectCapture()||pianoCtrl?.isCaptureBusy?.())return;
+  elVF('toolSubNav')?.classList.toggle('hidden',sub==='scales');
   if (tunerActive) stopTuner();
   if (volocoCtrl) volocoCtrl.stopAll();
   if (pianoCtrl) pianoCtrl.stopAll();
@@ -1720,8 +1723,7 @@ else if (location.hash === '#studio') switchMode('studio');
 else if (location.hash === '#warmups') switchMode('warmups');
 else if (location.hash === '#history') switchMode('history');
 else if (location.hash === '#scales') {
-  switchMode('tools');
-  switchSubTool('scales');
+  switchMode('scales');
 } else {
   switchMode('tools');
 }
@@ -1843,17 +1845,7 @@ function resetIdleAudio(){
   restoreAudioPending=false;return true;
 }
 function setupAudioRecovery(){
-  const btn=elVF('recoverAudioBtn'),installed=isIosStandalone();
-  btn.hidden=!installed;
-  btn.onclick=async()=>{
-    if(!resetIdleAudio()){showAudioRecoveryStatus(trVF('请先结束录音或检测，再恢复声音。','Finish the current recording or check, then restore sound.'));return}
-    btn.disabled=true;
-    try{
-      const started=await playReferenceTone(440,.65,true);
-      showAudioRecoveryStatus(started?trVF('已重置音频。请听音叉，再试键盘；若仍无声请先用 Safari。','Audio reset. Listen for the fork, then try the keyboard. If still silent, use Safari.'):trVF('音频引擎未启动，请先用 Safari，勿删除主屏幕 App。','Audio engine did not start. Use Safari; do not delete the Home Screen app.'));
-    }catch{showAudioRecoveryStatus(trVF('暂时无法恢复，请先用 Safari。','Could not restore audio. Use Safari for now.'))}
-    finally{btn.disabled=false}
-  };
+  const installed=isIosStandalone();
   if(!installed)return;
   // 首次打开主屏幕 App（含更新重载）时，下次真实触碰也先恢复一次会话。
   restoreAudioPending=true;
@@ -1865,7 +1857,7 @@ function setupAudioRecovery(){
   });
   window.addEventListener('pageshow',e=>{if(e.persisted){restoreAudioPending=true;resetIdleAudio()}});
   document.addEventListener('pointerdown',e=>{
-    if(restoreAudioPending&&!document.hidden&&!e.target.closest?.('#recoverAudioBtn'))resetIdleAudio();
+    if(restoreAudioPending&&!document.hidden)resetIdleAudio();
   },true);
 }
 
@@ -1977,7 +1969,11 @@ window.addEventListener('hashchange',()=>{
   if (isRecording) return;
   if (['#diag','#check30','#check60'].includes(location.hash)) {
     switchMode('diag');
-  } else if (location.hash==='#tools' || location.hash==='#piano') {
+  } else if(location.hash==='#scales'){switchMode('scales')}
+  else if(location.hash==='#studio'){switchMode('studio')}
+  else if(location.hash==='#history'){switchMode('history')}
+  else if(location.hash==='#warmups'){switchMode('warmups')}
+  else if (location.hash==='#tools' || location.hash==='#piano' || !location.hash) {
     if(switchMode('tools')!==false) switchSubTool('keyboard');
   }
 });
