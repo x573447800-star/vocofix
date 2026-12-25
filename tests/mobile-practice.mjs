@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="184"') && html.includes('practice.css?v=184'));
+assert.ok(html.includes('data-build="185"') && html.includes('practice.css?v=185'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -192,3 +192,9 @@ assert.ok(!dismiss.includes('URL.revokeObjectURL')&&!dismiss.includes('numberedT
 assert.ok(dismiss.includes('dy>=72')&&dismiss.includes('window.scrollY>8'));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) #reportAudioWrap{display:none!important}'));
 console.log('v184: report dismissal, gesture guard and session report preserved');
+
+// v185：原背景不动，其他五张根据安全区下移。
+assert.ok(css.includes('html[data-vf-background]:not([data-vf-background="original"]):has(#diagPanel:not(.hidden))'));
+assert.ok(css.includes('background-position:center center,center var(--vf-stage-shift)'));
+assert.ok(css.includes('calc(52px + var(--vf-safe-top,env(safe-area-inset-top,0px)) - 12px)'));
+console.log('v185: only five non-original backgrounds get safe-area portrait shift');
