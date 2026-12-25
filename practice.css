@@ -903,7 +903,7 @@ html:has(#diagPanel:not(.hidden)){
 html:has(#diagPanel:not(.hidden)) body #workArea{position:relative;isolation:isolate;background:transparent}
 html:has(#diagPanel:not(.hidden)) body #workArea::before{
  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#200b08;
- background-image:linear-gradient(90deg,rgba(14,5,4,.62),rgba(17,6,4,.08) 58%,rgba(12,4,3,.05)),url('./voice-stage-portrait-182.jpg'),url('./voice-stage.jpg');
+ background-image:linear-gradient(90deg,rgba(14,5,4,.62),rgba(17,6,4,.08) 58%,rgba(12,4,3,.05)),var(--vf-stage-image,url('./voice-stage-portrait-182.jpg')),url('./voice-stage.jpg');
  background-size:cover,cover,cover;background-position:center center,center 33%,82% center;background-repeat:no-repeat
 }
 html:has(#diagPanel:not(.hidden)) body .studio-header,html:has(#diagPanel:not(.hidden)) body #rail{background:rgba(18,10,9,.66);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -922,7 +922,7 @@ html:has(#diagPanel:not(.hidden)) #workArea main>footer{color:#f0d6c7}
 html:has(#diagPanel:not(.hidden)) #workArea main>footer a{color:#f0d6c7}
 @media(max-width:900px) and (orientation:portrait){
  html:has(#diagPanel:not(.hidden)) body #workArea::before{
-  background-image:linear-gradient(180deg,rgba(13,5,4,.18) 0%,rgba(22,7,4,.10) 30%,rgba(23,8,6,.20) 56%,rgba(12,4,4,.48) 100%),url('./voice-stage-portrait-182.jpg'),url('./voice-stage.jpg');
+  background-image:linear-gradient(180deg,rgba(13,5,4,.18) 0%,rgba(22,7,4,.10) 30%,rgba(23,8,6,.20) 56%,rgba(12,4,4,.48) 100%),var(--vf-stage-image,url('./voice-stage-portrait-182.jpg')),url('./voice-stage.jpg');
   background-size:cover,cover,cover;background-position:center center,center center,78% center
  }
  html:has(#diagPanel:not(.hidden)) #workArea #diagPanel #vfAnalysisHero{
@@ -961,4 +961,79 @@ html #diagPanel:has(#reportSection.hidden) #vfCapture:not(.busy) #vfActions labe
  #diagPanel:not(:has(#reportSection:not(.hidden))){min-height:calc(100dvh - 52px - env(safe-area-inset-top,0px) - var(--dock,64px) - 12px);padding-bottom:17px}
  html:has(#diagPanel:not(.hidden)) body #rail{background:#190d0b91;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
  html:has(#diagPanel:not(.hidden)) #workArea #diagPanel:has(#reportSection.hidden) #vfCapture{margin:0 auto}
+}
+
+/* v183：可切换歌手背景。入口仅在分析页显示，不干扰录音。 */
+#vfBackgroundBtn{display:none;align-items:center;justify-content:center;flex:none;width:44px;height:44px;border-radius:50%;background:#ffffff0d;color:var(--text-main)}
+#vfBackgroundBtn svg{width:20px;height:20px;display:block}
+html:has(#diagPanel:not(.hidden)):not(:has(#vfCapture.busy)) #vfBackgroundBtn{display:inline-flex}
+#vfBackgroundPicker{border:1px solid #ffffff24;border-radius:24px;background:#211713;color:#fff7ed;width:min(94vw,540px);max-height:calc(100dvh - 22px);margin:auto;overflow:auto;padding:0;box-shadow:0 20px 80px #0008}
+#vfBackgroundPicker::backdrop{background:#0c0504a6;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.vfBgSheet{padding:16px}
+.vfBgHeading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+.vfBgHeading h2{font-size:18px;font-weight:720;letter-spacing:-.02em}
+#vfBackgroundClose{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:28px;background:#ffffff12;color:inherit}
+#vfBackgroundGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#vfBackgroundGrid button{position:relative;min-width:0;overflow:hidden;border:2px solid transparent;border-radius:14px;padding:0;aspect-ratio:9/16;background:#140c09}
+#vfBackgroundGrid img{display:block;width:100%;height:100%;object-fit:cover}
+#vfBackgroundGrid button[aria-pressed=true]{border-color:#ff9165}
+.vfBgCheck{display:none;position:absolute;right:5px;top:5px;width:24px;height:24px;border-radius:50%;background:#ff9067;color:#251106;font-size:16px;font-weight:800;place-items:center}
+#vfBackgroundGrid button[aria-pressed=true] .vfBgCheck{display:grid}
+#vfBackgroundGrid button:focus-visible{outline:2px solid #ffc19b;outline-offset:2px}
+@media(max-width:900px),(hover:none) and (max-height:500px){
+ #vfBackgroundPicker{width:100%;margin:auto 0 0;border-radius:25px 25px 0 0;max-height:calc(100dvh - 14px)}
+ .vfBgSheet{padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+ #vfBackgroundGrid button{max-height:29dvh}
+ /* 初始录音按钮固定于真实底栏上方，不依赖内容滚动或 100vh 高度。 */
+ html:has(#diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy))) body{min-height:100dvh}
+ html:has(#diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy))) #workArea main{padding-bottom:0}
+ #diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy)){min-height:0;padding-bottom:0}
+ html:has(#diagPanel:not(.hidden)) #workArea #diagPanel:has(#reportSection.hidden) #vfCapture:not(.busy){
+   position:fixed;z-index:12;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));
+   bottom:calc(max(var(--vf-measured-dock,64px),var(--dock,64px)) + 16px);
+   width:auto;max-width:560px;margin:0 auto
+ }
+}
+@media(max-width:360px){
+ #vfBackgroundBtn{width:38px;min-width:38px}
+ .studio-header #langToggleBtn,.studio-header #themeToggleBtn{min-width:38px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #vfBackgroundGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #vfBackgroundGrid button{max-height:50dvh}
+}
+
+/* v183：单一安全区与短句；避免 iOS 主屏幕顶部、底部安全区被重复计算。 */
+#vfStageTagline{display:none}
+#diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy)) #vfStageTagline{
+ position:absolute;z-index:1;left:clamp(24px,5vw,72px);bottom:clamp(104px,19vh,175px);display:flex;flex-direction:column;gap:2px;
+ font-size:clamp(23px,3vw,38px);font-weight:690;letter-spacing:-.025em;line-height:1.28;color:#fff7f1;text-shadow:0 2px 15px #090402b0;pointer-events:none
+}
+#vfBackgroundPicker{max-width:none}
+@media(max-width:900px),(hover:none) and (max-height:500px){
+ html{--vf-safe-top:env(safe-area-inset-top,0px);--vf-safe-bottom:env(safe-area-inset-bottom,0px)}
+ html body{padding-top:0;padding-bottom:0;min-height:100dvh}
+ html body .studio-header{padding-top:var(--vf-safe-top);top:0}
+ html body .studio-header>div>div{height:52px}
+ html #workArea main{padding-top:10px}
+ #diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy)) #vfStageTagline{
+   position:fixed;left:max(22px,env(safe-area-inset-left,0px));bottom:calc(max(var(--vf-measured-dock,64px),var(--dock,64px)) + clamp(112px,17dvh,160px));font-size:clamp(22px,6vw,29px)
+ }
+}
+@media(max-height:500px) and (orientation:landscape){
+ #diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy)) #vfStageTagline{
+  font-size:18px;flex-direction:row;gap:8px;bottom:calc(max(var(--vf-measured-dock,64px),var(--dock,64px)) + 82px)
+ }
+}
+
+/* 六张背景可左右滑动，右上角仍可直接选图。 */
+#vfBackgroundDots{display:none}
+@media(max-width:900px),(hover:none){
+ html:has(#diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy))) #workArea{touch-action:pan-y pinch-zoom}
+ #diagPanel:not(.hidden):has(#reportSection.hidden):not(:has(#vfCapture.busy)) #vfBackgroundDots{
+  display:flex;position:fixed;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(max(var(--vf-measured-dock,64px),var(--dock,64px)) + 83px);
+  align-items:center;justify-content:center;gap:6px;pointer-events:none
+ }
+ #vfBackgroundDots i{width:5px;height:5px;border-radius:50%;background:#ffffff55}
+ #vfBackgroundDots i.active{background:#ff9469;width:14px;border-radius:4px;box-shadow:0 1px 5px #0004}
 }
