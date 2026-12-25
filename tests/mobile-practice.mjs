@@ -14,8 +14,8 @@ for(const [recording,processingTake,isRec] of [[true,false,false],[false,true,fa
  assert.equal(invoke(recording,processingTake,isRec,els,mixHint),false);
  assert(els.statusText.textContent||mixHint.textContent);
 }
-assert.deepEqual([...html.matchAll(/data-view="(\w+)"/g)].map(m=>m[1]),['tools','diag','studio','history']);
-assert.deepEqual([...html.matchAll(/data-subtool="(\w+)"/g)].map(m=>m[1]),['keyboard','scales','pitch','metro','warmups']);
+assert.deepEqual([...html.matchAll(/data-view="(\w+)"/g)].map(m=>m[1]),['diag','scales','tools','studio','history']);
+assert.deepEqual([...html.matchAll(/data-subtool="(\w+)"/g)].map(m=>m[1]),['keyboard','pitch','metro','warmups']);
 assert(!/人声特效工作室|一键棚录预设|preset_title/.test(html));
 assert(/id="tabToolsBtn"[^>]*aria-current="page"/.test(html));
 assert(/id="toolsPanel"[^>]*class="space-y-6"/.test(html));
@@ -61,7 +61,7 @@ assert(css.includes('var(--vfHeight,100dvh)'));
 let stop=0;
 const finish=new Function('mediaRec','recBtn','recBeatSrc','const isRec=true;function stopStudioTimer(){};'+studio.slice(studio.indexOf('  function finishTake()'),studio.indexOf("  document.addEventListener('visibilitychange'",studio.indexOf('  function finishTake()')))+';return finishTake')({state:'recording',stop(){stop++;this.state='inactive'}},{},null);
 finish();finish();assert.equal(stop,1);
-console.log('Mobile DOM, four primary views, practice routes, switch guard and interruption tests passed');
+console.log('Mobile DOM, five primary views, practice routes, switch guard and interruption tests passed');
 
 const elements={};
 const get=id=>elements[id]??={
@@ -144,3 +144,17 @@ assert.ok(html.includes('id="vfStudioProgress"'));
 assert.ok(!studio.includes('if(adv)adv.open=true'));
 assert.ok(html.indexOf('id="vfAdvanced"')>html.indexOf('id="fxVocalSync"'));
 assert.ok(css.includes('.busy:has(#vfStudioMonitor:not([hidden])) .vfStudioLevels'));
+
+// v181：开嗓与工具独立入口、五个无文字图标、删除冗余控件。
+route.switchMode('scales');
+assert.equal(lookup('scalesPanel').classList.hidden,false);
+assert.equal(lookup('toolSubNav').classList.hidden,true);
+assert.equal(route.location.hash,'#scales');
+route.switchMode('tools');
+assert.equal(lookup('scalesPanel').classList.hidden,true);
+assert.equal(lookup('keyboardPanel').classList.hidden,false);
+assert.equal(lookup('toolSubNav').classList.hidden,false);
+assert.ok(!html.includes('id="recoverAudioBtn"')&&!html.includes('id="drillRecordCheckBtn"')&&!html.includes('id="drillStatusLeft"')&&!html.includes('id="drillStatusRight"'));
+assert.deepEqual([...html.matchAll(/data-instrument="(\w+)"/g)].map(m=>m[1]),['grand','guitar','ukulele','violin','epiano']);
+assert.ok(css.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
+console.log('v181: five equal primary routes, icon-only picker, removed controls and automatic session recovery');

@@ -798,19 +798,14 @@ export function initWarmupsUI() {
   if (!grid) return;
   const zh = isZh();
 
-  // 1:1 复刻参考站 3 列 × 2 行艺术环纹大卡片
-  grid.innerHTML = WARMUPS.map((item) => {
-    const w = zh ? item.zh : item.en;
-    return `
-      <button type="button" data-warmup-id="${item.id}" class="warmup-start-btn exercise-card" style="--c:${item.color};--tint:${item.tint}">
-        ${buildTorusRingSvg(item.color, item.variant)}
-        <b class="ex-title">${w.problem || w.title}</b>
-        <small class="ex-tag">${w.tag}</small>
-        <span class="ex-meta">
-          <span class="ex-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></span>
-          <span class="font-mono font-semibold text-white">${fmtMMSS(item.duration)}</span>
-        </span>
-      </button>`;
+  // 同一套品牌控件：去除图标装饰，只留问题、练习名称及播放时长。
+  grid.innerHTML = WARMUPS.map(item=>{
+    const w=zh?item.zh:item.en;
+    return `<button type="button" data-warmup-id="${item.id}" class="warmup-start-btn exercise-card vfExerciseRow">
+      <b class="ex-title">${w.problem||w.title}</b>
+      <small class="ex-tag">${w.title}</small>
+      <span class="ex-meta"><span aria-hidden="true">▶</span> ${fmtMMSS(item.duration)}</span>
+    </button>`;
   }).join('');
 
   grid.querySelectorAll('.warmup-start-btn').forEach((btn) => {

@@ -51,7 +51,7 @@ function measureBrightness(samples) {
 
 // 1. 验证 4 款音色元数据完整、高频声学特征显著区分、零削波且基频精准
 {
-  assert.deepEqual(PIANO_TONES.map((t) => t.id), ['grand', 'felt', 'bright', 'epiano']);
+  assert.deepEqual(PIANO_TONES.map((t) => t.id), ['grand','guitar','ukulele','violin','epiano']);
   const mockSample = makeMockGrandSample(60);
   const grand = synthesizePianoPCM(SR, 60, 2.2, 'grand', mockSample, false);
   const felt = synthesizePianoPCM(SR, 60, 2.2, 'felt', mockSample, false);
@@ -159,8 +159,8 @@ function measureBrightness(samples) {
   assert.ok(html.includes('id="freePianoSustainBtn"'));
   assert.ok(html.includes('id="drillToneBadge"'));
   assert.ok(html.includes('id="grandRetrySample"')&&kb.includes("grandRetrySample?.addEventListener('click', () => prepareGrand())"));
-  assert.ok(kb.includes("grandStatusBtn?.addEventListener('click', () => cycleActiveTone(true))")&&kb.includes('drillToneBadge?.addEventListener'));
-  assert.deepEqual(PIANO_TONES.map(t=>t.id),['grand','felt','bright','epiano']);
+  assert.ok(kb.includes("grandStatusBtn?.addEventListener('click',openInstrumentPicker)")&&kb.includes('drillToneBadge?.addEventListener'));
+  assert.deepEqual(PIANO_TONES.map(t=>t.id),['grand','guitar','ukulele','violin','epiano']);
 
 }
 
@@ -182,3 +182,16 @@ for(const tone of ['grand','felt','bright','epiano']){
 }
 assert.ok(manualKeyboardGain(2) * 2 <= 0.96 + 1e-9);
 console.log('PASS: VocoFix v151 4 piano tones (Grand / Felt / Bright / Electric Piano), sustain pedal physics & UI checks passed.');
+
+// v181：新拨弦与弓弦音色使用同一基本单音频率，不更改练声音阶，且不同音色形状有区别。
+for(const midi of [48,60,72,84]){
+  const sounds=['guitar','ukulele','violin'].map(t=>synthesizePianoPCM(SR,midi,1.2,t,null,true).left);
+  for(const v of sounds){
+    assert.ok(v.every(Number.isFinite));assert.ok(Math.max(...v.subarray(0,8192).map(Math.abs))>.1);assert.ok(Math.max(...v.map(Math.abs))<=.62);
+    const aim=440*2**((midi-69)/12),pitch=detectPitchYIN(v.subarray(2048,6144),SR,{minFreq:75,maxFreq:1600,minRms:.003});
+    assert.ok(Math.abs(1200*Math.log2(pitch.freq/aim))<12,'modeled instrument must preserve target pitch');
+  }
+  assert.ok(sounds[0].some((x,i)=>Math.abs(x-sounds[1][i])>.05));
+  assert.ok(sounds[1].some((x,i)=>Math.abs(x-sounds[2][i])>.05));
+}
+console.log('v181 three modeled practice timbres distinct and peak guarded');

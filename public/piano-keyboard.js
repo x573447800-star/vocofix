@@ -11,17 +11,19 @@ const IS_BLACK = [false, true, false, true, false, false, true, false, true, fal
 
 // 4 款专业声乐钢琴音色预设（键盘 & 练声曲双向联动）
 export const PIANO_TONES = [
-  { id: 'grand', nameZh: '原声大钢琴', nameEn: 'Acoustic Grand', tagZh: '真实采样', tagEn: 'Real Samples', usesSample: true },
-  { id: 'felt', nameZh: '暖音毡琴', nameEn: 'Warm Felt', tagZh: '柔音立式', tagEn: 'Soft Upright', usesSample: true },
-  { id: 'bright', nameZh: '明亮舞台钢', nameEn: 'Bright Stage', tagZh: '通透高亮', tagEn: 'Crisp Stage', usesSample: true },
-  { id: 'epiano', nameZh: '温暖电钢', nameEn: 'Electric Piano', tagZh: 'Rhodes 音叉', tagEn: 'Rhodes Tine', usesSample: false },
+  { id:'grand', nameZh:'钢琴', nameEn:'Piano', tagZh:'真实采样', tagEn:'Real samples', usesSample:true },
+  { id:'guitar', nameZh:'吉他', nameEn:'Guitar', tagZh:'模拟拨弦', tagEn:'Modeled plucked strings', usesSample:false },
+  { id:'ukulele', nameZh:'尤克里里', nameEn:'Ukulele', tagZh:'模拟尼龙弦', tagEn:'Modeled nylon strings', usesSample:false },
+  { id:'violin', nameZh:'小提琴', nameEn:'Violin', tagZh:'模拟弓弦', tagEn:'Modeled bowed string', usesSample:false },
+  { id:'epiano', nameZh:'电钢琴', nameEn:'Electric piano', tagZh:'模拟电钢', tagEn:'Modeled electric piano', usesSample:false },
 ];
-
-const VALID_TONE_IDS = new Set(PIANO_TONES.map((t) => t.id));
+// 保留旧音色的内部 DSP 兼容；旧 felt/bright 偏好迁移为钢琴。
+const VALID_TONE_IDS = new Set([...PIANO_TONES.map(t=>t.id),'felt','bright']);
+const SAMPLE_TONES = new Set(['grand','felt','bright']);
 function loadSavedTone() {
   try {
     const saved = globalThis.localStorage?.getItem('vc_piano_tone');
-    if (saved && VALID_TONE_IDS.has(saved)) return saved;
+    if (PIANO_TONES.some(t=>t.id===saved)) return saved;
   } catch {}
   return 'grand';
 }
@@ -253,6 +255,33 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
   const safeTone = VALID_TONE_IDS.has(tone) ? tone : 'grand';
   const freq = stdMidiToFreq(midi);
 
+  // 仅用于现有基本练声及键盘单音：拨弦/弓弦的带限音色包络，保持原有频率。
+  if(['guitar','ukulele','violin'].includes(safeTone)){
+    const length=Math.max(64,Math.ceil(rate*Math.min(2.8,Math.max(.24,duration))));
+    const left=new Float32Array(length),right=new Float32Array(length);
+    const bowed=safeTone==='violin',uke=safeTone==='ukulele';
+    const harmonic=Math.max(1,Math.min(bowed?12:uke?6:9,Math.floor(rate*.44/freq)));
+    const attack=Math.max(1,rate*(bowed?.018:uke?.003:.006)),fade=Math.max(1,Math.min(rate*.15,length*.22));
+    let peak=0;
+    for(let i=0;i<length;i++){
+      const t=i/rate,ph=2*Math.PI*freq*t;
+      const edge=Math.min(1,i/attack,(length-1-i)/fade);
+      const win=.5-.5*Math.cos(Math.PI*Math.max(0,edge));
+      let value=0;
+      for(let h=1;h<=harmonic;h++){
+        const weight=bowed?1/h**1.1:(uke?Math.exp(-.40*(h-1)):Math.exp(-.23*(h-1)))*(h%3===0?.6:1);
+        const env=bowed?Math.min(1,.74+.26*t/.09):Math.exp(-t*(uke?2.7+h*.95:1.35+h*.59));
+        value+=Math.sin(ph*h)*weight*env;
+      }
+      const v=Math.tanh(value*.82)*win;
+      left[i]=v;right[i]=v;peak=Math.max(peak,Math.abs(v));
+    }
+    const scale=(mobile?.61:.47)/Math.max(.0001,peak),remaining=new Float32Array(Math.ceil(length/256));
+    let bound=0;
+    for(let i=length-1;i>=0;i--){left[i]*=scale;right[i]*=scale;bound=Math.max(bound,Math.abs(left[i]),Math.abs(right[i]));if((i&255)===0)remaining[i>>8]=bound}
+    return {left,right,remaining};
+  }
+
   // 1. 温暖电钢（经典 Rhodes 音叉物理建模：0 延迟、不依赖采样，自带清脆音栓钟声 + 柔和立体声摇摆）
   if (safeTone === 'epiano') {
     const length = Math.max(64, Math.ceil(rate * Math.min(2.8, Math.max(0.35, duration))));
@@ -461,7 +490,7 @@ export function prepareLouderManualPCM(pcm) {
 }
 function keySample(ctx, bus, midi, duration, tone = activePianoTone) {
   const safeTone = VALID_TONE_IDS.has(tone) ? tone : 'grand';
-  const useSample = safeTone !== 'epiano' && grandBank && midi >= 36 && midi <= 96;
+  const useSample = SAMPLE_TONES.has(safeTone) && grandBank && midi >= 36 && midi <= 96;
   const durKey = Number(duration).toFixed(2);
   const id = `${safeTone}/${useSample ? 's' : 'b'}/${midi}/${durKey}`;
   if (bus.notes.has(id)) return bus.notes.get(id);
@@ -576,7 +605,7 @@ export function playManualKey(ctx, midi, duration, sustain = false, tone = activ
 // 【练声曲】双时钟硬件前瞻排程同步接入所选真钢琴/电钢音色（零抖动、零削波、暂停 25ms 丝滑静音）
 function scheduleScaleVoice(ctx, stdMidi, startAt, holdSec = 1.1, chord = false, activeVoices = null, sustain = true) {
   const safeTone = activePianoTone;
-  const canUseRichEngine = safeTone === 'epiano' || (grandBank && stdMidi >= 36 && stdMidi <= 96);
+  const canUseRichEngine = !SAMPLE_TONES.has(safeTone) || (grandBank && stdMidi >= 36 && stdMidi <= 96);
   if (!canUseRichEngine) {
     scheduleFallbackVoice(ctx, stdMidi, startAt, holdSec, chord, activeVoices, safeTone);
     return;
@@ -901,9 +930,9 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   const syncToneUI = () => {
     const zh = isZh();
     const meta = getToneMeta(activePianoTone);
-    if (grandStatusText) grandStatusText.textContent=zh?meta.nameZh:meta.nameEn;
+    if (grandStatusText) grandStatusText.textContent=zh?'切换乐器':'Instrument';
     if (grandStatusBtn) {
-      grandStatusBtn.title=zh?'点击切换钢琴音色':'Tap to switch piano tone';
+      grandStatusBtn.title=zh?'切换乐器':'Switch instrument';
       grandStatusBtn.setAttribute('aria-label',zh?'当前音色：'+meta.nameZh+'，点击切换':'Current tone: '+meta.nameEn+', tap to switch');
     }
     if (grandSampleHint) {
@@ -913,11 +942,20 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       if(grandRetrySample)grandRetrySample.hidden=!failed;
     }
     if (drillToneBadgeText) {
-      drillToneBadgeText.textContent = zh ? meta.nameZh : meta.nameEn;
+      drillToneBadgeText.textContent = zh ? '切换乐器' : 'Instrument';
     }
     if (drillToneBadge) {
-      drillToneBadge.title = zh ? '点击切换练声曲钢琴音色' : 'Tap to switch piano tone';
+      drillToneBadge.title = zh ? '切换乐器' : 'Switch instrument';
+      drillToneBadge.setAttribute('aria-label',zh?'切换乐器 · '+meta.nameZh:'Instrument · '+meta.nameEn);
     }
+    document.querySelectorAll('[data-instrument-current]').forEach(el=>{el.dataset.instrumentIcon=activePianoTone});
+    document.querySelectorAll('#instrumentPicker [data-instrument]').forEach(btn=>{
+      const t=getToneMeta(btn.dataset.instrument);
+      btn.setAttribute('aria-label',zh?t.nameZh:t.nameEn);
+      btn.title=zh?t.nameZh:t.nameEn;
+      btn.setAttribute('aria-pressed',String(btn.dataset.instrument===activePianoTone));
+      btn.querySelector('.instrument-art').dataset.instrumentIcon=btn.dataset.instrument;
+    });
   };
 
   const syncFreeSustainUI = () => {
@@ -950,19 +988,20 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
     }
   };
 
-  const cycleActiveTone = (audition = false) => {
-    const idx = PIANO_TONES.findIndex((t) => t.id === activePianoTone);
-    const next = PIANO_TONES[(idx + 1) % PIANO_TONES.length];
-    setActiveTone(next.id, audition);
-  };
-
+  const instrumentPicker=document.getElementById('instrumentPicker');
+  function openInstrumentPicker(){
+    if(isPlaying||scaleRecSession||scaleRec||scaleRecStarting)return;
+    syncToneUI();
+    if(!instrumentPicker.open)instrumentPicker.showModal();
+  }
   onGrandStateChange = syncToneUI;
-  // 两个页面同样的循环音色按钮，采样失败时独立提供重试，不阻断切换其他音色。
-  grandStatusBtn?.addEventListener('click', () => cycleActiveTone(true));
+  grandStatusBtn?.addEventListener('click',openInstrumentPicker);
   grandRetrySample?.addEventListener('click', () => prepareGrand());
-  drillToneBadge?.addEventListener('click', () => {
-    cycleActiveTone(false);
-  });
+  drillToneBadge?.addEventListener('click',openInstrumentPicker);
+  instrumentPicker?.querySelectorAll('[data-instrument]').forEach(btn=>btn.addEventListener('click',()=>{
+    setActiveTone(btn.dataset.instrument,false);instrumentPicker.close();
+  }));
+  instrumentPicker?.addEventListener('click',e=>{if(e.target===instrumentPicker)instrumentPicker.close()});
 
   freeSustainBtn?.addEventListener('click', () => {
     freeSustainOn = !freeSustainOn;
@@ -1265,6 +1304,7 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
         ? `${idxShow} / ${total} 组`
         : `Set ${idxShow} / ${total}`;
     }
+    if(drillToneBadge)drillToneBadge.disabled=isPlaying;
     if (playToggleBtn) {
       if (isPlaying) {
         playToggleBtn.textContent = zh ? '暂停' : 'Pause';

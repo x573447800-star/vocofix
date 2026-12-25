@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mixDuration,encodeWav,createStudioClockCapture,estimateStudioSyncMs,computeVocalSyncPlan,createLouderReportPreview,formatStudioElapsed} from '../public/voloco-studio.js';
+import {mixDuration,encodeWav,createStudioClockCapture,estimateStudioSyncMs,computeVocalSyncPlan,createLouderReportPreview,formatStudioElapsed,studioVocalBoost} from '../public/voloco-studio.js';
 const wet={reverb:38,bypass:false};
 assert.equal(mixDuration({duration:4},{duration:27},wet),27);
 assert.equal(mixDuration({duration:9},{duration:3},wet),11.25);
@@ -94,3 +94,10 @@ console.log('Mix duration, WAV header, stereo interleaving and peak scaling pass
 // v176：录制时长按单调时钟显示，跨分钟正确，输入异常不为负。
 for(const [ms,label] of [[0,'00:00'],[999,'00:00'],[1000,'00:01'],[61234,'01:01'],[3600000,'60:00'],[-10,'00:00'],[NaN,'00:00']])assert.equal(formatStudioElapsed(ms),label);
 console.log('Studio elapsed time formatting passed');
+
+const quietTake=new Float32Array([0,.12,-.18,0]);
+assert.equal(studioVocalBoost({length:quietTake.length,numberOfChannels:1,getChannelData:()=>quietTake}),2);
+assert.deepEqual([...quietTake],[0,Math.fround(.12),Math.fround(-.18),0]);
+assert.equal(studioVocalBoost({length:2,numberOfChannels:1,getChannelData:()=>new Float32Array([0,.95])}),1);
+assert.equal(studioVocalBoost({length:2,numberOfChannels:1,getChannelData:()=>new Float32Array([0,0])}),1);
+console.log('v181 recorded vocal boost limited to 2x, original unchanged');

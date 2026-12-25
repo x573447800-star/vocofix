@@ -811,3 +811,82 @@ html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob>input{
  #studioPanel #vfMix.vfStudioConsole .vfStepHead{margin:0}
  html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob{padding:0;gap:3px 8px}
 }
+
+/* v181：五栏对称导航、开嗓独立入口、第二版扁平设计。 */
+@media(max-width:900px),(hover:none) and (max-height:500px){
+ html body #rail #primaryNav{grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:4px;gap:0}
+ html body #rail #primaryNav .nav-btn{position:relative;min-width:0;font-size:12px;gap:4px;white-space:nowrap}
+ html body #rail #primaryNav .nav-btn.top-tab-active:before{content:'';position:absolute;top:2px;left:50%;transform:translateX(-50%);width:17px;height:3px;border-radius:4px;background:var(--mint)}
+ html body #rail #primaryNav .nav-btn.top-tab-active .vf-dock-icon{margin-top:2px}
+}
+html #toolsPanel #toolSubNav div:has(>.subtool-btn){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border-radius:14px;margin-bottom:12px}
+html #toolsPanel #toolSubNav .subtool-btn{min-width:0;padding-inline:3px;border-radius:11px}
+html #toolsPanel #toolSubNav .sub-pill-active{background:var(--bg-card)!important;color:var(--mint)!important;box-shadow:0 1px 5px #0000000c}
+html body #workArea #toolsPanel #scalesPanel{background:transparent;border:0;box-shadow:none;padding:3px 0;max-width:720px;margin:0 auto}
+html body #workArea #toolsPanel #scalesPanel .scale-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#scalesPanel .scale-actions #drillRecTakeBtn{grid-column:1/-1;border-color:var(--mint);background:color-mix(in srgb,var(--mint) 8%,var(--bg-card));color:var(--text-main)}
+#scalesPanel .scale-actions button{min-width:0}
+#scalesPanel #drillPatternTabs .sub-pill-active{background:color-mix(in srgb,var(--mint) 18%,var(--bg-card));color:var(--text-main);border-color:transparent}
+#scalesPanel .scale-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:13px;background:var(--quiet);gap:3px}
+#scalesPanel .scale-presets button{min-width:0;border:0;background:transparent}
+#scalesPanel .scale-presets button.sub-pill-active{color:var(--mint)!important;background:var(--bg-card)!important}
+html body #workArea #toolsPanel #scalesPanel #pianoKeysContainer{margin-top:10px}
+html body #keyboardPanel #grandStatus.drill-tone-badge,#drillToneBadge.drill-tone-badge{padding:5px 10px;min-height:36px;font-size:12px;gap:5px;white-space:nowrap}
+#instrumentPicker{padding:0;border:0;background:transparent;color:var(--text-main);width:min(420px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 20px);overflow:auto;border-radius:20px;box-shadow:0 16px 56px #0003}
+#instrumentPicker::backdrop{background:rgba(0,0,0,.30)}
+.instrument-sheet{background:var(--bg-card);padding:18px;border-radius:20px}
+.instrument-sheet h2{font-size:18px;font-weight:720;margin:0 0 16px;color:var(--text-main)}
+.instrument-handle{display:none}
+.instrument-choices{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.instrument-choices button{position:relative;display:grid;place-items:center;height:72px;min-width:0;background:#f0eeeb;border:1px solid transparent;border-radius:13px;padding:2px;cursor:pointer}
+.instrument-choices button[aria-pressed=true]{background:#fff0e5;border-color:#ed8962;box-shadow:inset 0 0 0 1px #ed8962}
+.instrument-choices button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.instrument-check{display:none;position:absolute;right:5px;top:3px;color:#b64019;font-size:12px;font-weight:750}
+.instrument-choices button[aria-pressed=true] .instrument-check{display:block}
+.instrument-art{display:block;position:relative;overflow:hidden;width:min(54px,100%);aspect-ratio:1;pointer-events:none;mix-blend-mode:multiply}
+.instrument-art::before{content:'';display:block;position:absolute;background:url('./instruments-181.png') 0 0/100% 100% no-repeat;width:var(--art-w);height:var(--art-h);left:var(--art-x);top:var(--art-y);clip-path:var(--art-clip)}
+.instrument-art.instrument-mini{width:20px;height:20px;flex:none;mix-blend-mode:normal}
+@media(max-width:620px){
+ #instrumentPicker{margin:auto 0 0;width:100%;border-radius:25px 25px 0 0;max-height:calc(100dvh - 15px)}
+ .instrument-sheet{padding:10px 16px calc(28px + env(safe-area-inset-bottom,0px));border-radius:25px 25px 0 0}
+ .instrument-handle{display:block;width:32px;height:4px;background:var(--border-soft);border-radius:5px;margin:0 auto 16px}
+ .instrument-choices button{height:68px}
+}
+#workArea #warmupsPanel #warmupsGrid{display:flex;flex-direction:column;gap:0;background:var(--bg-card);border:1px solid var(--border-soft);border-radius:15px;overflow:hidden}
+html body #workArea #warmupsGrid .vfExerciseRow{display:grid;position:relative;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 10px;align-items:center;text-align:left;padding:13px 14px;min-height:64px;border:0;border-bottom:1px solid var(--border-soft);border-radius:0;background:transparent;box-shadow:none;transform:none}
+html body #workArea #warmupsGrid .vfExerciseRow:last-child{border-bottom:0}
+#workArea #warmupsGrid .vfExerciseRow .ex-title{position:static;grid-column:1;grid-row:1;color:var(--text-main);font-size:14px;line-height:1.3;max-width:100%;margin:0}
+#workArea #warmupsGrid .vfExerciseRow .ex-tag{position:static;grid-column:1;grid-row:2;color:var(--text-sub);font-size:12px;line-height:1.4;margin:0;max-width:100%}
+#workArea #warmupsGrid .vfExerciseRow .ex-meta{position:static;grid-column:2;grid-row:1/3;display:flex;gap:4px;margin:0;border-radius:20px;background:color-mix(in srgb,var(--mint) 12%,var(--bg-card));color:var(--mint);font-size:12px;font-weight:650;padding:6px 8px;white-space:nowrap}
+#workArea #warmupsPanel>details.studio-card{background:var(--quiet);border:0;box-shadow:none;padding:12px 14px;border-radius:13px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole{background:transparent;border:0;border-radius:0;padding:2px 0;box-shadow:none}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStudioLevels{background:var(--bg-card);border:1px solid var(--border-soft);border-radius:15px;padding:12px;margin-top:6px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfAdvanced{margin-top:10px;border:0}
+[data-instrument-icon="grand"]{--art-w:330.97143%;--art-h:110.32381%;--art-x:11.14286%;--art-y:-7.90476%;--art-clip:inset(8.97790% 76.51934% 4.00552% 0.00000%)}
+[data-instrument-icon="guitar"]{--art-w:308.90667%;--art-h:102.96889%;--art-x:-52.40000%;--art-y:-0.84444%;--art-clip:inset(2.76243% 57.41252% 4.00552% 23.71087%)}
+[data-instrument-icon="ukulele"]{--art-w:360.45957%;--art-h:120.15319%;--art-x:-129.64894%;--art-y:-18.87234%;--art-clip:inset(24.86188% 43.37017% 10.22099% 43.04788%)}
+[data-instrument-icon="violin"]{--art-w:336.30968%;--art-h:112.10323%;--art-x:-173.58710%;--art-y:-9.61290%;--art-clip:inset(10.35912% 24.12523% 4.00552% 57.09024%)}
+[data-instrument-icon="epiano"]{--art-w:403.31141%;--art-h:134.43714%;--art-x:-305.31141%;--art-y:-30.77369%;--art-clip:inset(25.55249% 0.00000% 5.38674% 76.19705%)}
+
+/* v181：手机五栏只显示短标签，避免开嗓双重标签；非选中工具保持透明。 */
+@media(max-width:900px),(hover:none) and (max-height:500px){
+ #rail #primaryNav .nav-btn span[data-zh]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #workArea main>footer .vfFlex a:not(:first-child){display:none}
+ #workArea main>footer .vfFlex a:first-child{border:0;background:none;font-size:12px;padding:0;font-weight:400}
+ #workArea main>footer{gap:6px 12px;padding:8px 0}
+}
+html body #toolsPanel #toolSubNav .subtool-btn:not(.sub-pill-active){background:transparent!important;color:var(--text-main)!important;box-shadow:none}
+
+/* v181 终稿：微缩 3D 导航，同一立体材质，橙色只强调当前项。 */
+@media(max-width:900px),(hover:none) and (max-height:500px){
+ html body #rail #primaryNav .nav-btn{
+   --dock3d-hi:#b0aead;--dock3d-mid:#7e7c7b;--dock3d-low:#555453;--dock3d-depth:#343332;
+ }
+ html:not(.theme-light) body #rail #primaryNav .nav-btn{--dock3d-hi:#d9d5cf;--dock3d-mid:#a4a19e;--dock3d-low:#777573;--dock3d-depth:#454443}
+ html body #rail #primaryNav .nav-btn.top-tab-active{
+   --dock3d-hi:#ffba80;--dock3d-mid:#ff8953;--dock3d-low:#d65025;--dock3d-depth:#a33312;
+ }
+ html body #rail #primaryNav .nav-btn .vf-dock-icon.vf-dock-3d{width:28px;height:28px;padding:0;overflow:visible;filter:drop-shadow(0 1.3px 1.1px #24201c28)}
+ html body #rail #primaryNav .nav-btn.top-tab-active .vf-dock-icon.vf-dock-3d{width:28px;height:28px;margin-top:0}
+ html body #rail #primaryNav .nav-btn.top-tab-active:before{display:none}
+}
