@@ -132,3 +132,15 @@ assert.ok(html.includes('<span data-zh="唱一段" data-en="Sing a phrase">唱�
 assert.ok(!html.includes('唱一段，'));
 assert.ok(html.includes('id="metroMeterBtn" class="drill-tone-badge') && html.includes('id="metroMeterLabel"'));
 assert.ok(!html.includes('id="metroMeters"'));
+
+
+// v180：录音回调预检、独立伴奏时钟与跟唱中监听调节；首屏不自动展开高级区。
+assert.ok(studio.includes('if(await recorder.waitReady())clockCapture=true'));
+assert.ok(studio.includes('recorder.dispose();recorder=null'));
+assert.ok(studio.includes('marker.start(at);backingSrc.start(at)'));
+assert.ok(studio.includes('if (recBeatGain) recBeatGain.gain.value = state.beatVol'));
+assert.ok(html.includes('id="vfStudioMonitor" hidden'));
+assert.ok(html.includes('id="vfStudioProgress"'));
+assert.ok(!studio.includes('if(adv)adv.open=true'));
+assert.ok(html.indexOf('id="vfAdvanced"')>html.indexOf('id="fxVocalSync"'));
+assert.ok(css.includes('.busy:has(#vfStudioMonitor:not([hidden])) .vfStudioLevels'));

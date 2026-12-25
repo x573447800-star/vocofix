@@ -778,3 +778,36 @@ html body #recoverAudioBtn{min-height:38px;background:var(--quiet);border:1px so
 #recoverAudioBtn[hidden],#audioRecoveryStatus[hidden]{display:none!important}
 #recoverAudioBtn:disabled{opacity:.6}
 #audioRecoveryStatus{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,72px) + 12px);z-index:101;max-width:min(86vw,430px);width:max-content;padding:11px 14px;border-radius:13px;color:#fff;background:#292323;box-shadow:0 5px 22px #0004;font-size:13px;line-height:1.45;text-align:center;pointer-events:none}
+
+/* v180 棚录：常用操作一页，导入伴奏后不额外展开；跟唱时保留进度和监听音量。 */
+html body #workArea #studioPanel #vfMix.vfStudioConsole{padding:16px;gap:0}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStep{padding:10px 0;gap:8px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole .vfStudioCapture{padding-top:0}
+#studioPanel .vfStudioCapture h2{font-size:21px;margin:0}
+#studioPanel #vfMix.vfStudioConsole .vfStepHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#studioPanel #vfMix.vfStudioConsole #fxAbBtn{min-height:36px;padding:4px 12px;border-radius:999px;font-size:12px}
+#studioPanel #vfMix.vfStudioConsole #fxAbBtn[aria-pressed=true]{border-color:var(--mint)}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob{display:grid;grid-template-columns:minmax(112px,1fr) minmax(0,1.7fr);gap:4px 10px;align-items:center;background:transparent;border:0;border-radius:0;padding:2px 0}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob>.vfKnobHead:first-child{grid-column:1/-1}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob>label{font-size:12px;gap:4px;white-space:nowrap}
+html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob>input{width:100%;min-width:0}
+#studioPanel #vfMix.vfStudioConsole #fxBeatName{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#studioPanel #vfMix.vfStudioConsole #vfBeatLane>.vfKnobHead:first-child>div{flex:1;min-width:0}
+#vfStudioMonitor:not([hidden]){display:grid;gap:5px;padding:8px 10px;border-radius:10px;background:var(--quiet);color:var(--text-sub);font-size:12px}
+#vfStudioMonitor>div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+#vfStudioTime{font-variant-numeric:tabular-nums;white-space:nowrap}
+#vfStudioProgress{width:100%;height:5px;border:0;border-radius:999px;overflow:hidden;appearance:none;-webkit-appearance:none;background:var(--border-soft);accent-color:var(--mint)}
+#vfStudioProgress::-webkit-progress-bar{background:var(--border-soft)}
+#vfStudioProgress::-webkit-progress-value{background:var(--action);border-radius:999px}
+#vfStudioProgress::-moz-progress-bar{background:var(--mint);border-radius:999px}
+#studioPanel #vfMix.vfStudioConsole.busy:has(#vfStudioMonitor:not([hidden])) .vfStudioLevels{display:block}
+#studioPanel #vfMix.vfStudioConsole.busy #vfVoiceLane,
+#studioPanel #vfMix.vfStudioConsole.busy #fxClearBeatBtn,
+#studioPanel #vfMix.vfStudioConsole.busy .vfVocalState{display:none!important}
+#studioPanel #vfMix.vfStudioConsole.busy #vfBeatLane{border:0}
+@media(max-width:620px){
+ html body #workArea #studioPanel #vfMix.vfStudioConsole{padding:12px}
+ #studioPanel #vfMix.vfStudioConsole .vfStepHead{margin:0}
+ html body #workArea #studioPanel #vfMix.vfStudioConsole #vfTracks>.vfKnob{padding:0;gap:3px 8px}
+}

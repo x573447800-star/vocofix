@@ -33,10 +33,16 @@ console.log('Mix duration, WAV header, stereo interleaving and peak scaling pass
   let beatStart=-1,stops=0;
   const rec=createStudioClockCapture(ctx,{},beat,0.65,at=>beatStart=at);
   rec.onstop=()=>stops++;
+  const feed=(voice,ref,output=new Float32Array(512))=>proc.onaudioprocess({inputBuffer:{getChannelData:i=>i?ref:voice},outputBuffer:{getChannelData:()=>output}});
+  const waiting=rec.waitReady(100);
+  const speakerOutput=new Float32Array(512).fill(1);
+  feed(new Float32Array(512),new Float32Array(512),speakerOutput);
+  assert.ok(await waiting,'processor must be preflighted before starting');
+  assert.ok(speakerOutput.every(x=>x===0),'voice and marker never monitored');
   rec.start();
-  const feed=(voice,ref)=>proc.onaudioprocess({inputBuffer:{getChannelData:i=>i?ref:voice}});
-  feed(new Float32Array(512),new Float32Array(512));
   assert.equal(sources[0].startedAt,sources[1].startedAt);
+  assert.ok(Number.isFinite(sources[0].startedAt),'backing starts without waiting for next processor callback');
+  feed(new Float32Array(512),new Float32Array(512));
   assert.equal(beatStart,sources[0].startedAt);
   assert.equal(links.some(l=>l.from===sources[1]&&l.to===ctx.destination),false,'marker must never go to speaker');
   const voice=new Float32Array(512),ref=new Float32Array(512);
@@ -57,6 +63,10 @@ console.log('Mix duration, WAV header, stereo interleaving and peak scaling pass
   assert.equal(mixDuration({duration:4},{duration:1},{bypass:true,syncMs:-620}),3.38);
   assert.ok(proc.onaudioprocess===null&&sources.every(n=>n.stopped));
   // 清唱也能使用同一 PCM 录音流程，无伴奏时不需要起点标记。
+  const stalled=createStudioClockCapture(ctx,{},beat,.65);
+  assert.equal(await stalled.waitReady(10),false,'stalled processor must select native fallback');
+  stalled.dispose();
+  assert.equal(proc.onaudioprocess,null);
   const solo=createStudioClockCapture(ctx,{},null,0);
   solo.start();const dry=new Float32Array(512);dry[100]=0.6;
   feed(dry,new Float32Array(512));solo.stop();await Promise.resolve();
