@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="182" lang="zh-CN" class="dark">
+<html data-build="183" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -530,7 +530,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=182"></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=183"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -561,6 +561,9 @@
           <button id="installAppBtn" type="button" title="安装到手机/电脑桌面 App" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span id="installLabel">安装</span>
+          </button>
+          <button id="vfBackgroundBtn" type="button" title="切换背景" aria-label="切换背景 / Change background" aria-haspopup="dialog" aria-controls="vfBackgroundPicker">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 5"/></svg>
           </button>
           <button id="langToggleBtn" type="button" aria-label="Switch Language" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-zinc-200 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -654,6 +657,8 @@
           <span data-zh="发现你的声音问题" data-en="Understand your voice.">发现你的声音问题</span>
         </h1>
       </header>
+      <div id="vfBackgroundDots" aria-hidden="true"></div>
+      <p id="vfStageTagline"><span data-zh="唱一段" data-en="Sing a phrase">唱一段</span><span data-zh="听听你的声音" data-en="Hear your voice">听听你的声音</span></p>
       <div id="vfCapture" class="studio-card rounded-3xl p-5 sm:p-7 space-y-5">
         <div id="vfActions" class="flex flex-wrap items-center justify-center gap-3 pt-1">
           <button id="recordBtn" type="button" class="mint-cta min-w-[175px] px-7 py-3.5 rounded-2xl font-bold text-sm inline-flex items-center justify-center gap-2 transition cursor-pointer">
@@ -1161,7 +1166,7 @@
       <span data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</span><div class="vfFlex"><a href="./privacy.html">隐私与条款 · Privacy & Terms</a><a href="./pitch.html">Pitch trainer</a><a href="./warmups.html">Warm-ups</a><a href="./backing.html">Backing tracks</a></div>
       <div class="flex items-center gap-4">
         <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" data-i18n="contact_link" class="hover:text-white transition">联系与反馈</a>
-        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v182 · 检查更新</button>
+        <button type="button" id="checkBuild" class="font-mono text-zinc-400 cursor-pointer">VocoFix v183 · 检查更新</button>
       </div>
     </footer>
   </main>
@@ -1236,6 +1241,13 @@
   <div id="audioRecoveryStatus" role="status" hidden></div>
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
   <script type="module" src="./app.js?v=181"></script>
+<dialog id="vfBackgroundPicker" aria-labelledby="vfBackgroundTitle">
+  <div class="vfBgSheet">
+    <div class="vfBgHeading"><h2 id="vfBackgroundTitle" data-zh="切换背景" data-en="Change background">切换背景</h2><button id="vfBackgroundClose" type="button" aria-label="关闭 / Close">×</button></div>
+    <div id="vfBackgroundGrid" role="group" aria-label="背景 / Backgrounds"></div>
+  </div>
+</dialog>
+<script type="module" src="./background-picker.js?v=183"></script>
 <dialog id="instrumentPicker" aria-labelledby="instrumentPickerTitle">
   <div class="instrument-sheet">
     <div class="instrument-handle" aria-hidden="true"></div>

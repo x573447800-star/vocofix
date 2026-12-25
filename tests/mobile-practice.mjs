@@ -165,6 +165,20 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="182"') && html.includes('practice.css?v=182'));
+assert.ok(html.includes('data-build="183"') && html.includes('practice.css?v=183'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
+
+// v183：六张沉浸式背景，左右手势、直接选择、录音保护及统一安全区。
+const bg=read('background-picker.js');
+assert.ok(html.includes('id="vfBackgroundBtn"') && html.includes('id="vfBackgroundPicker"'));
+assert.ok(html.includes('id="vfBackgroundDots"') && html.includes('听听你的声音'));
+assert.ok(html.includes('background-picker.js?v=183'));
+assert.equal([...bg.matchAll(/voice-stage-[a-z-]+-183b\.jpg/g)].length,5);
+assert.ok(bg.includes("work.addEventListener('touchstart'")&&bg.includes("work.addEventListener('touchend'"));
+assert.ok(bg.includes("report.classList.contains('hidden')")&&bg.includes("!capture.classList.contains('busy')"));
+assert.ok(bg.includes("localStorage.setItem(key,selected)") && bg.includes("dx<0?1:-1"));
+assert.ok(css.includes('html body{padding-top:0;padding-bottom:0;min-height:100dvh}'));
+assert.ok(css.includes('padding-top:var(--vf-safe-top)'));
+assert.ok(css.includes('max(var(--vf-measured-dock,64px),var(--dock,64px))'));
+console.log('v183: swipe and direct background picker, record guard, safe-area and first-screen layout');
