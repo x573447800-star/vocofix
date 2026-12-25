@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   PIANO_TONES,
+  playbackTone,
   synthesizePianoPCM,
   playManualKey,
   manualKeyboardGain,
@@ -195,3 +196,21 @@ for(const midi of [48,60,72,84]){
   assert.ok(sounds[1].some((x,i)=>Math.abs(x-sounds[2][i])>.05));
 }
 console.log('v181 three modeled practice timbres distinct and peak guarded');
+
+// v184：原钢琴选择实际播放舞台电钢；保留已有单音频率和电钢预设。
+assert.equal(playbackTone('grand'),'stage');
+assert.equal(playbackTone('epiano'),'epiano');
+assert.equal(PIANO_TONES[0].usesSample,false);
+for(const midi of [48,60,72,84]){
+  const stage=prepareLouderManualPCM(synthesizePianoPCM(SR,midi,1.6,'stage',null,true));
+  const old=prepareLouderManualPCM(synthesizePianoPCM(SR,midi,1.6,'grand',makeMockGrandSample(midi),true));
+  const gain=manualKeyboardGain(stage.remaining[0]),oldGain=manualKeyboardGain(old.remaining[0]);
+  const rms=(v,g)=>Math.sqrt(v.reduce((a,x)=>a+(x*g)**2,0)/v.length);
+  const pitch=detectPitchYIN(stage.left.subarray(2048,6144),SR,{minFreq:75,maxFreq:2200,minRms:.003});
+  assert.ok(stage.left.every(Number.isFinite)&&stage.right.every(Number.isFinite));
+  assert.ok(Math.abs(1200*Math.log2(pitch.freq/(440*2**((midi-69)/12))))<12);
+  assert.ok(stage.remaining[0]*gain<=.960001);
+  assert.ok(Math.abs(stage.left[0])<.00001&&Math.abs(stage.left.at(-1))<.00001);
+  assert.ok(rms(stage.left,gain)>rms(old.left,oldGain)*1.05,'stage RMS should exceed legacy sample');
+  console.log('stage MIDI',midi,'RMS gain',(rms(stage.left,gain)/rms(old.left,oldGain)).toFixed(2));
+}

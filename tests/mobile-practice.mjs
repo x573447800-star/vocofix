@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="183"') && html.includes('practice.css?v=183'));
+assert.ok(html.includes('data-build="184"') && html.includes('practice.css?v=184'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -182,3 +182,13 @@ assert.ok(css.includes('html body{padding-top:0;padding-bottom:0;min-height:100d
 assert.ok(css.includes('padding-top:var(--vf-safe-top)'));
 assert.ok(css.includes('max(var(--vf-measured-dock,64px),var(--dock,64px))'));
 console.log('v183: swipe and direct background picker, record guard, safe-area and first-screen layout');
+
+// v184：收起报告不删除录音，允许恢复最近报告，且关闭手势只在已完成报告时有效。
+assert.ok(html.includes('id="vfReportClose"')&&html.includes('id="vfLastReportOpen"'));
+const dismiss=app.slice(app.indexOf('function dismissReport()'),app.indexOf('function setupPhone()'));
+assert.ok(dismiss.includes("els.reportSection.classList.add('hidden')"));
+assert.ok(dismiss.includes('els.reportAudioPlayer.pause()')&&dismiss.includes('++playbackRequest'));
+assert.ok(!dismiss.includes('URL.revokeObjectURL')&&!dismiss.includes('numberedTakes.splice'));
+assert.ok(dismiss.includes('dy>=72')&&dismiss.includes('window.scrollY>8'));
+assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) #reportAudioWrap{display:none!important}'));
+console.log('v184: report dismissal, gesture guard and session report preserved');
