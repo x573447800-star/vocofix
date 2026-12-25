@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="179" lang="zh-CN" class="dark">
+<html data-build="180" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,11 +12,11 @@
   <meta id="metaThemeColor" name="theme-color" content="#101011" />
   <link rel="manifest" href="./manifest.json?v=152" />
   <link rel="preload" as="image" href="./stage-grand.jpg">
-  <link rel="modulepreload" href="./app.js?v=179">
+  <link rel="modulepreload" href="./app.js?v=180">
   <link rel="modulepreload" href="./piano-keyboard.js?v=178">
   <link rel="modulepreload" href="./i18n.js?v=174">
   <link rel="modulepreload" href="./suno-features.js?v=179">
-  <link rel="modulepreload" href="./voloco-studio.js?v=178">
+  <link rel="modulepreload" href="./voloco-studio.js?v=180">
   <link rel="modulepreload" href="./coach-engine.js?v=146">
   <link rel="modulepreload" href="./yin-pitch.js?v=145">
   <link rel="modulepreload" href="./mic.js?v=178">
@@ -530,7 +530,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=179"></head>
+  </style><link rel="canonical" href="https://x573447800-star.github.io/vocofix/"><link rel="stylesheet" href="./practice.css?v=180"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -1050,12 +1050,16 @@
               </div>
               <input id="fxVocalUpload" type="file" hidden style="display:none" />
               <div class="vfVocalState"><span id="fxVocalName">暂未录音</span><button id="fxClearVocalBtn" type="button" data-i18n="tuner_clear" class="hidden">清空</button></div>
+              <div id="vfStudioMonitor" hidden>
+                <div><span data-zh="伴奏进度" data-en="Backing progress">伴奏进度</span><output id="vfStudioTime">0:00 / 0:00</output></div>
+                <progress id="vfStudioProgress" value="0" max="1" aria-label="伴奏进度 / Backing progress"></progress>
+              </div>
               <p id="fxStatus" role="status" aria-live="polite"></p><p id="vfMixHint" role="status"></p>
             </section>
 
             <!-- 选择音效 -->
             <section class="vfStep" aria-labelledby="vfStep2Title">
-              <div class="vfStepHead"><b id="vfStep2Title" data-zh="音效" data-en="Sound">音效</b></div>
+              <div class="vfStepHead"><b id="vfStep2Title" data-zh="音效" data-en="Sound">音效</b><button id="fxAbBtn" type="button" aria-pressed="true">效果：开</button></div>
               <div class="presetRack">
                 <button type="button" data-preset="clean" data-zh="纯净" data-en="Clean" data-desc-zh="自然干净" data-desc-en="Natural" class="fx-preset-btn">纯净</button>
                 <button type="button" data-preset="pop" data-zh="流行" data-en="Pop" data-desc-zh="明亮贴耳" data-desc-en="Bright" class="fx-preset-btn suno-cta">流行</button>
@@ -1063,7 +1067,6 @@
                 <button type="button" data-preset="lofi" data-zh="复古" data-en="Lo-Fi" data-desc-zh="温暖老唱片" data-desc-en="Warm vintage" class="fx-preset-btn">复古</button>
                 <button type="button" data-preset="double" data-zh="双轨" data-en="Double" data-desc-zh="加厚合唱" data-desc-en="Thick chorus" class="fx-preset-btn">双轨</button>
               </div>
-                <button id="fxAbBtn" type="button" aria-pressed="true">效果：开</button>
             </section>
 
             <input id="fxBeatUpload" type="file" accept="audio/mpeg,audio/mp4,audio/x-m4a,audio/wav,audio/x-wav,audio/aac,audio/flac,audio/aiff,audio/x-aiff,audio/x-caf,audio/ogg" hidden style="display:none" />
@@ -1071,16 +1074,16 @@
             <section class="vfStep vfStudioLevels" aria-label="音轨调节 / Track levels">
               <div id="vfTracks" class="vfTracks">
                 <div id="vfVoiceLane" class="vfKnob">
-                  <div class="vfKnobHead"><span data-i18n="fx_t1_lbl">音轨 1 · 主唱人声</span></div>
+                  <div class="vfKnobHead"><span data-zh="人声" data-en="Vocal">人声</span></div>
                   <label class="vfKnobHead" for="fxVocalVol"><span data-i18n="track_volume">音量</span><output id="fxVocalVolVal"></output></label>
                   <input id="fxVocalVol" type="range" min="0" max="150" value="100" />
-                  <label class="vfKnobHead" for="fxVocalSync"><span data-i18n="track_sync">人声对齐（延迟补偿）</span><output id="fxVocalSyncVal">0 ms</output></label>
-                  <input id="fxVocalSync" type="range" min="-1000" max="300" step="5" value="0" />
+                  <label class="vfKnobHead" for="fxVocalSync"><span data-zh="对齐" data-en="Sync">对齐</span><output id="fxVocalSyncVal">0 ms</output></label>
+                  <input id="fxVocalSync" type="range" min="-1000" max="300" step="5" value="0" aria-label="人声对齐（延迟补偿） / Vocal alignment" />
                 </div>
                 <div id="vfBeatLane" class="vfKnob">
                   <div class="vfKnobHead">
                     <div class="min-w-0">
-                      <div data-i18n="fx_t2_lbl">音轨 2 · 伴奏轨</div>
+                      <div data-zh="伴奏" data-en="Backing">伴奏</div>
                       <div id="fxBeatName" class="vfSub">可选导入伴奏</div>
                     </div>
                     <button id="fxClearBeatBtn" type="button" data-i18n="tuner_clear" class="hidden">清空</button>
@@ -1093,7 +1096,7 @@
 
             <!-- 高级调节：默认收起 -->
             <details id="vfAdvanced" class="vfAdvanced">
-              <summary data-zh="更多音效调节" data-en="More sound settings">更多音效调节</summary>
+              <summary data-zh="更多调节" data-en="More settings">更多调节</summary>
               <div id="vfKnobs" class="vfKnobs">
                 <div class="vfKnob">
                   <div class="vfKnobHead"><span id="lblReverb" data-i18n="fx_k_reverb">空间混响</span><span id="fxReverbVal">38%</span></div>
@@ -1206,6 +1209,6 @@
 
   <div id="audioRecoveryStatus" role="status" hidden></div>
   <button type="button" hidden id="buildNotice" style="position:fixed;z-index:49;bottom:calc(var(--dock,0px) + 12px);left:50%;transform:translateX(-50%);background:#bc481f;color:white;box-shadow:0 4px 18px #0003;border-radius:24px;padding:12px 18px;white-space:nowrap;font-size:14px;cursor:pointer"></button>
-  <script type="module" src="./app.js?v=179"></script>
+  <script type="module" src="./app.js?v=180"></script>
 </body>
 </html>
