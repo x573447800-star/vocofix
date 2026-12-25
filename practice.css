@@ -890,3 +890,75 @@ html body #toolsPanel #toolSubNav .subtool-btn:not(.sub-pill-active){background:
  html body #rail #primaryNav .nav-btn.top-tab-active .vf-dock-icon.vf-dock-3d{width:28px;height:28px;margin-top:0}
  html body #rail #primaryNav .nav-btn.top-tab-active:before{display:none}
 }
+
+/* v182：分析页全屏舞台照片与轻量录音界面。 */
+html:has(#diagPanel:not(.hidden)){
+ --bg-page:#180e0c;--bg-header:#190f0de6;--bg-card:rgba(29,19,18,.82);--bg-card-2:rgba(255,255,255,.11);
+ --bg-well:#201513c9;--border-soft:#fff4e625;--text-main:#fff7f1;--text-sub:#f0dcd0;--text-dim:#e1c4b5;
+ --quiet:#ffffff12;--inverse:#1e100c;--nav-ink:#dbc8bf;--nav-active:#fff;--side:#190e0cd9;
+ --side-text:#fff7f1;--side-muted:#e2c7ba;--mint:#ff9168;--tone2:#ffad85;--tone3:#ffad85;--frame:#24100a;
+ --hover:#ffffff13;--selected:#ffffff18;--wave:#c28470;
+ color-scheme:dark
+}
+html:has(#diagPanel:not(.hidden)) body #workArea{position:relative;isolation:isolate;background:transparent}
+html:has(#diagPanel:not(.hidden)) body #workArea::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#200b08;
+ background-image:linear-gradient(90deg,rgba(14,5,4,.62),rgba(17,6,4,.08) 58%,rgba(12,4,3,.05)),url('./voice-stage-portrait-182.jpg'),url('./voice-stage.jpg');
+ background-size:cover,cover,cover;background-position:center center,center 33%,82% center;background-repeat:no-repeat
+}
+html:has(#diagPanel:not(.hidden)) body .studio-header,html:has(#diagPanel:not(.hidden)) body #rail{background:rgba(18,10,9,.66);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html:has(#diagPanel:not(.hidden)) #brandHomeBtn{background:transparent}
+html:has(#diagPanel:not(.hidden)) #workArea #diagPanel #vfAnalysisHero{
+ background:transparent;border-radius:0;box-shadow:none;min-height:clamp(195px,26vh,290px);padding:15px 16px 0;margin:0 auto 0;align-items:flex-end;overflow:visible
+}
+html:has(#diagPanel:not(.hidden)) #vfAnalysisHero #stageArtwork,html:has(#diagPanel:not(.hidden)) #vfAnalysisHero::after{display:none}
+html:has(#diagPanel:not(.hidden)) #vfAnalysisHero h1{font-size:clamp(27px,3.2vw,44px);width:min(85%,620px);gap:6px;text-shadow:0 2px 12px #160706;line-height:1.23;margin-bottom:12px}
+html:has(#diagPanel:not(.hidden)) #workArea #diagPanel #vfCapture{
+ background:rgba(34,22,20,.72);border-color:rgba(255,237,224,.22);box-shadow:0 12px 32px #10040142;
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
+}
+html:has(#diagPanel:not(.hidden)) #workArea #diagPanel #reportSection .studio-card{background:rgba(30,20,19,.93)}
+html:has(#diagPanel:not(.hidden)) #workArea main>footer{color:#f0d6c7}
+html:has(#diagPanel:not(.hidden)) #workArea main>footer a{color:#f0d6c7}
+@media(max-width:900px) and (orientation:portrait){
+ html:has(#diagPanel:not(.hidden)) body #workArea::before{
+  background-image:linear-gradient(180deg,rgba(13,5,4,.18) 0%,rgba(22,7,4,.10) 30%,rgba(23,8,6,.20) 56%,rgba(12,4,4,.48) 100%),url('./voice-stage-portrait-182.jpg'),url('./voice-stage.jpg');
+  background-size:cover,cover,cover;background-position:center center,center center,78% center
+ }
+ html:has(#diagPanel:not(.hidden)) #workArea #diagPanel #vfAnalysisHero{
+  min-height:clamp(208px,31svh,325px);align-items:flex-start;padding:13px 6px 0
+ }
+ html:has(#diagPanel:not(.hidden)) #vfAnalysisHero h1{font-size:clamp(22px,6.3vw,30px);width:min(75%,300px);line-height:1.25;margin-top:6px}
+ html:has(#diagPanel:not(.hidden)) #workArea #diagPanel #vfCapture{margin:0 0 7px;border-radius:18px;padding:12px 13px;background:rgba(27,17,16,.72)}
+ html:has(#diagPanel:not(.hidden)) #rail .nav-btn{--dock3d-hi:#d8d1c9;--dock3d-mid:#aaa29c;--dock3d-low:#77716e;--dock3d-depth:#494140}
+ html:has(#diagPanel:not(.hidden)) #rail .nav-btn.top-tab-active{--dock3d-hi:#ffc18b;--dock3d-mid:#ff8b58;--dock3d-low:#d65025;--dock3d-depth:#a33312}
+}
+
+/* v182 极简分析页：首页只呈现两个录音入口；录音中显示计时，完成后显示报告。 */
+html:has(#diagPanel:not(.hidden)) #workArea #diagPanel #vfAnalysisHero,
+#diagPanel :is(#vfInputs,#vfTargets,#vfAnalysisModes,#vfJoin,#sampleDemoBtn){display:none!important}
+#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy){display:none!important}
+#diagPanel #vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap{display:none!important}
+#diagPanel #vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle){display:none!important}
+#diagPanel #vfCapture:not(.busy) #vfStatusRow>div:last-child{display:none!important}
+html:has(#diagPanel:not(.hidden)) body #workArea main>footer{display:none!important}
+html:has(#diagPanel:not(.hidden)) body .studio-header{background:linear-gradient(180deg,#1006039c,transparent);backdrop-filter:none;-webkit-backdrop-filter:none;border:0}
+html:has(#diagPanel:not(.hidden)) #workArea #diagPanel:has(#reportSection.hidden) #vfCapture{
+ display:flex;flex-direction:column;gap:12px;width:min(100%,560px);padding:0!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none;-webkit-backdrop-filter:none
+}
+#diagPanel:has(#reportSection.hidden) #vfCapture:not(.busy) #vfActions{width:100%;padding:0;margin:0}
+#diagPanel:has(#reportSection.hidden) #vfCapture:not(.busy) #vfActions>*{min-height:56px}
+html #diagPanel:has(#reportSection.hidden) #vfCapture:not(.busy) #vfActions label{
+ background:rgba(255,235,221,.12);border:1px solid rgba(255,238,224,.42);
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+#diagPanel:has(#reportSection.hidden) #vfCapture #vfStatusRow{max-width:100%;border-radius:14px;padding:8px 12px;background:#10080580}
+#diagPanel:not(:has(#reportSection:not(.hidden))) {min-height:calc(100dvh - 116px);display:flex;flex-direction:column;justify-content:flex-end;gap:0;padding-bottom:24px}
+#diagPanel.hidden{display:none!important}
+@media(max-width:900px),(hover:none) and (max-height:500px){
+ html:has(#diagPanel:not(.hidden)) #workArea main{padding-top:0;padding-bottom:calc(var(--dock,64px) + 12px)}
+ #diagPanel:not(:has(#reportSection:not(.hidden))){min-height:calc(100dvh - 52px - env(safe-area-inset-top,0px) - var(--dock,64px) - 12px);padding-bottom:17px}
+ html:has(#diagPanel:not(.hidden)) body #rail{background:#190d0b91;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+ html:has(#diagPanel:not(.hidden)) #workArea #diagPanel:has(#reportSection.hidden) #vfCapture{margin:0 auto}
+}
