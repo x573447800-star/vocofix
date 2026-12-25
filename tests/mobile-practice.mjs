@@ -158,3 +158,13 @@ assert.ok(!html.includes('id="recoverAudioBtn"')&&!html.includes('id="drillRecor
 assert.deepEqual([...html.matchAll(/data-instrument="(\w+)"/g)].map(m=>m[1]),['grand','guitar','ukulele','violin','epiano']);
 assert.ok(css.includes('grid-template-columns:repeat(5,minmax(0,1fr))'));
 console.log('v181: five equal primary routes, icon-only picker, removed controls and automatic session recovery');
+
+// v182：全屏分析页不影响其他页面，初始只显示录音与导入，非初始状态保留报告和回听。
+assert.ok(css.includes('html:has(#diagPanel:not(.hidden)) body #workArea::before'));
+assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
+assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
+assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
+assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
+assert.ok(html.includes('data-build="182"') && html.includes('practice.css?v=182'));
+assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
+console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
