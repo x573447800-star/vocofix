@@ -1047,3 +1047,23 @@ html:has(#diagPanel:not(.hidden)):has(#reportSection:not(.hidden)):not(:has(#vfC
 #diagPanel:has(#reportSection.hidden) #reportAudioWrap{display:none!important}
 #vfLastReportOpen{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:12px 16px;border:1px solid var(--border-soft);border-radius:14px;background:var(--bg-card);color:var(--text-main);font-size:14px;font-weight:650}
 #vfLastReportOpen span:last-child{font-size:22px;color:var(--mint)}
+
+/* v185：第一张原始背景不变；其它歌手根据安全区下移，头部不被顶栏遮挡。 */
+html[data-vf-background="male-amber"]{--vf-stage-matte:#21160e}
+html[data-vf-background="female-violet"]{--vf-stage-matte:#211020}
+html[data-vf-background="male-blue"]{--vf-stage-matte:#111226}
+html[data-vf-background="female-gold"]{--vf-stage-matte:#2a1b10}
+html[data-vf-background="male-red"]{--vf-stage-matte:#2a1012}
+html[data-vf-background]:not([data-vf-background="original"]):has(#diagPanel:not(.hidden)) body #workArea::before{
+ --vf-stage-shift:46px;
+ background-color:var(--vf-stage-matte,#20100c);
+ background-image:linear-gradient(180deg,var(--vf-stage-matte,#20100c) 0,var(--vf-stage-matte,#20100c) var(--vf-stage-shift),transparent calc(var(--vf-stage-shift) + 46px),rgba(10,5,4,.12) 55%,rgba(10,5,4,.46) 100%),var(--vf-stage-image,url('./voice-stage-portrait-182.jpg'));
+ background-size:cover,cover;
+ background-position:center center,center var(--vf-stage-shift);
+ background-repeat:no-repeat;
+}
+@media(max-width:900px),(hover:none) and (max-height:500px){
+ html[data-vf-background]:not([data-vf-background="original"]):has(#diagPanel:not(.hidden)) body #workArea::before{
+  --vf-stage-shift:clamp(52px,calc(52px + var(--vf-safe-top,env(safe-area-inset-top,0px)) - 12px),112px);
+ }
+}
