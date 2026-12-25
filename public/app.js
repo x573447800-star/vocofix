@@ -1496,7 +1496,18 @@ function switchSubTool(sub) {
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchMode(btn.getAttribute('data-view')));
 });
-document.getElementById('brandHomeBtn')?.addEventListener('click', () => switchMode('tools'));
+// 手机首页为声音分析；电脑保持原键盘工具首页。明确的菜单链接仍有效。
+const defaultHomeMode=()=>mobilePlayback?'diag':'tools';
+function routeFromHash(hash){
+  if(['#diag','#check30','#check60'].includes(hash))return 'diag';
+  if(['#studio','#warmups','#history','#scales'].includes(hash))return hash.slice(1);
+  if(['#tools','#piano'].includes(hash))return 'tools';
+  return hash ? null : defaultHomeMode();
+}
+document.getElementById('brandHomeBtn')?.addEventListener('click', () => {
+  const mode=defaultHomeMode();
+  if(switchMode(mode)!==false&&mode==='tools')switchSubTool('keyboard');
+});
 document.querySelectorAll('.subtool-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchSubTool(btn.getAttribute('data-subtool')));
 });
@@ -1719,15 +1730,7 @@ window.addEventListener('online',()=>{lastCheck=0;checkVersion();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkVersion();});
 checkVersion();
 switchSubTool('keyboard');
-if (['#diag','#check30','#check60'].includes(location.hash)) switchMode('diag');
-else if (location.hash === '#studio') switchMode('studio');
-else if (location.hash === '#warmups') switchMode('warmups');
-else if (location.hash === '#history') switchMode('history');
-else if (location.hash === '#scales') {
-  switchMode('scales');
-} else {
-  switchMode('tools');
-}
+switchMode(routeFromHash(location.hash)||defaultHomeMode());
 
 let deferredInstallPrompt = null;
 const installAppBtn = document.getElementById('installAppBtn');
@@ -2013,14 +2016,7 @@ function setupPhone(){
 }
 
 window.addEventListener('hashchange',()=>{
-  if (isRecording) return;
-  if (['#diag','#check30','#check60'].includes(location.hash)) {
-    switchMode('diag');
-  } else if(location.hash==='#scales'){switchMode('scales')}
-  else if(location.hash==='#studio'){switchMode('studio')}
-  else if(location.hash==='#history'){switchMode('history')}
-  else if(location.hash==='#warmups'){switchMode('warmups')}
-  else if (location.hash==='#tools' || location.hash==='#piano' || !location.hash) {
-    if(switchMode('tools')!==false) switchSubTool('keyboard');
-  }
+  if(isRecording)return;
+  const mode=routeFromHash(location.hash);
+  if(mode&&switchMode(mode)!==false&&mode==='tools')switchSubTool('keyboard');
 });

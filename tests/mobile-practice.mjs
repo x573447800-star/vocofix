@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="185"') && html.includes('practice.css?v=185'));
+assert.ok(html.includes('data-build="186"') && html.includes('practice.css?v=185'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -198,3 +198,14 @@ assert.ok(css.includes('html[data-vf-background]:not([data-vf-background="origin
 assert.ok(css.includes('background-position:center center,center var(--vf-stage-shift)'));
 assert.ok(css.includes('calc(52px + var(--vf-safe-top,env(safe-area-inset-top,0px)) - 12px)'));
 console.log('v185: only five non-original backgrounds get safe-area portrait shift');
+
+// v186：手机/桌面首页不同，明确链接一律优先。
+const homeRoutes=app.slice(app.indexOf('const defaultHomeMode='),app.indexOf("document.getElementById('brandHomeBtn')?.addEventListener"));
+for(const isMobile of [true,false]){
+  const {defaultHomeMode,routeFromHash}=new Function('mobilePlayback',homeRoutes+';return {defaultHomeMode,routeFromHash};')(isMobile);
+  assert.equal(defaultHomeMode(),isMobile?'diag':'tools');
+  assert.equal(routeFromHash(''),isMobile?'diag':'tools');
+  for(const [hash,mode] of [['#diag','diag'],['#check30','diag'],['#check60','diag'],['#tools','tools'],['#piano','tools'],['#scales','scales'],['#studio','studio'],['#history','history'],['#warmups','warmups']])assert.equal(routeFromHash(hash),mode);
+}
+assert.ok(app.includes('switchMode(routeFromHash(location.hash)||defaultHomeMode())'));
+console.log('v186: default mobile analysis, desktop tools, explicit route intact');
