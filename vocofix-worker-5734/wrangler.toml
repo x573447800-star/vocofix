@@ -2,5 +2,9 @@ name = "vocofix-ai-proxy"
 main = "worker.js"
 compatibility_date = "2026-12-01"
 
+routes = [
+  { pattern = "vocofix-api.hmclab.cn", custom_domain = true }
+]
+
 [vars]
 DAILY_LIMIT = "5"

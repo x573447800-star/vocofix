@@ -13,6 +13,8 @@
 
 const ALLOWED_ORIGINS = new Set([
   'https://x573447800-star.github.io',
+  'https://vocofix.hmclab.cn',
+  'https://hmclab.cn',
   'http://127.0.0.1:3456',
   'http://localhost:3456',
 ]);

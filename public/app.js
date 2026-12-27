@@ -18,7 +18,7 @@ import { FULL_I18N } from './i18n.js?v=174';
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
 // 公网真 AI 联合听音安全代理（API Key 加密锁在云端 Secret，前端 0 暴露，单 IP 每日限免 5 次）
-const CLOUD_ANALYZE_URL = window.VOCOFIX_API_URL || 'https://vocofix-ai-proxy.vocofix-worker-5734.workers.dev/api/analyze';
+const CLOUD_ANALYZE_URL = window.VOCOFIX_API_URL || 'https://vocofix-api.hmclab.cn/api/analyze';
 let analyzeReqSeq=0,guide=null,activeAudio=null,cloudJob=null;
 const elVF=id=>document.getElementById(id);
 const trVF=(zh,en)=>currentLang==='zh'?zh:en;
