@@ -19,6 +19,21 @@ const ALLOWED_ORIGINS = new Set([
   'http://localhost:3456',
 ]);
 
+const WX_MINIPROGRAM_REFERER_RE = /^https:\/\/servicewechat\.com\/([a-zA-Z0-9_-]+)\/([^/]+)\/page-frame\.html(?:[?#].*)?$/;
+
+function isAllowedWechatRequest(request, env = {}) {
+  const referer = request.headers.get('Referer') || '';
+  const match = referer.match(WX_MINIPROGRAM_REFERER_RE);
+  if (!match) return { matched: false, allowed: false, appId: '' };
+  const appId = match[1];
+  const allowListRaw = String(env.ALLOWED_WX_APPIDS || '').trim();
+  if (!allowListRaw) {
+    return { matched: true, allowed: true, appId };
+  }
+  const allowSet = new Set(allowListRaw.split(',').map((s) => s.trim()).filter(Boolean));
+  return { matched: true, allowed: allowSet.has(appId), appId };
+}
+
 const GEMINI_COACH_MODELS = [
   { id: 'gemini-4-hydrogen', thinkingLevel: 'LOW', timeoutMs: 12000 },
   { id: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', timeoutMs: 10000 },
@@ -303,11 +318,11 @@ function inferTargetDiagnosisId(prescription, diagnosisIds) {
 }
 
 function corsHeaders(origin, extra = {}) {
-  const allow = ALLOWED_ORIGINS.has(origin) ? origin : 'https://x573447800-star.github.io';
+  const allow = ALLOWED_ORIGINS.has(origin) ? origin : 'https://vocofix.hmclab.cn';
   return {
     'Access-Control-Allow-Origin': allow,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, X-HMCLab-Client',
     'Access-Control-Expose-Headers': 'X-RateLimit-Remaining, X-RateLimit-Limit',
     Vary: 'Origin',
     ...extra,
@@ -914,6 +929,7 @@ export default {
           engine: 'google-2026-3core-audio-vcb',
           protocol: 'vocalcoachbench-v1',
           geminiConfigured: Boolean(env.GEMINI_API_KEY),
+          wechatMiniProgramReady: true,
           dailyLimit: Number(env.DAILY_LIMIT || DAILY_LIMIT_PER_IP),
           models: GEMINI_COACH_MODELS.map((m) => m.id),
           transcribeModel: TRANSCRIBE_MODEL,
@@ -926,7 +942,11 @@ export default {
     }
 
     if (request.method === 'POST' && (url.pathname === '/api/analyze' || url.pathname === '/api/compare')) {
-      if (origin && !ALLOWED_ORIGINS.has(origin)) {
+      const wxCheck = isAllowedWechatRequest(request, env);
+      if (wxCheck.matched && !wxCheck.allowed) {
+        return jsonResp({ ok: false, error: 'WeChat MiniProgram AppID not allowed' }, 403, origin);
+      }
+      if (!wxCheck.allowed && origin && !ALLOWED_ORIGINS.has(origin)) {
         return jsonResp({ ok: false, error: 'Origin not allowed' }, 403, origin);
       }
       if (!env.GEMINI_API_KEY) {
