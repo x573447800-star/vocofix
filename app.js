@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
-} from './suno-features.js?v=189';
-import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=189';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=189';
-import { FULL_I18N } from './i18n.js?v=189';
+} from './suno-features.js?v=192';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=192';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=192';
+import { FULL_I18N } from './i18n.js?v=192';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -1419,11 +1419,11 @@ function bindCoachContactButton(btnId, statusId, codeId, revealRowId) {
     if (ok) {
       btn.classList.add('is-copied');
       btn.textContent = zh
-        ? `✓ 已复制联系号 ${contactId}`
+        ? `✓ 已复制导师微信号 ${contactId}`
         : `✓ Copied ${contactId}`;
       if (statusEl) {
         statusEl.textContent = zh
-          ? `已复制教练联系号 ${contactId}！添加好友备注「测音点评」，发本页截图 + 30 秒清唱即可预约 5 分钟真人语音精修（体验 ¥49）。`
+          ? `已复制导师微信号 ${contactId}！添加好友备注「测音点评」，发本页截图 + 30 秒清唱即可预约 5 分钟真人语音精修（体验 ¥49）。`
           : `Contact ${contactId} copied! Add and send your report screenshot + 30s solo clip for a 5-min vocal review.`;
       }
       clearTimeout(resetTimer);
@@ -1442,7 +1442,7 @@ function bindCoachContactButton(btnId, statusId, codeId, revealRowId) {
       }
       if (statusEl) {
         statusEl.textContent = zh
-          ? `已展开教练联系号 ${contactId}，请长按上方号码复制添加，备注「测音点评」。`
+          ? `已展开导师微信号 ${contactId}，请长按上方号码复制添加，备注「测音点评」。`
           : `Contact ${contactId} revealed above. Please copy it manually.`;
       }
     }
