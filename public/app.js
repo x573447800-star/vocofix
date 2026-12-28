@@ -10,10 +10,10 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
-} from './suno-features.js?v=188';
-import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=188';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=188';
-import { FULL_I18N } from './i18n.js?v=188';
+} from './suno-features.js?v=189';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=189';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=189';
+import { FULL_I18N } from './i18n.js?v=189';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -229,6 +229,7 @@ function applyReportLanguageUI() {
   els.waitlistForm?.classList.toggle('hidden', isZh);
   ['vfCoachCopyStatus', 'vfModalCopyStatus'].forEach((id) => { const n = elVF(id); if (n) n.textContent = ''; });
   ['vfCopyWechatBtn', 'vfModalCopyWechatBtn'].forEach((id) => elVF(id)?.classList.remove('is-copied'));
+  ['vfCoachContactReveal', 'vfModalContactReveal'].forEach((id) => { const r = elVF(id); if (r) r.hidden = true; });
 
   populateGoalSelect();
   renderDetectedNotes();
@@ -688,7 +689,12 @@ function renderReport(report, audioBlob = null, clipTitle = '', historySnapshot 
   hasRenderedReport = true;
   lastReport = report;
   updatePractical(report);
-  if(shouldScroll) elVF('vDetails').open=false;
+  if(shouldScroll){
+    elVF('vDetails').open=false;
+    const rev=elVF('vfCoachContactReveal');if(rev)rev.hidden=true;
+    const st=elVF('vfCoachCopyStatus');if(st)st.textContent='';
+    elVF('vfCopyWechatBtn')?.classList.remove('is-copied');
+  }
   renderFour(report);
   phoneLabels();
   lastPitchHistory = historySnapshot.slice();
@@ -1337,10 +1343,11 @@ els.refToneBtn?.addEventListener('click', async () => {
   els.refToneBtn.textContent=trVF('⏹ 停止 440Hz','⏹ Stop 440Hz');
 });
 
-// ======================== 14 年声乐教练微信直联 + 一键复制 + 兜底 Waitlist ========================
-const COACH_WECHAT_ID = '19964341670';
+// ======================== 14 年声乐教练按需展开联系号 + 一键复制（防录屏 OCR 裸露） ========================
+const COACH_CONTACT_PARTS = ['199', '6434', '1670'];
+const getCoachContactId = () => COACH_CONTACT_PARTS.join('');
 
-// 兼容微信/抖音内置浏览器与桌面浏览器的安全剪贴板复制
+// 兼容内置浏览器与桌面浏览器的安全剪贴板复制
 async function copyTextSafe(text) {
   const value = String(text || '').trim();
   if (!value) return false;
@@ -1367,7 +1374,7 @@ async function copyTextSafe(text) {
   }
 }
 
-// 组装当前本次 30 秒客观体检摘要，便于用户粘贴发给教练微信
+// 组装当前本次 30 秒客观体检摘要，便于用户粘贴发给教练
 function buildCoachCheckSummary() {
   const zh = currentLang === 'zh';
   const m = practicalMeasurements(lastReport);
@@ -1384,7 +1391,7 @@ function buildCoachCheckSummary() {
       `最长单音：${holdStr}`,
       `音高达标率(±25¢)：${pitchStr}｜平均偏差：${centsStr}`,
       focusStr ? `初筛焦点：${focusStr}` : '',
-      `教练微信：${COACH_WECHAT_ID}（备注「测音点评」附 30 秒清唱）`,
+      '（备注「测音点评」，附 30 秒清唱请求真人语音精修）',
     ].filter(Boolean).join('\n');
   }
   return [
@@ -1393,37 +1400,39 @@ function buildCoachCheckSummary() {
     `Longest note: ${holdStr}`,
     `On-pitch (±25¢): ${pitchStr} | Avg offset: ${centsStr}`,
     focusStr ? `Focus: ${focusStr}` : '',
-    `Coach WeChat: ${COACH_WECHAT_ID}`,
   ].filter(Boolean).join('\n');
 }
 
-function bindWechatCopyButton(btnId, statusId, codeId) {
+function bindCoachContactButton(btnId, statusId, codeId, revealRowId) {
   const btn = elVF(btnId);
   const statusEl = elVF(statusId);
   if (!btn) return;
   let resetTimer = 0;
   btn.addEventListener('click', async () => {
-    const wechat = btn.dataset.wechat || COACH_WECHAT_ID;
-    const ok = await copyTextSafe(wechat);
+    const contactId = getCoachContactId();
+    const revealRow = elVF(revealRowId);
+    const codeNode = elVF(codeId);
+    if (codeNode) codeNode.textContent = contactId;
+    if (revealRow) revealRow.hidden = false;
+    const ok = await copyTextSafe(contactId);
     const zh = currentLang === 'zh';
     if (ok) {
       btn.classList.add('is-copied');
       btn.textContent = zh
-        ? `✓ 已复制 ${wechat} · 去微信粘贴添加`
-        : `✓ Copied ${wechat} · Open WeChat to add`;
+        ? `✓ 已复制联系号 ${contactId}`
+        : `✓ Copied ${contactId}`;
       if (statusEl) {
         statusEl.textContent = zh
-          ? `微信号 ${wechat} 已复制！打开微信 → 右上角「+」→ 添加朋友 → 粘贴搜索，备注「测音点评」即可约 ¥49 真人语音精修。`
-          : `WeChat ID ${wechat} copied! Open WeChat → Add Contacts → paste & send your screenshot + 30s clip.`;
+          ? `已复制教练联系号 ${contactId}！添加好友备注「测音点评」，发本页截图 + 30 秒清唱即可预约 5 分钟真人语音精修（体验 ¥49）。`
+          : `Contact ${contactId} copied! Add and send your report screenshot + 30s solo clip for a 5-min vocal review.`;
       }
       clearTimeout(resetTimer);
       resetTimer = setTimeout(() => {
         btn.classList.remove('is-copied');
         const langNow = currentLang === 'zh';
         btn.textContent = langNow ? (btn.dataset.zh || btn.textContent) : (btn.dataset.en || btn.textContent);
-      }, 4000);
+      }, 4500);
     } else {
-      const codeNode = elVF(codeId);
       if (codeNode && window.getSelection) {
         const range = document.createRange();
         range.selectNodeContents(codeNode);
@@ -1433,15 +1442,15 @@ function bindWechatCopyButton(btnId, statusId, codeId) {
       }
       if (statusEl) {
         statusEl.textContent = zh
-          ? `当前浏览器限制自动复制，请长按上方微信号 ${wechat} 手动复制后打开微信添加。`
-          : `Clipboard blocked. Please long-press and copy WeChat ID ${wechat} above.`;
+          ? `已展开教练联系号 ${contactId}，请长按上方号码复制添加，备注「测音点评」。`
+          : `Contact ${contactId} revealed above. Please copy it manually.`;
       }
     }
   });
 }
 
-bindWechatCopyButton('vfCopyWechatBtn', 'vfCoachCopyStatus', 'vfCoachWechatId');
-bindWechatCopyButton('vfModalCopyWechatBtn', 'vfModalCopyStatus', 'vfModalWechatId');
+bindCoachContactButton('vfCopyWechatBtn', 'vfCoachCopyStatus', 'vfCoachWechatId', 'vfCoachContactReveal');
+bindCoachContactButton('vfModalCopyWechatBtn', 'vfModalCopyStatus', 'vfModalWechatId', 'vfModalContactReveal');
 
 elVF('vfCopySummaryBtn')?.addEventListener('click', async () => {
   const summary = buildCoachCheckSummary();
@@ -1451,11 +1460,11 @@ elVF('vfCopySummaryBtn')?.addEventListener('click', async () => {
   if (statusEl) {
     statusEl.textContent = ok
       ? (zh
-        ? `✓ 已复制本次体检摘要（含微信号 ${COACH_WECHAT_ID}），添加微信后直接粘贴发给教练即可。`
-        : `✓ Summary copied (includes WeChat ${COACH_WECHAT_ID}). Paste directly to the coach.`)
+        ? '✓ 已复制本次体检摘要，添加教练后直接粘贴发送即可。'
+        : '✓ Report summary copied. Paste directly to the coach.')
       : (zh
-        ? `请直接截图本页发给教练微信 ${COACH_WECHAT_ID}。`
-        : `Please screenshot this report and send it to WeChat ${COACH_WECHAT_ID}.`);
+        ? '请直接截图本页发给教练即可。'
+        : 'Please screenshot this report and send it to the coach.');
   }
 });
 
@@ -1466,6 +1475,12 @@ function openWaitlist() {
 function closeWaitlist() {
   els.waitlistModal?.classList.add('hidden');
   els.waitlistModal?.classList.remove('flex');
+  // 每次关闭弹窗自动重新折叠联系号，防录屏误漏
+  const row = elVF('vfModalContactReveal');
+  if (row) row.hidden = true;
+  const st = elVF('vfModalCopyStatus');
+  if (st) st.textContent = '';
+  elVF('vfModalCopyWechatBtn')?.classList.remove('is-copied');
 }
 els.unlockPlanBtn?.addEventListener('click', openWaitlist);
 els.headerCtaBtn?.addEventListener('click', openWaitlist);

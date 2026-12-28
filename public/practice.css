@@ -1068,7 +1068,7 @@ html[data-vf-background]:not([data-vf-background="original"]):has(#diagPanel:not
  }
 }
 
-/* v188：国内 30 秒声音体检仪文案副标 + 报告底部 14 年科班声乐教练 1 对 1 语音精修转化卡。 */
+/* v189：国内 30 秒声音体检仪文案副标 + 报告底部 14 年科班声乐教练 1 对 1 语音精修转化卡（默认防 OCR 隐藏联系号）。 */
 #vfStageTagline .vfStageSub{
  display:block;margin-top:6px;font-size:clamp(12px,1.2vw,14px);font-weight:500;letter-spacing:.01em;line-height:1.45;
  color:rgba(255,244,235,.82);text-shadow:0 1px 10px rgba(10,4,2,.8)
