@@ -833,6 +833,7 @@ html body #workArea #toolsPanel #scalesPanel .scale-actions{display:grid;grid-te
 html body #workArea #toolsPanel #scalesPanel #pianoKeysContainer{margin-top:10px}
 html body #keyboardPanel #grandStatus.drill-tone-badge,#drillToneBadge.drill-tone-badge{padding:5px 10px;min-height:36px;font-size:12px;gap:5px;white-space:nowrap}
 #instrumentPicker{padding:0;border:0;background:transparent;color:var(--text-main);width:min(420px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 20px);overflow:auto;border-radius:20px;box-shadow:0 16px 56px #0003}
+#instrumentPicker:focus{outline:none}
 #instrumentPicker::backdrop{background:rgba(0,0,0,.30)}
 .instrument-sheet{background:var(--bg-card);padding:18px;border-radius:20px}
 .instrument-sheet h2{font-size:18px;font-weight:720;margin:0 0 16px;color:var(--text-main)}
