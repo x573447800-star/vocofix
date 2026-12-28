@@ -11,7 +11,7 @@ const IS_BLACK = [false, true, false, true, false, false, true, false, true, fal
 
 // 4 款专业声乐钢琴音色预设（键盘 & 练声曲双向联动）
 export const PIANO_TONES = [
-  { id:'grand', nameZh:'舞台电钢（模拟）', nameEn:'Stage electric piano (modeled)', tagZh:'明亮电钢 · 模拟音色', tagEn:'Bright modeled electric piano', usesSample:false },
+  { id:'grand', nameZh:'原声大钢琴', nameEn:'Acoustic Grand', tagZh:'真实采样', tagEn:'Real Samples', usesSample:true },
   { id:'guitar', nameZh:'吉他', nameEn:'Guitar', tagZh:'模拟拨弦', tagEn:'Modeled plucked strings', usesSample:false },
   { id:'ukulele', nameZh:'尤克里里', nameEn:'Ukulele', tagZh:'模拟尼龙弦', tagEn:'Modeled nylon strings', usesSample:false },
   { id:'violin', nameZh:'小提琴', nameEn:'Violin', tagZh:'模拟弓弦', tagEn:'Modeled bowed string', usesSample:false },
@@ -20,8 +20,8 @@ export const PIANO_TONES = [
 // 保留旧音色的内部 DSP 兼容；旧 felt/bright 偏好迁移为钢琴。
 const VALID_TONE_IDS = new Set([...PIANO_TONES.map(t=>t.id),'felt','bright','stage']);
 const SAMPLE_TONES = new Set(['grand','felt','bright']);
-// 兼容旧选择编号：原钢琴入口播放舞台电钢，原采样 DSP 保留给旧调用和测试。
-export const playbackTone=tone=>tone==='grand'?'stage':tone;
+// v196：恢复大钢琴使用 Salamander 真实采样（保留 'stage' 分支供兼容调用）。
+export const playbackTone=tone=>tone;
 function loadSavedTone() {
   try {
     const saved = globalThis.localStorage?.getItem('vc_piano_tone');
@@ -347,14 +347,14 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
     const left = new Float32Array(length);
     const right = new Float32Array(length);
 
-    const attackSec = safeTone === 'felt' ? 0.018 : safeTone === 'bright' ? 0.0025 : 0.004;
+    const attackSec = safeTone === 'felt' ? 0.018 : safeTone === 'bright' ? 0.0022 : 0.0022;
     const attackSamples = Math.max(1, attackSec * rate);
-    const fade = Math.max(1, Math.min(0.55, duration * 0.32) * rate);
+    const fade = Math.max(1, Math.min(0.50, duration * 0.30) * rate);
     const sideWidth = safeTone === 'felt'
       ? (mobile ? 0.16 : 0.24)
       : safeTone === 'bright'
-        ? (mobile ? 0.34 : 0.52)
-        : (mobile ? 0.26 : 0.40);
+        ? (mobile ? 0.36 : 0.54)
+        : (mobile ? 0.34 : 0.48);
 
     const interpolate = (a, i, t) => {
       const p = a[i - 1], q = a[i], r = a[i + 1], s = a[i + 2];
@@ -367,12 +367,18 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
     const feltAlpha = 1 - Math.exp((-2 * Math.PI * feltFc) / rate);
     const warmFc = 340;
     const warmAlpha = 1 - Math.exp((-2 * Math.PI * warmFc) / rate);
-    // bright: 流行舞台亮音三角钢（轻切低频浑浊 + 1250 Hz 以上高频泛音明显提亮 + 95ms 清脆击弦瞬态）
+    // grand: Steinway 录音室大钢琴调校（260 Hz 琴体木质厚度 + 1.45 kHz 清透琴弦泛音 + 4.2 kHz 击弦空气感 + 轻柔短厅早反射）
+    const grandLoAlpha = 1 - Math.exp((-2 * Math.PI * 260) / rate);
+    const grandMidAlpha = 1 - Math.exp((-2 * Math.PI * 1450) / rate);
+    const grandAirAlpha = 1 - Math.exp((-2 * Math.PI * 4200) / rate);
+    const hammerDecay = Math.exp(-13.5 / rate);
+    // bright: 流行舞台亮音三角钢（轻切低频浑浊 + 1250 Hz 以上高频泛音显著提亮 + 清脆击弦瞬态）
     const brightSplitAlpha = 1 - Math.exp((-2 * Math.PI * 1250) / rate);
     const transientDecay = Math.exp(-10.5 / rate);
 
     let f1L = 0, f2L = 0, f1R = 0, f2R = 0;
     let wL = 0, wR = 0;
+    let gLoL = 0, gLoR = 0, gMidL = 0, gMidR = 0, gAirL = 0, gAirR = 0, hammerEnv = 1;
     let bLpL = 0, bLpR = 0, trEnv = 1;
     let peak = 0;
 
@@ -397,10 +403,24 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
         bLpR += brightSplitAlpha * (r - bLpR);
         const hiL = l - bLpL;
         const hiR = r - bLpR;
-        const boost = 1.15 + 0.65 * trEnv;
-        l = bLpL * 0.88 + hiL * (1 + boost);
-        r = bLpR * 0.88 + hiR * (1 + boost);
+        const boost = 1.65 + 0.90 * trEnv;
+        l = bLpL * 0.84 + hiL * (1 + boost);
+        r = bLpR * 0.84 + hiR * (1 + boost);
         trEnv *= transientDecay;
+      } else {
+        gLoL += grandLoAlpha * (l - gLoL);
+        gLoR += grandLoAlpha * (r - gLoR);
+        gMidL += grandMidAlpha * (l - gMidL);
+        gMidR += grandMidAlpha * (r - gMidR);
+        gAirL += grandAirAlpha * (l - gAirL);
+        gAirR += grandAirAlpha * (r - gAirR);
+        const hiL = l - gMidL, hiR = r - gMidR;
+        const sparkL = l - gAirL, sparkR = r - gAirR;
+        const presence = 0.56 + 0.40 * hammerEnv;
+        const air = 0.24 + 0.24 * hammerEnv;
+        l = l + gLoL * 0.14 + hiL * presence + sparkL * air;
+        r = r + gLoR * 0.14 + hiR * presence + sparkR * air;
+        hammerEnv *= hammerDecay;
       }
 
       const mid = (l + r) * 0.5;
@@ -412,6 +432,33 @@ export function synthesizePianoPCM(rate, midi, duration, tone = 'grand', rawSamp
       left[i] = outL;
       right[i] = outR;
       peak = Math.max(peak, Math.abs(outL), Math.abs(outR));
+    }
+
+    // 原声大钢琴叠加轻柔录音室短厅立体声早反射（保留清晰颗粒感，带来自然木质厅堂呼吸）
+    if (safeTone === 'grand' && length > 512) {
+      const dryL = left.slice(), dryR = right.slice();
+      const rScale = rate / 44100;
+      const tapsL = [[479, 0.068], [1031, 0.054], [1789, 0.040], [2837, 0.028], [4219, 0.018], [6133, 0.010]]
+        .map(([d, g]) => [Math.max(1, Math.round(d * rScale)), g]);
+      const tapsR = [[587, 0.065], [1187, 0.051], [1993, 0.038], [3121, 0.026], [4637, 0.016], [6551, 0.009]]
+        .map(([d, g]) => [Math.max(1, Math.round(d * rScale)), g]);
+      const rvAlpha = 1 - Math.exp((-2 * Math.PI * 3600) / rate);
+      const endFade = Math.max(16, Math.min(Math.round(0.02 * rate), length >> 2));
+      let rvL = 0, rvR = 0;
+      peak = 0;
+      for (let i = 0; i < length; i++) {
+        let wL = 0, wR = 0;
+        for (const [d, g] of tapsL) if (i >= d) wL += dryL[i - d] * g + dryR[i - d] * (g * 0.35);
+        for (const [d, g] of tapsR) if (i >= d) wR += dryR[i - d] * g + dryL[i - d] * (g * 0.35);
+        rvL += rvAlpha * (wL - rvL);
+        rvR += rvAlpha * (wR - rvR);
+        const tailWin = i >= length - endFade ? (length - 1 - i) / endFade : 1;
+        const outL = (dryL[i] + rvL) * tailWin;
+        const outR = (dryR[i] + rvR) * tailWin;
+        left[i] = outL;
+        right[i] = outR;
+        peak = Math.max(peak, Math.abs(outL), Math.abs(outR));
+      }
     }
 
     const baseGain = safeTone === 'felt' ? (mobile ? 0.62 : 0.46) : (mobile ? 0.65 : 0.49);
@@ -626,8 +673,8 @@ function scheduleScaleVoice(ctx, stdMidi, startAt, holdSec = 1.1, chord = false,
   const gate = ctx.createGain();
   source.buffer = buffer;
 
-  const stage = safeTone==='stage';
-  const baseLevel = stage ? (chord ? (mobilePlayback ? .70 : .64) : (mobilePlayback ? 1.25 : 1.12))
+  const boosted = safeTone === 'stage' || safeTone === 'grand';
+  const baseLevel = boosted ? (chord ? (mobilePlayback ? 0.72 : 0.66) : (mobilePlayback ? 1.32 : 1.18))
     : (chord ? (mobilePlayback ? 0.62 : 0.56) : (mobilePlayback ? 0.96 : 0.88));
   const releaseAt = start + Math.max(0.16, holdSec);
   gate.gain.setValueAtTime(baseLevel, start);
@@ -657,9 +704,15 @@ function scheduleScaleVoice(ctx, stdMidi, startAt, holdSec = 1.1, chord = false,
 
 async function synthPianoNote(stdMidi, holdSec = 1.4, sustain = false) {
   const ctx = ensureAudioCtx(), epoch = keyboardEpoch;
+  if (getToneMeta(activePianoTone).usesSample && !grandBank && grandLoadState !== 'loading') {
+    prepareGrand();
+  }
   if(!await resumePlaybackContext(ctx)){
     if(sharedAudioCtx===ctx&&!scaleRecSession){sharedAudioCtx=null;closeAudioContext(ctx)}
     return;
+  }
+  if (getToneMeta(activePianoTone).usesSample && !grandBank && grandLoad) {
+    await Promise.race([grandLoad, new Promise((r) => setTimeout(r, 220))]);
   }
   if (epoch === keyboardEpoch && ctx.state === 'running') {
     playManualKey(ctx, stdMidi, holdSec, sustain, activePianoTone);
@@ -1462,6 +1515,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
       return;
     }
     if (!isPlaying || session !== playSession || ctx!==sharedAudioCtx) return;
+
+    if (getToneMeta(activePianoTone).usesSample && !grandBank) {
+      await Promise.race([prepareGrand(), new Promise((r) => setTimeout(r, 450))]);
+      if (!isPlaying || session !== playSession || ctx !== sharedAudioCtx) return;
+    }
 
     drillWakeHeld = true;
     holdWakeLock();
