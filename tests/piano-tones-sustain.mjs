@@ -197,20 +197,25 @@ for(const midi of [48,60,72,84]){
 }
 console.log('v181 three modeled practice timbres distinct and peak guarded');
 
-// v184：原钢琴选择实际播放舞台电钢；保留已有单音频率和电钢预设。
-assert.equal(playbackTone('grand'),'stage');
+// v196：第 1 个大钢琴恢复使用 Salamander 真实采样（不再重定向至模拟电钢），保持音准、零削波与无爆音。
+assert.equal(playbackTone('grand'),'grand');
 assert.equal(playbackTone('epiano'),'epiano');
-assert.equal(PIANO_TONES[0].usesSample,false);
-for(const midi of [48,60,72,84]){
-  const stage=prepareLouderManualPCM(synthesizePianoPCM(SR,midi,1.6,'stage',null,true));
-  const old=prepareLouderManualPCM(synthesizePianoPCM(SR,midi,1.6,'grand',makeMockGrandSample(midi),true));
-  const gain=manualKeyboardGain(stage.remaining[0]),oldGain=manualKeyboardGain(old.remaining[0]);
-  const rms=(v,g)=>Math.sqrt(v.reduce((a,x)=>a+(x*g)**2,0)/v.length);
-  const pitch=detectPitchYIN(stage.left.subarray(2048,6144),SR,{minFreq:75,maxFreq:2200,minRms:.003});
-  assert.ok(stage.left.every(Number.isFinite)&&stage.right.every(Number.isFinite));
-  assert.ok(Math.abs(1200*Math.log2(pitch.freq/(440*2**((midi-69)/12))))<12);
-  assert.ok(stage.remaining[0]*gain<=.960001);
-  assert.ok(Math.abs(stage.left[0])<.00001&&Math.abs(stage.left.at(-1))<.00001);
-  assert.ok(rms(stage.left,gain)>rms(old.left,oldGain)*1.05,'stage RMS should exceed legacy sample');
-  console.log('stage MIDI',midi,'RMS gain',(rms(stage.left,gain)/rms(old.left,oldGain)).toFixed(2));
+assert.equal(PIANO_TONES[0].usesSample,true);
+assert.equal(PIANO_TONES[0].nameZh,'原声大钢琴');
+{
+  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('data-instrument="grand" aria-label="原声大钢琴"'));
+  assert.ok(!html.includes('舞台电钢（模拟）'));
 }
+for(const midi of [48,60,72,84]){
+  const sampled=prepareLouderManualPCM(synthesizePianoPCM(SR,midi,1.6,'grand',makeMockGrandSample(midi),true));
+  const synthStage=prepareLouderManualPCM(synthesizePianoPCM(SR,midi,1.6,'stage',null,true));
+  const gain=manualKeyboardGain(sampled.remaining[0]);
+  const pitch=detectPitchYIN(sampled.left.subarray(2048,6144),SR,{minFreq:75,maxFreq:2200,minRms:.003});
+  assert.ok(sampled.left.every(Number.isFinite)&&sampled.right.every(Number.isFinite));
+  assert.ok(Math.abs(1200*Math.log2(pitch.freq/(440*2**((midi-69)/12))))<8,'grand sample pitch must stay accurate');
+  assert.ok(sampled.remaining[0]*gain<=.960001,'grand sample peak must stay guarded');
+  assert.ok(Math.abs(sampled.left[0])<.00001&&Math.abs(sampled.left.at(-1))<.00001,'grand sample edges must be click-free');
+  assert.ok(sampled.left.some((x,i)=>Math.abs(x-synthStage.left[i])>.05),'grand sample waveform must differ from modeled stage epiano');
+}
+console.log('v196 real Salamander grand piano sample restored and verified');
