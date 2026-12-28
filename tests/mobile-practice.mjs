@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="190"') && html.includes('practice.css?v=190'));
+assert.ok(html.includes('data-build="191"') && html.includes('practice.css?v=190'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -227,11 +227,15 @@ assert.ok(app.includes("COACH_CONTACT_PARTS = ['199', '6434', '1670']") && app.i
 assert.ok(css.includes('#vfCoachOffer.vfCoachOffer') && css.includes('.vfCoachPrimaryBtn.is-copied'));
 console.log('v189: anti-OCR default hiding, zero WeChat keywords, ¥49 coach CTA & click-to-reveal copy verified');
 
-// v190：右上角设置按钮紧挨月亮图标右侧，移除底部页脚检查更新整栏，收纳进设置弹窗。
+// v190–v191：右上角设置按钮紧挨月亮图标右侧，移除底部页脚；设置内顺序为「¥49 真人点评 → 分享链接 → 隐私 → 反馈 → 检查更新（最底）」。
 assert.equal(html.split('id="vfSettingsBtn"').length, 2, 'vfSettingsBtn unique');
 assert.equal(html.split('id="vfSettingsDialog"').length, 2, 'vfSettingsDialog unique');
+assert.equal(html.split('id="vfSettingsShareBtn"').length, 2, 'vfSettingsShareBtn unique');
 assert.ok(html.indexOf('id="themeToggleBtn"') < html.indexOf('id="vfSettingsBtn"'), 'settings button right of theme button');
 assert.ok(!html.includes('<footer'), 'bottom footer bar removed for cleaner UI');
-assert.ok(html.indexOf('id="checkBuild"') > html.indexOf('id="vfSettingsDialog"'), 'checkBuild moved inside settings dialog');
-assert.ok(app.includes('openSettingsDialog') && css.includes('#vfSettingsDialog'));
-console.log('v190: top-right settings button, settings dialog and clean footer removal verified');
+const setCoachIdx = html.indexOf('id="vfSettingsCoachBtn"');
+const setShareIdx = html.indexOf('id="vfSettingsShareBtn"');
+const setCheckIdx = html.indexOf('id="checkBuild"');
+assert.ok(setCoachIdx > html.indexOf('id="vfSettingsDialog"') && setCoachIdx < setShareIdx && setShareIdx < setCheckIdx, 'settings order: coach -> share -> ... -> checkBuild last');
+assert.ok(app.includes('openSettingsDialog') && app.includes('vfSettingsShareBtn') && css.includes('#vfSettingsDialog'));
+console.log('v191: settings button, share link under ¥49, checkBuild at bottom and clean footer removal verified');
