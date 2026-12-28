@@ -1347,7 +1347,7 @@ els.refToneBtn?.addEventListener('click', async () => {
 const COACH_CONTACT_PARTS = ['199', '6434', '1670'];
 const getCoachContactId = () => COACH_CONTACT_PARTS.join('');
 
-// 兼容内置浏览器与桌面浏览器的安全剪贴板复制
+// 兼容手机端与桌面端浏览器的安全剪贴板复制
 async function copyTextSafe(text) {
   const value = String(text || '').trim();
   if (!value) return false;
@@ -1948,12 +1948,12 @@ updateInstallLabel();
 installAppBtn.hidden = isStandaloneApp;
 const address = document.getElementById('installAddress');
 const copyUrl = document.getElementById('copyInstallUrl');
-address.value = new URL('./?v=' + document.documentElement.dataset.build, location.href).href;
+address.value = new URL('./', location.href).href;
 copyUrl.onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(address.value);
-    copyUrl.textContent = currentLang === 'zh' ? '已复制网址' : 'Link copied';
-  } catch {
+  const ok = await copyTextSafe(address.value);
+  if (ok) {
+    copyUrl.textContent = currentLang === 'zh' ? '✓ 已复制网址' : '✓ Link copied';
+  } else {
     address.focus();
     address.select();
     copyUrl.textContent = currentLang === 'zh' ? '网址已选中，请手动复制' : 'Link selected — copy manually';
@@ -1965,6 +1965,7 @@ function closeInstallModal() {
 }
 document.getElementById('closeInstallModalBtn').onclick = closeInstallModal;
 document.getElementById('installModalOkBtn').onclick = closeInstallModal;
+installModal.addEventListener('click', e => { if (e.target === installModal) closeInstallModal(); });
 installModal.addEventListener('keydown', e => { if (e.key === 'Escape') closeInstallModal(); });
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
@@ -1986,21 +1987,36 @@ installAppBtn.addEventListener('click', async () => {
     } catch { /* Offer manual installation if the browser rejects the prompt. */ }
   }
   const zh = currentLang === 'zh';
-  const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-  const android = /Android/i.test(ua);
-  const mac = /Mac/i.test(ua);
-  const tips = [zh ? '在 ChatGPT 等内置浏览器中，请先复制下方网址，粘贴到外部浏览器打开。' : 'In ChatGPT or another in-app browser, copy the link below and open it in a separate browser.'];
-  if (ios) tips.push(zh ? 'Safari → 分享 → 添加到主屏幕 → 添加。如有「作为网页 App 打开」，请开启。' : 'Safari → Share → Add to Home Screen → Add. Enable Open as Web App if available.');
-  else if (android) tips.push(zh ? '在 Chrome 右上角点 ⋮ → 添加到主屏幕 → 安装。' : 'Chrome → ⋮ → Add to Home screen → Install.');
-  else {
-    if (mac) tips.push(zh ? 'Mac Safari（macOS 14 或更新版本）→ 文件 → 添加到程序坞 → 添加。' : 'Mac Safari (macOS 14+) → File → Add to Dock → Add.');
-    tips.push(zh ? 'Chrome → 右上角 ⋮ → 投放、保存和分享 → 将网页安装为应用。' : 'Chrome → ⋮ → Cast, save, and share → Install page as app.');
-  }
-  installGuideBody.replaceChildren(...tips.map(text => {
+  const guides = zh
+    ? [
+        {
+          title: '苹果安装教程',
+          body: '用 Safari 浏览器打开本页 → 点底部「分享」图标 → 选择「添加到主屏幕」→ 点右上角「添加」（如有「作为网页 App 打开」请开启）。',
+        },
+        {
+          title: '安卓安装教程',
+          body: '用手机自带浏览器或 Chrome 打开本页 → 点右上角「⋮」或底部菜单 → 选择「添加到主屏幕 / 安装应用」→ 确认添加。',
+        },
+      ]
+    : [
+        {
+          title: 'iPhone / iPad Guide',
+          body: 'Open in Safari → tap Share → tap Add to Home Screen → tap Add (enable Open as Web App if shown).',
+        },
+        {
+          title: 'Android Guide',
+          body: 'Open in Chrome or system browser → tap ⋮ menu → tap Add to Home screen / Install app → confirm.',
+        },
+      ];
+  installGuideBody.replaceChildren(...guides.map(({ title, body }) => {
+    const card = document.createElement('div');
+    card.className = 'vfInstallStep';
+    const h = document.createElement('strong');
+    h.textContent = title;
     const p = document.createElement('p');
-    p.textContent = text;
-    return p;
+    p.textContent = body;
+    card.append(h, p);
+    return card;
   }));
   copyUrl.textContent = zh ? '复制安装网址' : 'Copy installation link';
   installModal.classList.remove('hidden');
