@@ -1511,6 +1511,8 @@ function closeSettingsDialog() {
   } else {
     vfSettingsDialog.removeAttribute('open');
   }
+  const shareStatus = elVF('vfSettingsShareStatus');
+  if (shareStatus) shareStatus.textContent = '';
 }
 vfSettingsBtn?.addEventListener('click', openSettingsDialog);
 vfSettingsClose?.addEventListener('click', closeSettingsDialog);
@@ -1520,6 +1522,29 @@ vfSettingsDialog?.addEventListener('click', (e) => {
 elVF('vfSettingsCoachBtn')?.addEventListener('click', () => {
   closeSettingsDialog();
   openWaitlist();
+});
+elVF('vfSettingsShareBtn')?.addEventListener('click', async () => {
+  const shareUrl = 'https://vocofix.hmclab.cn/';
+  const zh = currentLang === 'zh';
+  const statusEl = elVF('vfSettingsShareStatus');
+  const title = zh ? 'VocoFix · 30 秒免费声音体检仪' : 'VocoFix · 30s Free Vocal Check';
+  const text = zh ? '清唱 10–30 秒免费客观测音准、音域与长音稳定性：' : 'Free 30s objective pitch, range & stability check:';
+  // 手机端优先拉起系统原生分享，桌面或受限环境自动降级为一键复制链接
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text, url: shareUrl });
+      if (statusEl) statusEl.textContent = zh ? '✓ 已调起分享' : '✓ Share sheet opened';
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyTextSafe(shareUrl);
+  if (statusEl) {
+    statusEl.textContent = ok
+      ? (zh ? `✓ 已复制分享链接：${shareUrl}` : `✓ Link copied: ${shareUrl}`)
+      : (zh ? `请手动复制分享链接：${shareUrl}` : `Copy link manually: ${shareUrl}`);
+  }
 });
 
 els.waitlistForm?.addEventListener('submit', async (e) => {
