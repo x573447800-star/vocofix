@@ -165,23 +165,26 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="194"') && html.includes('practice.css?v=190'));
+assert.ok(html.includes('data-build="195"') && html.includes('practice.css?v=195'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
-// v183：六张沉浸式背景，左右手势、直接选择、录音保护及统一安全区。
+// v183 & v195：六张沉浸式背景，左右滑动换背景；v195 移除右上角图片图标，改为首次打开屏幕浮现左右滑动提示。
 const bg=read('background-picker.js');
-assert.ok(html.includes('id="vfBackgroundBtn"') && html.includes('id="vfBackgroundPicker"'));
+assert.ok(!html.includes('id="vfBackgroundBtn"'), 'top-right picture icon removed in v195');
+assert.ok(html.includes('id="vfSwipeHint"') && html.includes('左右滑动切换背景'), 'first-visit swipe hint present');
 assert.ok(html.includes('id="vfBackgroundDots"') && html.includes('听听你的声音'));
-assert.ok(html.includes('background-picker.js?v=183'));
+assert.ok(html.includes('background-picker.js?v=195'));
 assert.equal([...bg.matchAll(/voice-stage-[a-z-]+-183b\.jpg/g)].length,5);
 assert.ok(bg.includes("work.addEventListener('touchstart'")&&bg.includes("work.addEventListener('touchend'"));
 assert.ok(bg.includes("report.classList.contains('hidden')")&&bg.includes("!capture.classList.contains('busy')"));
 assert.ok(bg.includes("localStorage.setItem(key,selected)") && bg.includes("dx<0?1:-1"));
+assert.ok(bg.includes("vf_bg_swipe_hint_seen") && bg.includes('maybeShowSwipeHint') && bg.includes('dismissSwipeHint'));
+assert.ok(css.includes('.vfSwipeHint') && css.includes('vfSwipeThumbGlide'));
 assert.ok(css.includes('html body{padding-top:0;padding-bottom:0;min-height:100dvh}'));
 assert.ok(css.includes('padding-top:var(--vf-safe-top)'));
 assert.ok(css.includes('max(var(--vf-measured-dock,64px),var(--dock,64px))'));
-console.log('v183: swipe and direct background picker, record guard, safe-area and first-screen layout');
+console.log('v183/v195: swipe background switch, removed top-right image button, first-visit swipe hint & safe-area verified');
 
 // v184：收起报告不删除录音，允许恢复最近报告，且关闭手势只在已完成报告时有效。
 assert.ok(html.includes('id="vfReportClose"')&&html.includes('id="vfLastReportOpen"'));

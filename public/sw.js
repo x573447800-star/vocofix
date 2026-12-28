@@ -1,17 +1,17 @@
-const BUILD_VERSION = 194;
-const CACHE_NAME = 'vocofix-app-v194';
+const BUILD_VERSION = 195;
+const CACHE_NAME = 'vocofix-app-v195';
 const MEDIA_CACHE = 'vocofix-media-v1';
 
 // 首屏核心壳资产：install 时优先从旧缓存零流量复用同版本号文件，只下载本次真正变更的极少数文件
 const CORE_ASSETS = [
-  './index.html?v=194',
+  './index.html?v=195',
   './layout.css?v=128',
   './studio.css?v=148',
-  './practice.css?v=190',
+  './practice.css?v=195',
   './manifest.json?v=152',
   './voco-icon.svg?v=150',
   './app.js?v=194',
-  './background-picker.js?v=183',
+  './background-picker.js?v=195',
   './practice-audio.js?v=162',
   './mic.js?v=178',
   './take-pair.js?v=178',

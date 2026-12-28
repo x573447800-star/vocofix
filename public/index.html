@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="194" lang="zh-CN" class="dark">
+<html data-build="195" lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -533,7 +533,7 @@
     @media(max-width:639px){#installAppBtn{padding-inline:7px}#installAppBtn svg,#langToggleBtn svg{display:none}}
     @media(max-width:415px){#brandHomeBtn span{display:none}#brandHomeBtn svg{display:block}}
     @media(max-width:340px){#headerCtaBtn{padding-inline:4px;font-size:10px}}
-  </style><link rel="canonical" href="https://vocofix.hmclab.cn/"><link rel="stylesheet" href="./practice.css?v=190"></head>
+  </style><link rel="canonical" href="https://vocofix.hmclab.cn/"><link rel="stylesheet" href="./practice.css?v=195"></head>
 <body class="min-h-screen flex flex-col">
 
   <!-- TOP STICKY HEADER (极简顶栏：薄荷绿声波 Logo + 试用/App/中英/明暗 + 4 大主 Tab) -->
@@ -564,9 +564,6 @@
           <button id="installAppBtn" type="button" title="安装到手机/电脑桌面 App" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs text-zinc-300 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-[#61EFCA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span id="installLabel">安装</span>
-          </button>
-          <button id="vfBackgroundBtn" type="button" title="切换背景" aria-label="切换背景 / Change background" aria-haspopup="dialog" aria-controls="vfBackgroundPicker">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 5-5 3 3 3-4 5 5"/></svg>
           </button>
           <button id="langToggleBtn" type="button" aria-label="Switch Language" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-xs font-medium text-zinc-200 transition cursor-pointer">
             <svg class="w-3.5 h-3.5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
@@ -667,6 +664,14 @@
         </h1>
       </header>
       <div id="vfBackgroundDots" aria-hidden="true"></div>
+      <div id="vfSwipeHint" class="vfSwipeHint" role="status" aria-live="polite" hidden>
+        <span class="vfSwipeTrack" aria-hidden="true">
+          <span class="vfSwipeArrow vfSwipeLeft">‹</span>
+          <span class="vfSwipeThumb"></span>
+          <span class="vfSwipeArrow vfSwipeRight">›</span>
+        </span>
+        <span class="vfSwipeLabel" data-zh="左右滑动切换背景" data-en="Swipe left or right to switch background">左右滑动切换背景</span>
+      </div>
       <p id="vfStageTagline"><span data-zh="唱一段" data-en="Sing a phrase">唱一段</span><span data-zh="听听你的声音" data-en="Hear your voice">听听你的声音</span><small class="vfStageSub" data-zh="30 秒免费声音体检 · 音准 / 音域 / 稳定性初筛" data-en="30s free vocal check · pitch, range &amp; stability">30 秒免费声音体检 · 音准 / 音域 / 稳定性初筛</small></p>
       <div id="vfCapture" class="studio-card rounded-3xl p-5 sm:p-7 space-y-5">
         <div id="vfActions" class="flex flex-wrap items-center justify-center gap-3 pt-1">
@@ -1291,7 +1296,7 @@
       <button type="button" id="vfSettingsShareBtn" class="vfSetRow" data-zh="分享链接" data-en="Share Link">分享链接</button>
       <a href="./privacy.html" class="vfSetRow" data-zh="隐私与使用条款" data-en="Privacy &amp; Terms">隐私与使用条款</a>
       <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Feedback" class="vfSetRow" data-i18n="contact_link">联系与反馈</a>
-      <button type="button" id="checkBuild" class="vfSetRow vfSetMono">VocoFix v194 · 检查更新</button>
+      <button type="button" id="checkBuild" class="vfSetRow vfSetMono">VocoFix v195 · 检查更新</button>
     </div>
     <p id="vfSettingsShareStatus" class="vfCoachStatus" style="margin-top:10px" role="status" aria-live="polite"></p>
     <p class="vfSetNote" data-i18n="privacy_note">录音与伴奏保存在当前浏览器，清除站点数据后无法恢复。</p>
@@ -1303,7 +1308,7 @@
     <div id="vfBackgroundGrid" role="group" aria-label="背景 / Backgrounds"></div>
   </div>
 </dialog>
-<script type="module" src="./background-picker.js?v=183"></script>
+<script type="module" src="./background-picker.js?v=195"></script>
 <dialog id="instrumentPicker" aria-labelledby="instrumentPickerTitle">
   <div class="instrument-sheet">
     <div class="instrument-handle" aria-hidden="true"></div>

@@ -1178,3 +1178,40 @@ html.theme-light .vfSetRow.vfSetAccent{color:#c2410c;border-color:rgba(217,119,6
  #vfSettingsDialog{width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;max-height:calc(100dvh - 16px)}
  .vfSetSheet{padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 }
+
+/* v195：移除右上角图片图标，首次打开分析页屏幕中段浮现「左右滑动切换背景」轻盈动态提示。 */
+#vfBackgroundBtn{display:none!important}
+.vfSwipeHint{
+ position:fixed;z-index:20;left:50%;top:46%;transform:translate(-50%,-50%) scale(.96);
+ display:inline-flex;flex-direction:column;align-items:center;gap:8px;
+ padding:12px 20px 11px;border-radius:999px;pointer-events:none;user-select:none;
+ background:rgba(18,10,8,.74);border:1px solid rgba(255,232,216,.24);
+ box-shadow:0 12px 32px rgba(0,0,0,.38);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ color:#fff7f1;opacity:0;transition:opacity 280ms ease,transform 280ms ease
+}
+.vfSwipeHint.is-visible{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.vfSwipeTrack{display:inline-flex;align-items:center;gap:14px;font-size:20px;line-height:1;color:#ffb486}
+.vfSwipeArrow{display:inline-block;font-weight:700;opacity:.85}
+.vfSwipeLeft{animation:vfSwipeLeftNudge 1.5s ease-in-out infinite}
+.vfSwipeRight{animation:vfSwipeRightNudge 1.5s ease-in-out infinite}
+.vfSwipeThumb{
+ width:18px;height:6px;border-radius:999px;
+ background:linear-gradient(90deg,#ffb884,#ff7e4d);box-shadow:0 0 10px rgba(255,142,92,.55);
+ animation:vfSwipeThumbGlide 1.5s ease-in-out infinite
+}
+.vfSwipeLabel{font-size:13px;font-weight:650;letter-spacing:.03em;white-space:nowrap}
+@keyframes vfSwipeThumbGlide{
+ 0%,100%{transform:translateX(-8px)}
+ 50%{transform:translateX(8px)}
+}
+@keyframes vfSwipeLeftNudge{
+ 0%,100%{transform:translateX(-3px);opacity:1}
+ 50%{transform:translateX(1px);opacity:.45}
+}
+@keyframes vfSwipeRightNudge{
+ 0%,100%{transform:translateX(-1px);opacity:.45}
+ 50%{transform:translateX(3px);opacity:1}
+}
+@media(prefers-reduced-motion:reduce){
+ .vfSwipeLeft,.vfSwipeRight,.vfSwipeThumb{animation:none}
+}
