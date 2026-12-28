@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="191"') && html.includes('practice.css?v=190'));
+assert.ok(html.includes('data-build="192"') && html.includes('practice.css?v=190'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -210,8 +210,9 @@ for(const isMobile of [true,false]){
 assert.ok(app.includes('switchMode(routeFromHash(location.hash)||defaultHomeMode())'));
 console.log('v186: default mobile analysis, desktop tools, explicit route intact');
 
-// v189：防抖音/小红书/视频号 OCR 限流 — 默认界面与静态 HTML 零裸露 11 位联系号、零“微信/加微/微信直付”敏感词，点击后 1 步展开并自动复制。
+// v189–v192：防 OCR 默认隐藏 11 位联系号；弹窗按钮改为“复制导师微信号”且默认界面零裸露号码。
 const i18nSrc = read('i18n.js');
+const mainVisibleHtml = html.slice(0, html.indexOf('id="waitlistModal"')).replace(/<div id="vfCoachContactReveal"[\s\S]*?<\/div>/, '');
 assert.ok(html.includes('id="vfCoachOffer"') && html.includes('¥49'));
 assert.equal(html.split('id="vfCoachOffer"').length, 2, 'vfCoachOffer unique');
 assert.equal(html.split('id="vfCopyWechatBtn"').length, 2, 'vfCopyWechatBtn unique');
@@ -220,12 +221,13 @@ assert.equal(html.split('id="vfModalCopyWechatBtn"').length, 2, 'vfModalCopyWech
 assert.ok(html.includes('id="vfCoachContactReveal" class="vfCoachWechatRow" hidden'), 'report contact row hidden by default');
 assert.ok(html.includes('id="vfModalContactReveal" class="vfCoachWechatRow" hidden'), 'modal contact row hidden by default');
 assert.ok(!html.includes('19964341670') && !i18nSrc.includes('19964341670'), 'no raw 11-digit contact exposed in static HTML/i18n');
-assert.ok(!/微信号|加微信|加我微信|微信直付|微信直联|打开微信/.test(html + i18nSrc), 'no WeChat solicitation keywords in default screen');
+assert.ok(!/微信号|加微信|加我微信|微信直付|微信直联|打开微信/.test(mainVisibleHtml), 'no WeChat solicitation keywords in default visible screen');
+assert.ok(html.includes('id="vfModalCopyWechatBtn"') && html.includes('>复制导师微信号</button>'), 'modal button reads 复制导师微信号');
 assert.ok(html.indexOf('id="vfCoachOffer"') > html.indexOf('id="vDetails"') && html.indexOf('id="vfCoachOffer"') < html.indexOf('id="vfJoin"'));
 assert.ok(!html.includes('AI 声乐老师深度听诊'), 'remove exaggerated AI vocal teacher wording');
 assert.ok(app.includes("COACH_CONTACT_PARTS = ['199', '6434', '1670']") && app.includes('copyTextSafe') && app.includes('buildCoachCheckSummary'));
 assert.ok(css.includes('#vfCoachOffer.vfCoachOffer') && css.includes('.vfCoachPrimaryBtn.is-copied'));
-console.log('v189: anti-OCR default hiding, zero WeChat keywords, ¥49 coach CTA & click-to-reveal copy verified');
+console.log('v192: anti-OCR default hiding, modal button 复制导师微信号, ¥49 coach CTA & click-to-reveal copy verified');
 
 // v190–v191：右上角设置按钮紧挨月亮图标右侧，移除底部页脚；设置内顺序为「¥49 真人点评 → 分享链接 → 隐私 → 反馈 → 检查更新（最底）」。
 assert.equal(html.split('id="vfSettingsBtn"').length, 2, 'vfSettingsBtn unique');
