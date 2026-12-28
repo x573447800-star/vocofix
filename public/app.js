@@ -1492,6 +1492,36 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && els.waitlistModal?.classList.contains('flex')) closeWaitlist();
 });
 
+// ======================== 右上角设置弹窗（收纳检查更新 / 真人点评 / 隐私与反馈） ========================
+const vfSettingsBtn = elVF('vfSettingsBtn');
+const vfSettingsDialog = elVF('vfSettingsDialog');
+const vfSettingsClose = elVF('vfSettingsClose');
+function openSettingsDialog() {
+  if (!vfSettingsDialog) return;
+  if (typeof vfSettingsDialog.showModal === 'function') {
+    if (!vfSettingsDialog.open) vfSettingsDialog.showModal();
+  } else {
+    vfSettingsDialog.setAttribute('open', '');
+  }
+}
+function closeSettingsDialog() {
+  if (!vfSettingsDialog) return;
+  if (typeof vfSettingsDialog.close === 'function') {
+    if (vfSettingsDialog.open) vfSettingsDialog.close();
+  } else {
+    vfSettingsDialog.removeAttribute('open');
+  }
+}
+vfSettingsBtn?.addEventListener('click', openSettingsDialog);
+vfSettingsClose?.addEventListener('click', closeSettingsDialog);
+vfSettingsDialog?.addEventListener('click', (e) => {
+  if (e.target === vfSettingsDialog) closeSettingsDialog();
+});
+elVF('vfSettingsCoachBtn')?.addEventListener('click', () => {
+  closeSettingsDialog();
+  openWaitlist();
+});
+
 els.waitlistForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const email = els.leadEmail.value.trim();

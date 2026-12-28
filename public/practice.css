@@ -347,7 +347,7 @@ html #brandHomeBtn span{display:block;color:var(--text-main)!important;font-size
 html #brandHomeBtn svg{display:block;width:34px;height:34px}
 html #brandHomeBtn{gap:7px}
 html #workArea main{padding-top:24px;max-width:1110px}
-html body :is(#installAppBtn,#langToggleBtn,#themeToggleBtn){background:var(--quiet)!important;border:0!important;color:var(--text-sub)!important}
+html body :is(#installAppBtn,#langToggleBtn,#themeToggleBtn,#vfSettingsBtn){background:var(--quiet)!important;border:0!important;color:var(--text-sub)!important}
 html body #rail .nav-btn svg{color:inherit}
 html body #rail .nav-btn{font-weight:550;font-size:16px;color:var(--nav-ink)}
 html body #rail .nav-btn.top-tab-active{background:var(--selected);color:var(--nav-active)}
@@ -996,7 +996,7 @@ html:has(#diagPanel:not(.hidden)):not(:has(#vfCapture.busy)) #vfBackgroundBtn{di
 }
 @media(max-width:360px){
  #vfBackgroundBtn{width:38px;min-width:38px}
- .studio-header #langToggleBtn,.studio-header #themeToggleBtn{min-width:38px}
+ .studio-header #langToggleBtn,.studio-header #themeToggleBtn,.studio-header #vfSettingsBtn{min-width:38px}
 }
 @media(max-height:500px) and (orientation:landscape){
  #vfBackgroundGrid{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -1043,7 +1043,7 @@ html:has(#diagPanel:not(.hidden)):not(:has(#vfCapture.busy)) #vfBackgroundBtn{di
 #vfReportClose{display:none;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:50%;background:#ffffff17;color:var(--text-main)}
 #vfReportClose svg{width:23px;height:23px;display:block}
 html:has(#diagPanel:not(.hidden)):has(#reportSection:not(.hidden)):not(:has(#vfCapture.busy)) #vfReportClose{display:inline-flex}
-html:has(#diagPanel:not(.hidden)):has(#reportSection:not(.hidden)):not(:has(#vfCapture.busy)) :is(#themeToggleBtn,#vfBackgroundBtn){display:none}
+html:has(#diagPanel:not(.hidden)):has(#reportSection:not(.hidden)):not(:has(#vfCapture.busy)) :is(#themeToggleBtn,#vfBackgroundBtn,#vfSettingsBtn){display:none}
 #diagPanel:has(#reportSection.hidden) #reportAudioWrap{display:none!important}
 #vfLastReportOpen{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:12px 16px;border:1px solid var(--border-soft);border-radius:14px;background:var(--bg-card);color:var(--text-main);font-size:14px;font-weight:650}
 #vfLastReportOpen span:last-child{font-size:22px;color:var(--mint)}
@@ -1143,4 +1143,38 @@ html.theme-light .vfCoachSteps{color:#64748b}
  .vfCoachTitle{font-size:16.5px}
  .vfCoachActions{grid-template-columns:1fr}
  .vfCoachWechatId{font-size:18px}
+}
+
+/* v190：右上角设置按钮与收纳弹窗（移除了页面底部检查更新栏，整体界面更简洁）。 */
+#vfSettingsBtn{display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:none;min-height:34px}
+#vfSettingsDialog{
+ border:1px solid var(--border-soft);border-radius:24px;background:var(--bg-card);color:var(--text-main);
+ width:min(92vw,380px);max-width:none;max-height:calc(100dvh - 28px);margin:auto;overflow:auto;padding:0;
+ box-shadow:0 20px 64px rgba(0,0,0,.45)
+}
+#vfSettingsDialog::backdrop{background:rgba(10,6,5,.64);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.vfSetSheet{padding:18px 18px 16px}
+.vfSetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.vfSetHead h2{margin:0;font-size:18px;font-weight:750;letter-spacing:-.015em;color:var(--text-main)}
+#vfSettingsClose{
+ display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;
+ background:var(--quiet);color:var(--text-sub);font-size:24px;line-height:1;cursor:pointer
+}
+#vfSettingsClose:hover{color:var(--text-main)}
+.vfSetList{display:flex;flex-direction:column;gap:8px}
+.vfSetRow{
+ display:flex;align-items:center;justify-content:space-between;width:100%;min-height:46px;padding:11px 14px;
+ border-radius:14px;border:1px solid var(--border-soft);background:var(--bg-well);color:var(--text-main);
+ font-size:14px;font-weight:600;text-align:left;text-decoration:none;cursor:pointer;transition:border-color .15s ease,background .15s ease
+}
+.vfSetRow::after{content:"›";font-size:18px;opacity:.55;margin-left:8px}
+.vfSetRow:hover{border-color:var(--mint)}
+.vfSetRow.vfSetMono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.vfSetRow.vfSetAccent{border-color:rgba(255,152,102,.38);color:#ffad85}
+html.theme-light .vfSetRow.vfSetAccent{color:#c2410c;border-color:rgba(217,119,6,.32)}
+.vfSetNote{margin:14px 2px 2px;font-size:12px;line-height:1.55;color:var(--text-dim)}
+@media(max-width:720px),(hover:none) and (max-height:500px){
+ #vfSettingsBtn{min-width:44px;min-height:44px}
+ #vfSettingsDialog{width:100%;margin:auto 0 0;border-radius:24px 24px 0 0;max-height:calc(100dvh - 16px)}
+ .vfSetSheet{padding:16px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 }
