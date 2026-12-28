@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="193"') && html.includes('practice.css?v=190'));
+assert.ok(html.includes('data-build="194"') && html.includes('practice.css?v=190'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -242,7 +242,7 @@ assert.ok(setCoachIdx > html.indexOf('id="vfSettingsDialog"') && setCoachIdx < s
 assert.ok(app.includes('openSettingsDialog') && app.includes('vfSettingsShareBtn') && css.includes('#vfSettingsDialog'));
 console.log('v191: settings button, share link under ¥49, checkBuild at bottom and clean footer removal verified');
 
-// v193：安装弹窗改为「苹果安装教程」「安卓安装教程」，彻底移除 ChatGPT 与内置浏览器提示。
-assert.ok(app.includes('苹果安装教程') && app.includes('安卓安装教程'), 'install modal must include Apple & Android guides');
+// v193–v194：安装弹窗改为「苹果安装教程」「安卓安装教程」，含 Safari 详细引导并彻底移除 ChatGPT 与内置浏览器提示。
+assert.ok(app.includes('苹果安装教程') && app.includes('安卓安装教程') && app.includes('分享（箭头一样的图标）→ 查看更多 → 添加到主屏幕'), 'install modal must include exact Apple & Android guides');
 assert.ok(!/ChatGPT|内置浏览器|in-app browser/i.test(app + html), 'remove ChatGPT / in-app browser wording');
-console.log('v193: Apple & Android install guides verified and ChatGPT wording removed');
+console.log('v194: exact Apple & Android install guides verified and ChatGPT wording removed');
