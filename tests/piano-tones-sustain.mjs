@@ -219,3 +219,14 @@ for(const midi of [48,60,72,84]){
   assert.ok(sampled.left.some((x,i)=>Math.abs(x-synthStage.left[i])>.05),'grand sample waveform must differ from modeled stage epiano');
 }
 console.log('v196 real Salamander grand piano sample restored and verified');
+
+// v197：切到其他乐器再次打开乐器弹窗时，焦点落在对话框自身，不自动聚焦点亮第 1 个三角钢琴图标。
+{
+  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  const kb=readFileSync(new URL('../public/piano-keyboard.js',import.meta.url),'utf8');
+  const css=readFileSync(new URL('../public/practice.css',import.meta.url),'utf8');
+  assert.ok(html.includes('<dialog id="instrumentPicker" tabindex="-1"'), 'dialog must accept programmatic focus');
+  assert.ok(kb.includes('instrumentPicker.showModal();') && kb.includes('instrumentPicker.focus({ preventScroll: true });'), 'openInstrumentPicker must move focus off first grand button');
+  assert.ok(css.includes('#instrumentPicker:focus{outline:none}'), 'dialog focus ring suppressed cleanly');
+  console.log('v197 instrument picker auto-focus guard verified');
+}

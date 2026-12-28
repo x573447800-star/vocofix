@@ -12,7 +12,7 @@ import {
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
 } from './suno-features.js?v=192';
 import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=192';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=196';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=197';
 import { FULL_I18N } from './i18n.js?v=192';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];

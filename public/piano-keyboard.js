@@ -1052,7 +1052,11 @@ export function initPianoKeyboard({ onMatchPitch, onRecordCheckStart, encodeWav,
   function openInstrumentPicker(){
     if(isPlaying||scaleRecSession||scaleRec||scaleRecStarting)return;
     syncToneUI();
-    if(!instrumentPicker.open)instrumentPicker.showModal();
+    if(!instrumentPicker.open){
+      instrumentPicker.showModal();
+      // 避免 showModal() 默认自动聚焦第 1 个三角钢琴按钮，导致切换其他乐器后三角钢琴仍亮焦点框
+      instrumentPicker.focus({ preventScroll: true });
+    }
   }
   onGrandStateChange = syncToneUI;
   grandStatusBtn?.addEventListener('click',openInstrumentPicker);
