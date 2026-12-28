@@ -1067,3 +1067,80 @@ html[data-vf-background]:not([data-vf-background="original"]):has(#diagPanel:not
   --vf-stage-shift:clamp(52px,calc(52px + var(--vf-safe-top,env(safe-area-inset-top,0px)) - 12px),112px);
  }
 }
+
+/* v188：国内 30 秒声音体检仪文案副标 + 报告底部 14 年科班声乐教练 1 对 1 语音精修转化卡。 */
+#vfStageTagline .vfStageSub{
+ display:block;margin-top:6px;font-size:clamp(12px,1.2vw,14px);font-weight:500;letter-spacing:.01em;line-height:1.45;
+ color:rgba(255,244,235,.82);text-shadow:0 1px 10px rgba(10,4,2,.8)
+}
+#vfCoachOffer.vfCoachOffer{
+ position:relative;padding:20px 20px 18px;border-radius:20px;
+ border:1px solid rgba(255,168,108,.36);
+ background:linear-gradient(155deg,rgba(56,28,18,.95),rgba(24,16,15,.96) 56%,rgba(20,16,18,.97))!important;
+ box-shadow:0 14px 36px rgba(0,0,0,.32);color:#fff7f1;text-align:left
+}
+html.theme-light #vfCoachOffer.vfCoachOffer{
+ border-color:rgba(217,119,6,.32);
+ background:linear-gradient(155deg,#fff8f1,#fffdf9 62%,#f8fafc)!important;
+ box-shadow:0 12px 28px rgba(15,23,42,.08);color:#1f1612
+}
+.vfCoachHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.vfCoachBadge{
+ display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;
+ background:rgba(255,152,102,.16);border:1px solid rgba(255,168,118,.38);
+ color:#ffbc91;font-size:12px;font-weight:700;letter-spacing:.01em
+}
+html.theme-light .vfCoachBadge{background:#fff1e6;border-color:#fdba74;color:#b45309}
+.vfCoachPrice{
+ display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;
+ background:linear-gradient(115deg,#ff8a4c,#ff5e3a);color:#fff;font-size:13px;font-weight:800;letter-spacing:.02em;
+ box-shadow:0 4px 14px rgba(255,94,58,.3)
+}
+.vfCoachTitle{font-size:18px;font-weight:780;line-height:1.38;letter-spacing:-.015em;margin:0 0 8px;color:inherit}
+.vfCoachDesc{font-size:13.5px;line-height:1.65;margin:0 0 12px;color:rgba(245,227,216,.88)}
+html.theme-light .vfCoachDesc{color:#475569}
+.vfCoachPerks{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:7px}
+.vfCoachPerks li{position:relative;padding-left:18px;font-size:13px;line-height:1.55;color:rgba(255,245,238,.94)}
+.vfCoachPerks li::before{content:"✓";position:absolute;left:0;top:0;color:#61efca;font-weight:800}
+html.theme-light .vfCoachPerks li{color:#1e293b}
+html.theme-light .vfCoachPerks li::before{color:#0d9488}
+.vfCoachWechatBox{
+ padding:13px 14px;border-radius:15px;background:rgba(10,6,5,.56);
+ border:1px solid rgba(255,232,216,.15);display:flex;flex-direction:column;gap:10px
+}
+html.theme-light .vfCoachWechatBox{background:#f8fafc;border-color:rgba(15,23,42,.1)}
+.vfCoachWechatRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vfCoachWechatLbl{font-size:12px;font-weight:600;color:rgba(235,212,198,.8)}
+html.theme-light .vfCoachWechatLbl{color:#64748b}
+.vfCoachWechatId{
+ font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:19px;font-weight:800;letter-spacing:.06em;
+ color:#ffcf9f;user-select:all;-webkit-user-select:all
+}
+html.theme-light .vfCoachWechatId{color:#c2410c}
+.vfCoachActions{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:8px}
+.vfCoachPrimaryBtn{
+ min-height:48px;padding:11px 14px;border:0;border-radius:13px;cursor:pointer;
+ background:linear-gradient(115deg,#ff8d4d,#f25533);color:#fff;font-size:14px;font-weight:750;
+ box-shadow:0 6px 18px rgba(242,85,51,.3);transition:transform .12s ease,opacity .15s ease,background .18s ease
+}
+.vfCoachPrimaryBtn:hover{opacity:.94}
+.vfCoachPrimaryBtn:active{transform:scale(.99)}
+.vfCoachPrimaryBtn.is-copied{background:linear-gradient(115deg,#10b981,#059669);box-shadow:0 6px 18px rgba(16,185,129,.28)}
+.vfCoachSubBtn{
+ min-height:48px;padding:10px 12px;border-radius:13px;cursor:pointer;
+ border:1px solid rgba(255,232,216,.24);background:rgba(255,255,255,.06);
+ color:#fff5ee;font-size:13px;font-weight:650;transition:background .15s ease,border-color .15s ease
+}
+.vfCoachSubBtn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,188,145,.55)}
+html.theme-light .vfCoachSubBtn{border-color:#cbd5e1;background:#fff;color:#0f172a}
+.vfCoachStatus{min-height:0;margin:0;font-size:12.5px;line-height:1.5;font-weight:600;color:#61efca}
+.vfCoachStatus:empty{display:none}
+html.theme-light .vfCoachStatus{color:#0f766e}
+.vfCoachSteps{margin:0;font-size:11.5px;line-height:1.55;color:rgba(229,205,192,.76)}
+html.theme-light .vfCoachSteps{color:#64748b}
+@media(max-width:540px){
+ #vfCoachOffer.vfCoachOffer{padding:16px 15px 15px}
+ .vfCoachTitle{font-size:16.5px}
+ .vfCoachActions{grid-template-columns:1fr}
+ .vfCoachWechatId{font-size:18px}
+}

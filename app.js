@@ -10,15 +10,15 @@ import {
   initWarmupsUI,
   openWarmupModalById,
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
-} from './suno-features.js?v=181';
-import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=181';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=184';
-import { FULL_I18N } from './i18n.js?v=174';
+} from './suno-features.js?v=188';
+import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=188';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=188';
+import { FULL_I18N } from './i18n.js?v=188';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
 // 公网真 AI 联合听音安全代理（API Key 加密锁在云端 Secret，前端 0 暴露，单 IP 每日限免 5 次）
-const CLOUD_ANALYZE_URL = window.VOCOFIX_API_URL || 'https://vocofix-ai-proxy.vocofix-worker-5734.workers.dev/api/analyze';
+const CLOUD_ANALYZE_URL = window.VOCOFIX_API_URL || 'https://vocofix-api.hmclab.cn/api/analyze';
 let analyzeReqSeq=0,guide=null,activeAudio=null,cloudJob=null;
 const elVF=id=>document.getElementById(id);
 const trVF=(zh,en)=>currentLang==='zh'?zh:en;
@@ -224,6 +224,11 @@ function applyReportLanguageUI() {
   if (emailIn) emailIn.placeholder = isZh ? '输入你的邮箱（例如 you@example.com）' : 'you@example.com';
   const goalIn = document.getElementById('leadGoal');
   if (goalIn) goalIn.placeholder = isZh ? '你最想解决的声音问题（如高音挤卡）' : 'Your #1 vocal goal (e.g. easier high notes)';
+  // 中文环境在弹窗内默认呈现教练微信直联（隐藏英文候补邮箱表单）
+  elVF('vfModalWechatBox')?.classList.toggle('hidden', !isZh);
+  els.waitlistForm?.classList.toggle('hidden', isZh);
+  ['vfCoachCopyStatus', 'vfModalCopyStatus'].forEach((id) => { const n = elVF(id); if (n) n.textContent = ''; });
+  ['vfCopyWechatBtn', 'vfModalCopyWechatBtn'].forEach((id) => elVF(id)?.classList.remove('is-copied'));
 
   populateGoalSelect();
   renderDetectedNotes();
@@ -1126,7 +1131,7 @@ elVF('vfAI').onclick=async()=>{
   const timer=setTimeout(()=>task.abort(),32000);
   button.disabled=true;
   const kb=Math.max(1,Math.round((activeAudio.wav?.size||0)/1024));
-  out.textContent=trVF(`正在上传压缩原声（${kb} KB）并启动 Gemini 4 三核声乐听诊（逐词对齐 + 5 维校准）…`,`Uploading compact audio (${kb} KB) to Gemini 4 3-core vocal engine…`);
+  out.textContent=trVF(`正在上传压缩原声（${kb} KB）进行 AI 客观初筛复核（逐词音准校准）…`,`Uploading compact audio (${kb} KB) for AI objective pitch recheck…`);
   try{
     const audioBase64=await blobToBase64(activeAudio.wav);
     if(task!==cloudJob)return;
@@ -1214,8 +1219,8 @@ elVF('vfAI').onclick=async()=>{
     const wordTag = words.length ? trVF(` · 逐词对齐 ${words.length} 词`, ` · ${words.length} words aligned`) : '';
     const remTag = rem !== null ? trVF(`（今日余 ${rem} 次）`, ` (${rem} left today)`) : '';
     out.textContent = trVF(
-      `✨ Gemini 4 真耳朵听诊已回填 5 维卡片${wordTag}${calTag}${remTag}`,
-      `✨ Gemini 4 vocal diagnosis applied to 5D cards${wordTag}${calTag}${remTag}`
+      `AI 客观初筛复核已更新 5 维参考${wordTag}${calTag}${remTag}（精细发声根因建议下滑找真人教练听诊）`,
+      `AI objective recheck applied to 5D cards${wordTag}${calTag}${remTag}`
     );
 
     if (wordBar && words.length) {
@@ -1332,16 +1337,144 @@ els.refToneBtn?.addEventListener('click', async () => {
   els.refToneBtn.textContent=trVF('⏹ 停止 440Hz','⏹ Stop 440Hz');
 });
 
-// ======================== 7 天计划 Waitlist 弹窗 + Gmail 留资转发 ========================
+// ======================== 14 年声乐教练微信直联 + 一键复制 + 兜底 Waitlist ========================
+const COACH_WECHAT_ID = '19964341670';
+
+// 兼容微信/抖音内置浏览器与桌面浏览器的安全剪贴板复制
+async function copyTextSafe(text) {
+  const value = String(text || '').trim();
+  if (!value) return false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(value);
+      return true;
+    }
+  } catch { /* fallback below */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = value;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, value.length);
+    const ok = document.execCommand && document.execCommand('copy');
+    ta.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
+// 组装当前本次 30 秒客观体检摘要，便于用户粘贴发给教练微信
+function buildCoachCheckSummary() {
+  const zh = currentLang === 'zh';
+  const m = practicalMeasurements(lastReport);
+  const rangeStr = practicalRange(m);
+  const spanStr = m.low == null ? '' : (zh ? `（${Math.round(m.high - m.low)} 半音）` : ` (${Math.round(m.high - m.low)} semitones)`);
+  const holdStr = m.held == null ? '—' : `${m.held.toFixed(1)}s${m.width == null ? '' : (zh ? ` / 波动 ${m.width}¢` : ` / spread ${m.width}¢`)}`;
+  const pitchStr = m.within == null ? '—' : `${m.within}%`;
+  const centsStr = lastReport?.avgCents == null ? '—' : `${lastReport.avgCents > 0 ? '+' : ''}${lastReport.avgCents}¢`;
+  const focusStr = elVF('vFocus')?.textContent?.trim() || '';
+  if (zh) {
+    return [
+      '【VocoFix 30秒声音体检初筛】',
+      `识别音域：${rangeStr}${spanStr}`,
+      `最长单音：${holdStr}`,
+      `音高达标率(±25¢)：${pitchStr}｜平均偏差：${centsStr}`,
+      focusStr ? `初筛焦点：${focusStr}` : '',
+      `教练微信：${COACH_WECHAT_ID}（备注「测音点评」附 30 秒清唱）`,
+    ].filter(Boolean).join('\n');
+  }
+  return [
+    '[VocoFix 30s Vocal Check Summary]',
+    `Detected range: ${rangeStr}${spanStr}`,
+    `Longest note: ${holdStr}`,
+    `On-pitch (±25¢): ${pitchStr} | Avg offset: ${centsStr}`,
+    focusStr ? `Focus: ${focusStr}` : '',
+    `Coach WeChat: ${COACH_WECHAT_ID}`,
+  ].filter(Boolean).join('\n');
+}
+
+function bindWechatCopyButton(btnId, statusId, codeId) {
+  const btn = elVF(btnId);
+  const statusEl = elVF(statusId);
+  if (!btn) return;
+  let resetTimer = 0;
+  btn.addEventListener('click', async () => {
+    const wechat = btn.dataset.wechat || COACH_WECHAT_ID;
+    const ok = await copyTextSafe(wechat);
+    const zh = currentLang === 'zh';
+    if (ok) {
+      btn.classList.add('is-copied');
+      btn.textContent = zh
+        ? `✓ 已复制 ${wechat} · 去微信粘贴添加`
+        : `✓ Copied ${wechat} · Open WeChat to add`;
+      if (statusEl) {
+        statusEl.textContent = zh
+          ? `微信号 ${wechat} 已复制！打开微信 → 右上角「+」→ 添加朋友 → 粘贴搜索，备注「测音点评」即可约 ¥49 真人语音精修。`
+          : `WeChat ID ${wechat} copied! Open WeChat → Add Contacts → paste & send your screenshot + 30s clip.`;
+      }
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        btn.classList.remove('is-copied');
+        const langNow = currentLang === 'zh';
+        btn.textContent = langNow ? (btn.dataset.zh || btn.textContent) : (btn.dataset.en || btn.textContent);
+      }, 4000);
+    } else {
+      const codeNode = elVF(codeId);
+      if (codeNode && window.getSelection) {
+        const range = document.createRange();
+        range.selectNodeContents(codeNode);
+        const sel = window.getSelection();
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      }
+      if (statusEl) {
+        statusEl.textContent = zh
+          ? `当前浏览器限制自动复制，请长按上方微信号 ${wechat} 手动复制后打开微信添加。`
+          : `Clipboard blocked. Please long-press and copy WeChat ID ${wechat} above.`;
+      }
+    }
+  });
+}
+
+bindWechatCopyButton('vfCopyWechatBtn', 'vfCoachCopyStatus', 'vfCoachWechatId');
+bindWechatCopyButton('vfModalCopyWechatBtn', 'vfModalCopyStatus', 'vfModalWechatId');
+
+elVF('vfCopySummaryBtn')?.addEventListener('click', async () => {
+  const summary = buildCoachCheckSummary();
+  const statusEl = elVF('vfCoachCopyStatus');
+  const ok = await copyTextSafe(summary);
+  const zh = currentLang === 'zh';
+  if (statusEl) {
+    statusEl.textContent = ok
+      ? (zh
+        ? `✓ 已复制本次体检摘要（含微信号 ${COACH_WECHAT_ID}），添加微信后直接粘贴发给教练即可。`
+        : `✓ Summary copied (includes WeChat ${COACH_WECHAT_ID}). Paste directly to the coach.`)
+      : (zh
+        ? `请直接截图本页发给教练微信 ${COACH_WECHAT_ID}。`
+        : `Please screenshot this report and send it to WeChat ${COACH_WECHAT_ID}.`);
+  }
+});
+
 function openWaitlist() {
   els.waitlistModal?.classList.remove('hidden');
   els.waitlistModal?.classList.add('flex');
 }
-els.unlockPlanBtn?.addEventListener('click', openWaitlist);
-els.headerCtaBtn?.addEventListener('click', openWaitlist);
-els.closeModalBtn?.addEventListener('click', () => {
+function closeWaitlist() {
   els.waitlistModal?.classList.add('hidden');
   els.waitlistModal?.classList.remove('flex');
+}
+els.unlockPlanBtn?.addEventListener('click', openWaitlist);
+els.headerCtaBtn?.addEventListener('click', openWaitlist);
+els.closeModalBtn?.addEventListener('click', closeWaitlist);
+els.waitlistModal?.addEventListener('click', (e) => {
+  if (e.target === els.waitlistModal) closeWaitlist();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && els.waitlistModal?.classList.contains('flex')) closeWaitlist();
 });
 
 els.waitlistForm?.addEventListener('submit', async (e) => {
@@ -1926,7 +2059,7 @@ function setupPractice(){
     lastPitchHistory.forEach((p,i)=>{if(p.midi<=0){pen=false;return}const x=76+920*i/lastPitchHistory.length,y=799-142*(p.midi-min)/Math.max(max-min,1);if(pen)g.lineTo(x,y);else g.moveTo(x,y);pen=true});g.stroke();
     line(t('平均音分偏差  ','Avg offset  ')+(r.avgCents==null?'—':(r.avgCents>0?'+':'')+r.avgCents+'¢'),72,962,46);
     line(r.acousticStats.durationSec.toFixed(1)+' s',72,1044,48);
-    line('x573447800-star.github.io/vocofix/',72,1175,30,'#67efd0');
+    line(t('vocofix.hmclab.cn','x573447800-star.github.io/vocofix/'),72,1175,30,'#67efd0');
     g.fillStyle='#fff';g.fillRect(745,895,296,296);g.fillStyle='#0b2437';
     '11111110110101111000001111111 10000010000100101111001000001 10111010011010100100001011101 10111010111111101000001011101 10111010110010111110001011101 10000010111100000101101000001 11111110101010101010101111111 00000000110010100100100000000 10001011100100001101011111001 00111000110111111010011011111 10100010111001110010101010001 00111000000010000111011101011 00010111000000010101000100010 01111000111100110110011011111 00001010110010010100101011101 11100001010110100110111000011 01010010011110010100100100010 10110101101100011000111011011 00001010011100010110001000101 00111101011110011100000000011 11010111000000110101111111001 00000000100110111110100010001 11111110100001111101101011101 10000010010010100100100010010 10111010110011110101111111001 10111010010101110001100100001 10111010000011011110000101111 10000010011000101111110101011 11111110100100100101100000010'.split(' ').forEach((row,y)=>[...row].forEach((b,x)=>{if(b==='1')g.fillRect(777+x*8,927+y*8,8,8)}));
     const blob=await new Promise(resolve=>c.toBlob(resolve)),image=new File([blob],'VocoFix.png',{type:'image/png'});
