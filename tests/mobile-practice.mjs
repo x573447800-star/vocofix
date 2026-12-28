@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="186"') && html.includes('practice.css?v=185'));
+assert.ok(html.includes('data-build="188"') && html.includes('practice.css?v=188'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -209,3 +209,15 @@ for(const isMobile of [true,false]){
 }
 assert.ok(app.includes('switchMode(routeFromHash(location.hash)||defaultHomeMode())'));
 console.log('v186: default mobile analysis, desktop tools, explicit route intact');
+
+// v188：国内 30 秒免费声音体检仪收口 + 报告底部 14 年声乐教练 1 对 1 语音精修（¥49）与一键复制微信号。
+assert.ok(html.includes('id="vfCoachOffer"') && html.includes('19964341670') && html.includes('¥49'));
+assert.equal(html.split('id="vfCoachOffer"').length, 2, 'vfCoachOffer unique');
+assert.equal(html.split('id="vfCopyWechatBtn"').length, 2, 'vfCopyWechatBtn unique');
+assert.equal(html.split('id="vfCopySummaryBtn"').length, 2, 'vfCopySummaryBtn unique');
+assert.equal(html.split('id="vfModalCopyWechatBtn"').length, 2, 'vfModalCopyWechatBtn unique');
+assert.ok(html.indexOf('id="vfCoachOffer"') > html.indexOf('id="vDetails"') && html.indexOf('id="vfCoachOffer"') < html.indexOf('id="vfJoin"'));
+assert.ok(!html.includes('AI 声乐老师深度听诊'), 'remove exaggerated AI vocal teacher wording');
+assert.ok(app.includes("COACH_WECHAT_ID = '19964341670'") && app.includes('copyTextSafe') && app.includes('buildCoachCheckSummary'));
+assert.ok(css.includes('#vfCoachOffer.vfCoachOffer') && css.includes('.vfCoachPrimaryBtn.is-copied'));
+console.log('v188: domestic vocal check wording, ¥49 coach CTA card and WeChat one-click copy verified');
