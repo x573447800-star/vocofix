@@ -12,7 +12,7 @@ import {
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
 } from './suno-features.js?v=192';
 import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=192';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=197';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=198';
 import { FULL_I18N } from './i18n.js?v=192';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -191,6 +191,7 @@ function applyReportLanguageUI() {
 
   phoneLabels();
   document.documentElement.lang=isZh?'zh-CN':'en';
+  document.title=isZh?'VocoFix — 30 秒免费声音体检仪 · 14 年声乐教练 1 对 1 纠音':'VocoFix — 30-Second Acoustic Voice Check (Pitch, Tension & Breathiness)';
   document.querySelectorAll('[data-zh]').forEach(n=>n.textContent=isZh?n.dataset.zh:n.dataset.en);
   drawPractice();
   drawTakeNumbers();
