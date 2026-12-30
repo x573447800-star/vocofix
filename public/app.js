@@ -12,8 +12,8 @@ import {
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
 } from './suno-features.js?v=192';
 import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=192';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=198';
-import { FULL_I18N } from './i18n.js?v=192';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=199';
+import { FULL_I18N } from './i18n.js?v=199';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
@@ -225,7 +225,9 @@ function applyReportLanguageUI() {
   if (emailIn) emailIn.placeholder = isZh ? '输入你的邮箱（例如 you@example.com）' : 'you@example.com';
   const goalIn = document.getElementById('leadGoal');
   if (goalIn) goalIn.placeholder = isZh ? '你最想解决的声音问题（如高音挤卡）' : 'Your #1 vocal goal (e.g. easier high notes)';
-  // 中文环境在弹窗内默认呈现教练微信直联（隐藏英文候补邮箱表单）
+  // 中文环境显示 ¥49 真人教练卡与弹窗微信直联；英文海外环境彻底隐藏中文教练卡，展示纯软件 VocoFix Pro ($4.95/mo) 订阅卡
+  elVF('vfCoachOffer')?.classList.toggle('hidden', !isZh);
+  elVF('vfProOffer')?.classList.toggle('hidden', isZh);
   elVF('vfModalWechatBox')?.classList.toggle('hidden', !isZh);
   els.waitlistForm?.classList.toggle('hidden', isZh);
   ['vfCoachCopyStatus', 'vfModalCopyStatus'].forEach((id) => { const n = elVF(id); if (n) n.textContent = ''; });
@@ -1485,6 +1487,7 @@ function closeWaitlist() {
 }
 els.unlockPlanBtn?.addEventListener('click', openWaitlist);
 els.headerCtaBtn?.addEventListener('click', openWaitlist);
+elVF('vfProLockBtn')?.addEventListener('click', openWaitlist);
 els.closeModalBtn?.addEventListener('click', closeWaitlist);
 els.waitlistModal?.addEventListener('click', (e) => {
   if (e.target === els.waitlistModal) closeWaitlist();
@@ -1559,7 +1562,7 @@ els.waitlistForm?.addEventListener('submit', async (e) => {
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
     const res=await fetch(LEAD_FORWARD_ENDPOINT,{method:'POST',signal:controller.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},
-      body:JSON.stringify({_subject:'VocoFix Pro waitlist',email,vocal_goal:goal.slice(0,300),language:currentLang})});
+      body:JSON.stringify({_subject:'VocoFix New Founding Lead ($4.95/mo)',email,plan:'VocoFix Pro $4.95/mo Founding',vocal_goal:goal.slice(0,300),language:currentLang})});
     const body=await res.json();
     if(!res.ok||String(body.success)!=='true')throw Error();
     els.waitlistFeedback.textContent=trVF('候补申请已提交。没有开通订阅或扣费。','Request submitted. No subscription or charge.');

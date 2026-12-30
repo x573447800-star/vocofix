@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Pricing — VocoFix Pro ($4.95/mo) | 30-Second Acoustic Voice Check</title>
+  <meta name="description" content="Simple, transparent pricing for VocoFix: free browser pitch and vocal tools, or upgrade to VocoFix Pro ($4.95/mo Founding Offer) for unlimited AI acoustic voice checks, custom scales, and lossless studio WAV export.">
+  <link rel="canonical" href="https://vocofix.hmclab.cn/pricing.html">
+  <link rel="icon" type="image/svg+xml" href="./voco-icon.svg?v=150">
+  <style>
+    :root {
+      --bg: #0b0b0e;
+      --surface: #14151b;
+      --surface-2: #1a1c24;
+      --border: rgba(255,255,255,0.10);
+      --accent: #ff6b3d;
+      --accent-soft: rgba(255,107,61,0.14);
+      --mint: #61efca;
+      --text: #f5f5f7;
+      --muted: #a1a4b2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background:
+        radial-gradient(ellipse 75% 40% at 50% 0%, rgba(255,91,48,0.14), transparent 62%),
+        radial-gradient(ellipse 65% 35% at 85% 90%, rgba(97,239,202,0.08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    a { color: var(--mint); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 72px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding-bottom: 24px; border-bottom: 1px solid var(--border);
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+    .brand:hover { text-decoration: none; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    nav { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; font-size: 14px; }
+    nav a { color: var(--muted); font-weight: 500; }
+    nav a:hover, nav a.active { color: #fff; text-decoration: none; }
+    .hero { text-align: center; padding: 52px 0 40px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px;
+      background: var(--accent-soft); border: 1px solid rgba(255,107,61,0.38);
+      color: #ff9c75; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.12; letter-spacing: -0.03em; margin: 18px 0 14px; }
+    .lead { max-width: 640px; margin: 0 auto; color: var(--muted); font-size: 17px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 12px; }
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+      padding: 30px 28px; display: flex; flex-direction: column;
+    }
+    .card.pro {
+      background: linear-gradient(165deg, rgba(255,91,48,0.11), rgba(20,21,27,0.96) 44%);
+      border-color: rgba(255,107,61,0.48);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.42);
+    }
+    .tier-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .tier { font-size: 18px; font-weight: 750; color: #fff; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(255,107,61,0.18); color: #ff9e78; border: 1px solid rgba(255,107,61,0.35);
+    }
+    .price-row { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 8px; }
+    .price { font-size: 44px; font-weight: 850; letter-spacing: -0.03em; color: #fff; }
+    .per { color: var(--muted); font-size: 15px; }
+    .strike { color: #717585; text-decoration: line-through; font-size: 18px; font-weight: 600; }
+    .desc { color: var(--muted); font-size: 14px; margin-bottom: 22px; }
+    ul { list-style: none; display: grid; gap: 11px; margin-bottom: 28px; flex: 1; }
+    li { display: flex; align-items: flex-start; gap: 10px; font-size: 14.5px; color: #e2e4ec; }
+    li::before { content: "✓"; color: var(--mint); font-weight: 800; flex-shrink: 0; }
+    .card.pro li::before { color: #ff9463; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; width: 100%;
+      padding: 14px 18px; border-radius: 14px; font-weight: 750; font-size: 15px;
+      border: 1px solid var(--border); background: var(--surface-2); color: #fff;
+      cursor: pointer; transition: transform .15s, opacity .15s, background .15s;
+    }
+    .btn:hover { text-decoration: none; background: #232632; }
+    .btn.primary {
+      background: linear-gradient(135deg, #ff7b47, #ff542e); border-color: transparent; color: #fff;
+      box-shadow: 0 10px 28px rgba(255,91,48,0.28);
+    }
+    .btn.primary:hover { opacity: 0.94; }
+    .small-note { font-size: 12.5px; color: var(--muted); text-align: center; margin-top: 10px; }
+    .trust {
+      margin-top: 32px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px 26px; display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px;
+    }
+    @media (max-width: 720px) { .trust { grid-template-columns: 1fr; } }
+    .trust h3 { font-size: 15px; color: #fff; margin-bottom: 6px; }
+    .trust p { font-size: 13.5px; color: var(--muted); }
+    .faq { margin-top: 38px; display: grid; gap: 14px; }
+    .faq h2 { font-size: 20px; margin-bottom: 4px; }
+    .faq-item { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; }
+    .faq-item h3 { font-size: 15px; color: #fff; margin-bottom: 6px; }
+    .faq-item p { font-size: 14px; color: var(--muted); }
+    footer {
+      margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 13px; color: var(--muted);
+    }
+    .f-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .f-links a { color: var(--muted); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: #14151b; border: 1px solid rgba(255,255,255,0.14); border-radius: 24px;
+      max-width: 440px; width: 100%; padding: 28px; position: relative;
+    }
+    .modal h3 { font-size: 20px; margin-bottom: 8px; }
+    .modal p { font-size: 13.5px; color: var(--muted); margin-bottom: 16px; }
+    .modal input {
+      width: 100%; padding: 12px 14px; border-radius: 12px; background: #0e0f14;
+      border: 1px solid rgba(255,255,255,0.14); color: #fff; font-size: 14px; margin-bottom: 10px;
+    }
+    .close-btn {
+      position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%;
+      border: none; background: rgba(255,255,255,0.08); color: #ccc; font-size: 18px; cursor: pointer;
+    }
+    .status-msg { font-size: 13px; color: var(--mint); margin-top: 10px; min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./">
+        <img src="./voco-icon.svg?v=150" alt="VocoFix logo">
+        <span>VocoFix</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="./">Open Studio</a>
+        <a href="./pricing.html" class="active">Pricing</a>
+        <a href="./terms.html">Terms &amp; Refund</a>
+        <a href="./privacy.html">Privacy</a>
+        <a href="mailto:x573447800@gmail.com?subject=VocoFix%20Support">Support</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <span class="badge">Founding Member Offer · 50% Off</span>
+      <h1>Simple pricing for everyday singers</h1>
+      <p class="lead">VocoFix is a 100% browser-based acoustic vocal analysis and practice web app (SaaS). Start free with zero downloads, or unlock unlimited AI voice diagnostics and studio tools with VocoFix Pro.</p>
+    </section>
+
+    <section class="grid" aria-label="Subscription plans">
+      <article class="card">
+        <div class="tier-row">
+          <div class="tier">Free</div>
+        </div>
+        <div class="price-row">
+          <span class="price">$0</span>
+          <span class="per">/ forever</span>
+        </div>
+        <p class="desc">Essential browser vocal tools to test your voice privately anytime.</p>
+        <ul>
+          <li>Local 30-second pitch &amp; vocal range measurement</li>
+          <li>Live real-time pitch tuner (cents deviation)</li>
+          <li>Interactive grand piano keyboard &amp; metronome</li>
+          <li>2-minute guided vocal warm-up drills</li>
+          <li>Runs privately in your browser — zero app download</li>
+        </ul>
+        <a class="btn" href="./#diag">Start Free in Browser</a>
+        <p class="small-note">No account required to try.</p>
+      </article>
+
+      <article class="card pro">
+        <div class="tier-row">
+          <div class="tier">VocoFix Pro</div>
+          <span class="pill">Founding · 50% Off</span>
+        </div>
+        <div class="price-row">
+          <span class="price">$4.95</span>
+          <span class="per">/ month</span>
+          <span class="strike">$9.90</span>
+        </div>
+        <p class="desc">Full software access to AI acoustic diagnostics, custom scale training, and studio FX export.</p>
+        <ul>
+          <li>Unlimited 30s AI Acoustic Voice Checks (pitch drift, throat tension &amp; breathiness)</li>
+          <li>Timestamped issue breakdown &amp; targeted daily drill prescriptions</li>
+          <li>Full customizable piano scales (5th, Octave Staccato, 12th Rossini, custom key &amp; BPM)</li>
+          <li>Studio Vocal FX Console (EQ, Compression, Reverb, Double) + lossless WAV export</li>
+          <li>Lock $4.95/mo founding rate · Cancel anytime in 1 click</li>
+        </ul>
+        <button id="proCheckoutBtn" type="button" class="btn primary">Upgrade to VocoFix Pro — $4.95/mo</button>
+        <p class="small-note">Billed monthly in USD · 14-day full refund guarantee · Instant digital access</p>
+      </article>
+    </section>
+
+    <section class="trust" aria-label="Billing guarantees">
+      <div>
+        <h3>100% Digital Web Software</h3>
+        <p>VocoFix is a self-serve browser SaaS application for vocal practice and acoustic feedback. No physical goods are shipped.</p>
+      </div>
+      <div>
+        <h3>14-Day Refund Policy</h3>
+        <p>Not satisfied? Email <a href="mailto:x573447800@gmail.com">x573447800@gmail.com</a> within 14 days of purchase for a full refund — no questions asked. See our <a href="./terms.html#refund">Refund Policy</a>.</p>
+      </div>
+      <div>
+        <h3>Secure Checkout &amp; Tax Handling</h3>
+        <p>Subscriptions, card payments, invoices, and global sales tax/VAT are securely handled by our Merchant of Record (Creem). Cancel anytime before your next renewal.</p>
+      </div>
+    </section>
+
+    <section class="faq" aria-label="Frequently asked questions">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <h3>What do I receive immediately after subscribing to VocoFix Pro?</h3>
+        <p>VocoFix Pro unlocks full access to unlimited AI acoustic voice diagnostics, custom key/tempo Rossini &amp; staccato vocal scales, and lossless WAV export directly inside your web browser at vocofix.hmclab.cn.</p>
+      </div>
+      <div class="faq-item">
+        <h3>How do I cancel my subscription or request a refund?</h3>
+        <p>You can cancel anytime via your billing receipt link or by emailing <a href="mailto:x573447800@gmail.com">x573447800@gmail.com</a>. All first-time purchases are covered by our 14-day full refund guarantee.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Is my voice recording kept private?</h3>
+        <p>Basic pitch and acoustic measurements run locally on your device. Audio is only sent for cloud AI acoustic analysis when you explicitly request AI suggestions. Read our <a href="./privacy.html">Privacy Policy</a>.</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 VocoFix · Browser Acoustic Vocal Studio</span>
+      <div class="f-links">
+        <a href="./">Home</a>
+        <a href="./pricing.html">Pricing</a>
+        <a href="./terms.html">Terms of Service</a>
+        <a href="./terms.html#refund">Refund Policy</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="mailto:x573447800@gmail.com">x573447800@gmail.com</a>
+      </div>
+    </footer>
+  </div>
+
+  <div id="checkoutModal" class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal">
+      <button id="closeCheckoutModal" class="close-btn" type="button" aria-label="Close">×</button>
+      <h3 id="checkoutTitle">VocoFix Pro — $4.95/mo Founding Offer</h3>
+      <p>Online checkout is being activated via Creem. Enter your email to lock the $4.95/mo founding price and receive your secure checkout link as soon as billing goes live.</p>
+      <form id="foundingForm">
+        <input id="foundingEmail" type="email" required placeholder="you@example.com" autocomplete="email">
+        <input id="foundingGoal" type="text" maxlength="200" placeholder="Optional: your #1 vocal goal (e.g. high notes, pitch)">
+        <button id="foundingSubmit" type="submit" class="btn primary">Lock $4.95/mo Founding Rate</button>
+      </form>
+      <p id="foundingStatus" class="status-msg" role="status" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <script>
+    // Creem 审核通过后，只需在此填入真实 Checkout URL 即可一键直跳付款
+    const CREEM_CHECKOUT_URL = '';
+    const LEAD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
+    const btn = document.getElementById('proCheckoutBtn');
+    const modal = document.getElementById('checkoutModal');
+    const closeBtn = document.getElementById('closeCheckoutModal');
+    const form = document.getElementById('foundingForm');
+    const statusEl = document.getElementById('foundingStatus');
+
+    btn.addEventListener('click', () => {
+      if (CREEM_CHECKOUT_URL) {
+        window.location.href = CREEM_CHECKOUT_URL;
+        return;
+      }
+      modal.classList.add('open');
+      document.getElementById('foundingEmail').focus();
+    });
+    closeBtn.addEventListener('click', () => modal.classList.remove('open'));
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') modal.classList.remove('open'); });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('foundingEmail').value.trim();
+      const goal = document.getElementById('foundingGoal').value.trim();
+      const submitBtn = document.getElementById('foundingSubmit');
+      if (!email || submitBtn.disabled) return;
+      submitBtn.disabled = true;
+      statusEl.textContent = 'Submitting…';
+      try {
+        const res = await fetch(LEAD_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            _subject: 'VocoFix New Founding Lead ($4.95/mo)',
+            email,
+            plan: 'VocoFix Pro $4.95/mo Founding',
+            vocal_goal: goal,
+            source: 'pricing.html'
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || String(data.success) !== 'true') throw new Error('submit failed');
+        statusEl.textContent = 'Locked! You are on the priority $4.95/mo Founding checkout list. No charge today.';
+        form.reset();
+      } catch {
+        statusEl.textContent = 'Could not submit right now. Please email x573447800@gmail.com directly.';
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
