@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="197"') && html.includes('practice.css?v=197'));
+assert.ok(html.includes('data-build="198"') && html.includes('practice.css?v=198'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
