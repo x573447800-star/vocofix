@@ -1,25 +1,25 @@
-const BUILD_VERSION = 198;
-const CACHE_NAME = 'vocofix-app-v198';
+const BUILD_VERSION = 199;
+const CACHE_NAME = 'vocofix-app-v199';
 const MEDIA_CACHE = 'vocofix-media-v1';
 
 // 首屏核心壳资产：install 时优先从旧缓存零流量复用同版本号文件，只下载本次真正变更的极少数文件
 const CORE_ASSETS = [
-  './index.html?v=198',
+  './index.html?v=199',
   './layout.css?v=128',
   './studio.css?v=148',
-  './practice.css?v=198',
+  './practice.css?v=199',
   './manifest.json?v=152',
   './voco-icon.svg?v=150',
-  './app.js?v=198',
+  './app.js?v=199',
   './background-picker.js?v=195',
   './practice-audio.js?v=162',
   './mic.js?v=178',
   './take-pair.js?v=178',
-  './i18n.js?v=192',
+  './i18n.js?v=199',
   './vocal-acoustics.js?v=145',
   './coach-engine.js?v=146',
   './suno-features.js?v=192',
-  './piano-keyboard.js?v=198',
+  './piano-keyboard.js?v=199',
   './voloco-studio.js?v=192',
   './yin-pitch.js?v=145',
 ];
@@ -43,6 +43,8 @@ const MEDIA_ASSETS = [
   './apple-touch-icon.png',
   './icon-192.png?v=150',
   './icon-512.png?v=150',
+  './pricing.html',
+  './terms.html',
   './privacy.html',
 ];
 
