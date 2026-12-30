@@ -12,11 +12,44 @@ import {
   initMetronome, isWarmupCaptureBusy, resetWarmupPlayback,
 } from './suno-features.js?v=192';
 import { initVolocoStudio, encodeWav, createLouderReportPreview } from './voloco-studio.js?v=192';
-import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=199';
-import { FULL_I18N } from './i18n.js?v=199';
+import { initPianoKeyboard, stdMidiToVocalLabel } from './piano-keyboard.js?v=200';
+import { FULL_I18N } from './i18n.js?v=200';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const LEAD_FORWARD_ENDPOINT = 'https://formsubmit.co/ajax/x573447800@gmail.com';
+const CREEM_CHECKOUT_URL = 'https://www.creem.io/product/prod_3n2SMhkz2pb4NXUC1aec4k';
+const PRO_ACTIVE_KEY = 'vf_pro_active';
+const AI_FREE_USED_KEY = 'vf_en_free_ai_used';
+function isProActive() {
+  try { return localStorage.getItem(PRO_ACTIVE_KEY) === '1'; } catch { return false; }
+}
+function syncProBadgeUI() {
+  const pro = isProActive();
+  const isZh = currentLang === 'zh';
+  if (!isZh && els.headerCtaBtn) {
+    els.headerCtaBtn.textContent = pro ? 'Pro Active ✓' : (FULL_I18N.en.header_trial || 'Pro · $4.95/mo');
+  }
+  elVF('vfProOffer')?.classList.toggle('hidden', isZh || pro);
+}
+// Creem 支付成功回跳 ?pro=activated 自动激活本地 Pro 状态并清理 URL 参数
+(function handleProActivationReturn() {
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.get('pro') === 'activated') {
+      localStorage.setItem(PRO_ACTIVE_KEY, '1');
+      u.searchParams.delete('pro');
+      history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+      window.addEventListener('DOMContentLoaded', () => {
+        const bn = document.getElementById('buildNotice');
+        if (bn) {
+          bn.textContent = '✓ VocoFix Pro Activated! Unlimited AI voice checks unlocked.';
+          bn.hidden = false;
+          setTimeout(() => { bn.hidden = true; }, 7000);
+        }
+      }, { once: true });
+    }
+  } catch {}
+})();
 // 公网真 AI 联合听音安全代理（API Key 加密锁在云端 Secret，前端 0 暴露，单 IP 每日限免 5 次）
 const CLOUD_ANALYZE_URL = window.VOCOFIX_API_URL || 'https://vocofix-api.hmclab.cn/api/analyze';
 let analyzeReqSeq=0,guide=null,activeAudio=null,cloudJob=null;
@@ -225,11 +258,12 @@ function applyReportLanguageUI() {
   if (emailIn) emailIn.placeholder = isZh ? '输入你的邮箱（例如 you@example.com）' : 'you@example.com';
   const goalIn = document.getElementById('leadGoal');
   if (goalIn) goalIn.placeholder = isZh ? '你最想解决的声音问题（如高音挤卡）' : 'Your #1 vocal goal (e.g. easier high notes)';
-  // 中文环境显示 ¥49 真人教练卡与弹窗微信直联；英文海外环境彻底隐藏中文教练卡，展示纯软件 VocoFix Pro ($4.95/mo) 订阅卡
+  // 中文环境显示 ¥49 真人教练卡与弹窗微信直联；英文海外环境彻底隐藏中文教练卡，展示纯软件 VocoFix Pro ($4.95/mo) 订阅卡与 Creem 结账按钮
   elVF('vfCoachOffer')?.classList.toggle('hidden', !isZh);
-  elVF('vfProOffer')?.classList.toggle('hidden', isZh);
   elVF('vfModalWechatBox')?.classList.toggle('hidden', !isZh);
+  elVF('vfModalCreemBox')?.classList.toggle('hidden', isZh);
   els.waitlistForm?.classList.toggle('hidden', isZh);
+  syncProBadgeUI();
   ['vfCoachCopyStatus', 'vfModalCopyStatus'].forEach((id) => { const n = elVF(id); if (n) n.textContent = ''; });
   ['vfCopyWechatBtn', 'vfModalCopyWechatBtn'].forEach((id) => elVF(id)?.classList.remove('is-copied'));
   ['vfCoachContactReveal', 'vfModalContactReveal'].forEach((id) => { const r = elVF(id); if (r) r.hidden = true; });
@@ -1134,6 +1168,16 @@ function practiceClip(buf){
 }
 elVF('vfAI').onclick=async()=>{
   if(!activeAudio||cloudJob||!lastReport?.usable)return;
+  // 英文海外防白嫖软门禁：首测免费，第 2 次云端 AI 深度听诊引导升级 Creem $4.95/mo Pro（已激活 Pro 直接放行）
+  if(currentLang!=='zh'&&!isProActive()){
+    let used=0;
+    try{used=Number(localStorage.getItem(AI_FREE_USED_KEY)||0);}catch{}
+    if(used>=1){
+      elVF('vfAIText').textContent='You have used your 1 free AI acoustic check. Upgrade to VocoFix Pro ($4.95/mo) for unlimited AI voice checks.';
+      openWaitlist();
+      return;
+    }
+  }
   // 每次发送前确认；取消时不读取 Base64、不发请求、不影响本机结果。
   if(!window.confirm(trVF('AI 听诊会向云端服务（Gemini）发送本次录音前 30 秒以内的音频及声学测量数据。请确认已获得录音者同意。继续上传？','AI listening sends up to the first 30 seconds of audio and acoustic measurements to the cloud service (Gemini). Confirm that the recorded person has consented. Upload now?')))return;
   const task=cloudJob=new AbortController(),out=elVF('vfAIText'),button=elVF('vfAI'),wordBar=elVF('vfWordBar');
@@ -1160,6 +1204,9 @@ elVF('vfAI').onclick=async()=>{
     if(task!==cloudJob)return;
     const aiRep=data.report;
     if(!data.ok||!aiRep)throw Error('Empty report');
+    if(currentLang!=='zh'&&!isProActive()){
+      try{localStorage.setItem(AI_FREE_USED_KEY,String(Number(localStorage.getItem(AI_FREE_USED_KEY)||0)+1));}catch{}
+    }
 
     // 将 Gemini 4 真听音 5 维结论、逐词秒数与急救处方无缝回填升级进主报告卡片
     const merged = { ...lastReport };
@@ -1486,8 +1533,13 @@ function closeWaitlist() {
   elVF('vfModalCopyWechatBtn')?.classList.remove('is-copied');
 }
 els.unlockPlanBtn?.addEventListener('click', openWaitlist);
-els.headerCtaBtn?.addEventListener('click', openWaitlist);
-elVF('vfProLockBtn')?.addEventListener('click', openWaitlist);
+els.headerCtaBtn?.addEventListener('click', () => {
+  if (currentLang !== 'zh' && !isProActive()) {
+    openWaitlist();
+    return;
+  }
+  openWaitlist();
+});
 els.closeModalBtn?.addEventListener('click', closeWaitlist);
 els.waitlistModal?.addEventListener('click', (e) => {
   if (e.target === els.waitlistModal) closeWaitlist();
@@ -1703,8 +1755,8 @@ function switchSubTool(sub) {
 document.querySelectorAll('.nav-btn').forEach((btn) => {
   btn.addEventListener('click', () => switchMode(btn.getAttribute('data-view')));
 });
-// 手机首页为声音分析；电脑保持原键盘工具首页。明确的菜单链接仍有效。
-const defaultHomeMode=()=>mobilePlayback?'diag':'tools';
+// 全端（手机与电脑）默认直进 30 秒声音分析首页，对齐短视频与海外落地承诺；明确的菜单链接仍有效。
+const defaultHomeMode=()=>'diag';
 function routeFromHash(hash){
   if(['#diag','#check30','#check60'].includes(hash))return 'diag';
   if(['#studio','#warmups','#history','#scales'].includes(hash))return hash.slice(1);

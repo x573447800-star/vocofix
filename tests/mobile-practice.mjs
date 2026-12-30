@@ -165,7 +165,7 @@ assert.ok(css.includes("url('./voice-stage-portrait-182.jpg')"));
 assert.ok(css.includes('#diagPanel:has(#reportSection.hidden) :is(#vfKeepRow,#vfPrivacy)'));
 assert.ok(css.includes('#vfCapture:not(.busy):has(#vfReplay:disabled) #reportAudioWrap'));
 assert.ok(css.includes('#vfCapture:not(.busy) #vfStatusRow:has(#statusText.freeTitle)'));
-assert.ok(html.includes('data-build="199"') && html.includes('practice.css?v=199'));
+assert.ok(html.includes('data-build="200"') && html.includes('practice.css?v=200'));
 assert.ok(html.includes('id="recordBtn"') && html.includes('id="fileInput"') && html.includes('id="reportSection"'));
 console.log('v182: immersive analysis background, minimal recording controls, retained error and report flow');
 
@@ -202,16 +202,17 @@ assert.ok(css.includes('background-position:center center,center var(--vf-stage-
 assert.ok(css.includes('calc(52px + var(--vf-safe-top,env(safe-area-inset-top,0px)) - 12px)'));
 console.log('v185: only five non-original backgrounds get safe-area portrait shift');
 
-// v186：手机/桌面首页不同，明确链接一律优先。
+// v200：手机/电脑全端默认直进声音分析首页，明确链接一律优先，同时验证 Creem 真付款链接与第 2 次 AI 门禁。
 const homeRoutes=app.slice(app.indexOf('const defaultHomeMode='),app.indexOf("document.getElementById('brandHomeBtn')?.addEventListener"));
 for(const isMobile of [true,false]){
   const {defaultHomeMode,routeFromHash}=new Function('mobilePlayback',homeRoutes+';return {defaultHomeMode,routeFromHash};')(isMobile);
-  assert.equal(defaultHomeMode(),isMobile?'diag':'tools');
-  assert.equal(routeFromHash(''),isMobile?'diag':'tools');
+  assert.equal(defaultHomeMode(),'diag');
+  assert.equal(routeFromHash(''),'diag');
   for(const [hash,mode] of [['#diag','diag'],['#check30','diag'],['#check60','diag'],['#tools','tools'],['#piano','tools'],['#scales','scales'],['#studio','studio'],['#history','history'],['#warmups','warmups']])assert.equal(routeFromHash(hash),mode);
 }
 assert.ok(app.includes('switchMode(routeFromHash(location.hash)||defaultHomeMode())'));
-console.log('v186: default mobile analysis, desktop tools, explicit route intact');
+assert.ok(html.includes('https://www.creem.io/product/prod_3n2SMhkz2pb4NXUC1aec4k') && app.includes('vf_en_free_ai_used') && app.includes("searchParams.get('pro') === 'activated'"));
+console.log('v200: unified diag default home, Creem live checkout link, Pro return activation & 2nd-AI gate verified');
 
 // v189–v192：防 OCR 默认隐藏 11 位联系号；弹窗按钮改为“复制导师微信号”且默认界面零裸露号码。
 const i18nSrc = read('i18n.js');
